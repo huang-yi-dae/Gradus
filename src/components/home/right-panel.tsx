@@ -25,7 +25,7 @@ import { AiInspector } from "./ai-inspector";
 import { WeekRouteCard } from "./week-route-card";
 import { useResponsive } from "./use-responsive";
 import type { PipelineSize } from "./ai-pipeline-node";
-import type { AnalysisEntry } from "./use-analysis-panel";
+import { isRunningPhase, type AnalysisEntry } from "./use-analysis-panel";
 import type { UserStats } from "./use-user-stats";
 
 export { useAnalysisPanel } from "./use-analysis-panel";
@@ -40,7 +40,7 @@ export interface RightPanelProps {
   entries: AnalysisEntry[];
   focusedId: string | null;
   setFocusedId: (id: string | null) => void;
-  regenAnalysis: (taskId: string, adjustment: string) => void;
+  regenAnalysis: (taskId: string, adjustment: string | Record<string, string>) => void;
   removeEntry: (taskId: string) => void;
   onRequestDelete?: (
     taskId: string,
@@ -86,11 +86,7 @@ export function RightPanel({
   const [sheetOpen, setSheetOpen] = useState(false);
   const collapsed = manualCollapsed ?? defaultCollapsed;
 
-  const isLive = (e: AnalysisEntry) =>
-    e.stream.phase !== "idle" &&
-    e.stream.phase !== "done" &&
-    e.stream.phase !== "error";
-  const runningCount = entries.filter(isLive).length;
+  const runningCount = entries.filter((entry) => isRunningPhase(entry.stream.phase)).length;
 
   // 任务开始分析时自动展开面板：这是「外部状态变化 → 展开」的响应式同步，
   // 触发点在别的组件、无法放进事件处理器，故此处的 setState 是合法的。

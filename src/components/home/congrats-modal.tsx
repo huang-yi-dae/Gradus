@@ -5,6 +5,8 @@
 // 视觉走设计稿的完成态（§3 `.modal--done` + `.done-in`）：78px 点缀黄圆环里放
 // 台阶标识，标题 24/900，正文 14/23 居中，主操作收在 <Modal> 底栏。
 
+import type { PlanningBrief } from "@/lib/ai/planning-brief";
+import { PlanPlanningSummary } from "./plan-planning-summary";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +24,7 @@ export interface CongratsData {
 
 interface Props {
   data: CongratsData;
+  brief?: Partial<PlanningBrief>;
   onClose: () => void;
   onLearnMore: (taskId: string) => void;
   onGenerateCertificate?: (data: CongratsData) => void;
@@ -29,6 +32,7 @@ interface Props {
 
 export function CongratulationsModal({
   data,
+  brief,
   onClose,
   onLearnMore,
   onGenerateCertificate,
@@ -110,6 +114,7 @@ export function CongratulationsModal({
       <Button variant="link" size="xs" onClick={() => onLearnMore(data.taskId)}>
         {t("congrats.learnMore")}
       </Button>
+      {brief && <PlanPlanningSummary brief={brief} subtasks={data.subtasks} />}
     </Modal>
   );
 }

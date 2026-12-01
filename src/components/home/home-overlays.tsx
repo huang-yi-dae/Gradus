@@ -5,7 +5,7 @@ import type { SubtaskWithTask, TaskWithSubtasks } from "@/lib/api/tasks";
 import type { NavView } from "@/components/layout/nav-items";
 import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
-import type { AnalysisPanel } from "./use-analysis-panel";
+import { isRunningPhase, type AnalysisPanel } from "./use-analysis-panel";
 import { CommandPalette } from "./command-palette";
 import { NewTaskInput } from "./new-task-input";
 import { SubtaskDetailModal } from "./subtask-detail-modal";
@@ -140,6 +140,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
       {congrats && (
         <CongratulationsModal
           data={congrats}
+          brief={panel.entries.find((entry) => entry.taskId === congrats.taskId)?.task?.planningBrief}
           onClose={() => setCongrats(null)}
           onLearnMore={(taskId) => {
             panel.setFocusedId(taskId);
@@ -158,12 +159,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
 
       {/* 🚀 AI 生成多阶段深度仪式感与流式进度弹窗 */}
       {(() => {
-        const activeEntry = panel.entries.find(
-          (e) =>
-            e.stream.phase !== "idle" &&
-            e.stream.phase !== "done" &&
-            e.stream.phase !== "error"
-        );
+        const activeEntry = panel.entries.find((entry) => isRunningPhase(entry.stream.phase));
         if (!activeEntry || ritualMinimized) return null;
         return (
           <AiGenerationRitualModal

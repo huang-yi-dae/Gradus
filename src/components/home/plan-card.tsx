@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/utils/utils";
+import { PlanPlanningSummary } from "./plan-planning-summary";
 import { PlanSpectrum } from "./plan-spectrum";
 import { getPlanViewModel } from "./plan-view-model";
 
@@ -97,14 +98,10 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete }: Props) {
           <span className="mt-1.5 block text-body-sm text-text-2">
             {model.nextSubtask ? `下次安排 · ${model.nextDateLabel}` : model.rangeLabel}
           </span>
-          {model.totalHours > 0 && (
-            <span className="mt-1 block text-body-sm text-text-2">
-              预计投入 {model.totalHours.toFixed(1)}h
-            </span>
-          )}
         </div>
       </div>
 
+      <PlanPlanningSummary brief={task.planningBrief ?? {}} subtasks={model.subtasks} />
       <PlanSpectrum levels={model.subtasks.map((subtask) => subtask.bloomLevel || 1)} />
 
       <div

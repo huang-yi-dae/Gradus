@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { AiEntryDetail } from "./ai-entry-detail";
 import { AiEntryTab } from "./ai-entry-tab";
+import { PlanClarification } from "./plan-clarification";
 import { AiIdleHint } from "./ai-idle-hint";
 import { AiPipelineSteps } from "./ai-pipeline-steps";
 import type { PipelineSize } from "./ai-pipeline-node";
@@ -29,7 +30,7 @@ interface Props {
   entries: AnalysisEntry[];
   focusedId: string | null;
   setFocusedId: (id: string | null) => void;
-  regenAnalysis: (taskId: string, adjustment: string) => void;
+  regenAnalysis: (taskId: string, adjustment: string | Record<string, string>) => void;
   removeEntry: (taskId: string) => void;
   onToggleSubtask: (taskId: string, subtaskId: string, current: boolean) => void;
   onJumpToSubtask?: (subtaskId: string) => void;
@@ -39,6 +40,7 @@ interface Props {
 
 function headline(entry: AnalysisEntry | null, hints: number): string {
   if (!entry) return "AI 规划流水线";
+  if (entry.stream.phase === "clarification") return "补充学习目标";
   if (entry.stream.phase === "error") return "分析中断";
   if (isRunningPhase(entry.stream.phase)) return "AI 正在规划";
   return hints > 0 ? `修订建议 ${hints} 条` : "计划已核查通过";
@@ -58,6 +60,7 @@ export function AiInspector({
   const [adjustment, setAdjustment] = useState("");
 
   const focused = entries.find((e) => e.taskId === focusedId) ?? entries[0] ?? null;
+  const clarification = focused?.stream.phase === "clarification" ? focused.stream.brief?.clarification : undefined;
   const done = focused ? focused.stream.phase === "done" && !!focused.task : false;
   const allHints = focused && done ? deriveReviewHints(focused) : [];
   const hints = allHints.filter((h) => !dismissed.includes(h.id));
@@ -70,7 +73,7 @@ export function AiInspector({
           {focused
             ? done
               ? `${PIPELINE_STAGES.length} / ${PIPELINE_STAGES.length} 阶段`
-              : focused.stream.phase === "error" ? "需要处理" : focused.stream.phase === "idle" ? "待启动" : "分析中"
+              : clarification ? "待回答" : focused.stream.phase === "error" ? "需要处理" : focused.stream.phase === "idle" ? "待启动" : "分析中"
             : "待启动"}
         </Mono>
       </CardHeader>
@@ -92,7 +95,11 @@ export function AiInspector({
         </div>
       )}
 
-      {focused?.stream.phase === "running" ? (
+      {focused && clarification ? (
+        <PlanClarification key={JSON.stringify([focused.taskId, clarification.questions])}
+          questions={clarification.questions} initialAnswers={clarification.answers}
+          onSubmit={(answers) => regenAnalysis(focused.taskId, answers)} />
+      ) : focused?.stream.phase === "running" ? (
         <p role="status" className="text-body text-text-2">{focused.stream.label}</p>
       ) : focused && <AiPipelineSteps stream={focused.stream} size={nodeSize} />}
 

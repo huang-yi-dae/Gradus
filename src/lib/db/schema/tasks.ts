@@ -1,8 +1,10 @@
+import type { PlanningBrief } from "@/lib/ai/planning-brief";
 import type { InferSelectModel } from "drizzle-orm";
 import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   real,
   text,
@@ -20,6 +22,7 @@ export const tasks = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    planningBrief: jsonb("planning_brief").$type<Partial<PlanningBrief>>().notNull().default({}),
     rawInput: text("raw_input"),          // 用户原始输入，AI 生成正式 title 后保留
     tags: text("tags").default("[]"),     // 任务标签（JSON 数组，如 ["编程", "理科"]）
     startDate: timestamp("start_date", { withTimezone: true }), // 大任务开始日期

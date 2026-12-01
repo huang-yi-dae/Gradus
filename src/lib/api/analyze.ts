@@ -4,6 +4,7 @@
 // 流水线是长请求，必须支持 AbortSignal；网络/取消等错误由 apiFetch 归一到
 // ApiResult，这里原样返回给 runner 的阶段机分支。
 
+import type { PlanningBrief } from "@/lib/ai/planning-brief";
 import { ANALYZE_STAGES, type AnalyzeStage } from "@/lib/ai/analyze-errors";
 import { apiFetch } from "@/lib/api/result";
 import type { Subtask } from "@/lib/db/schema";
@@ -14,6 +15,7 @@ export interface AnalyzeResultPayload {
   subtasks?: Subtask[];
   totalDays?: number;
   startDate?: string;
+  planningBrief?: PlanningBrief;
 }
 
 export interface AnalyzeEnvelope {
@@ -23,21 +25,26 @@ export interface AnalyzeEnvelope {
   code?: string;
   stage?: AnalyzeStage;
   retryable?: boolean;
+  kind?: "clarification" | "plan";
+  taskId?: string;
+  questions?: string[];
+  brief?: PlanningBrief;
 }
 
 export type AnalyzeOutcome =
-  | { ok: true; result: AnalyzeResultPayload }
+  | { ok: true; kind: "plan"; result: AnalyzeResultPayload }
+  | { ok: true; kind: "clarification"; taskId: string; questions: string[]; brief: PlanningBrief }
   | { ok: false; message: string; failure?: { code: string; stage: AnalyzeStage; retryable: boolean } };
 
 export async function postAnalyze(
   taskId: string,
-  options: { adjustment?: string; signal?: AbortSignal } = {},
+  options: { adjustment?: string; answers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<AnalyzeOutcome> {
-  const { adjustment, signal } = options;
+  const { adjustment, answers, signal } = options;
   const res = await apiFetch<AnalyzeEnvelope>(`/api/tasks/${taskId}/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(adjustment ? { adjustment } : {}),
+    body: JSON.stringify({ adjustment, answers }),
     signal,
   });
   if (!res.ok) {
@@ -50,10 +57,14 @@ export async function postAnalyze(
           failure: parseFailure(res.data),
         };
   }
+  if (res.data.ok && res.data.kind === "clarification" && res.data.taskId === taskId
+    && res.data.brief && Array.isArray(res.data.questions) && res.data.questions.every((q) => typeof q === "string")) {
+    return { ok: true, kind: "clarification", taskId, questions: res.data.questions, brief: res.data.brief };
+  }
   if (!res.data.ok || !res.data.result) {
     return { ok: false, message: res.data.error || "AI 分析未返回有效结果，请稍后重试" };
   }
-  return { ok: true, result: res.data.result };
+  return { ok: true, kind: "plan", result: res.data.result };
 }
 
 function parseFailure(data: unknown) {

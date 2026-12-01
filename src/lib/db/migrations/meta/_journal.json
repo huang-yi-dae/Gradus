@@ -71,6 +71,13 @@
       "when": 1791972000000,
       "tag": "0009_watcha_usage_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796140800000,
+      "tag": "0010_planning_brief",
+      "breakpoints": true
     }
   ]
 }

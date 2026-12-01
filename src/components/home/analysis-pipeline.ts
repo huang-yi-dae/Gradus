@@ -29,5 +29,5 @@ export function stageIndexOf(phase: Phase): number {
 }
 
 export function isRunningPhase(phase: Phase): boolean {
-  return phase !== "idle" && phase !== "done" && phase !== "error";
+  return phase !== "clarification" && phase !== "idle" && phase !== "done" && phase !== "error";
 }

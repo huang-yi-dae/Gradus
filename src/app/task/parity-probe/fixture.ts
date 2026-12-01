@@ -54,6 +54,7 @@ export const PROBE_RESOURCES = JSON.stringify([
 
 export const PROBE_TASK: TaskWithSubtasks = {
   id: TASK_ID,
+  planningBrief: {},
   userId: "parity-probe-user",
   title: "三个月内通过日语 N3 考试",
   rawInput: "三个月内通过日语 N3 考试",

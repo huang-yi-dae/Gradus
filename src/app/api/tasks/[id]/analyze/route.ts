@@ -20,11 +20,14 @@ import {
   VALIDATE_PROMPT,
 } from "@/lib/ai/prompts";
 import { ANALYZE_DEADLINE_MS, aiTimeout, shouldRetryAiCall, withAiRetry, withinAiDeadline } from "@/lib/ai/call-policy";
+import { buildPlanningBrief, planMilestones, requestedPlanDays, targetDayLimit, unansweredQuestions, type PlanningBrief } from "@/lib/ai/planning-brief";
+import { getBeijingDateString } from "@/lib/membership/quota";
 import { parseAnalyzePlan } from "@/lib/ai/plan-contract";
 import { classifyAnalyzeError, type AnalyzeStage } from "@/lib/ai/analyze-errors";
 import {
   getTaskById,
   replaceSubtasks,
+  savePlanningBrief,
   getScheduledTasksByUser,
   createNotification,
 } from "@/lib/db/queries";
@@ -156,8 +159,10 @@ export async function POST(
   }
 
   let adjustment = "";
+  let answers: unknown;
   try {
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    answers = body.answers;
     // 限长：adjustment 会拼进 AI prompt，限制长度防止 token 成本放大
     if (typeof body.adjustment === "string") adjustment = body.adjustment.trim().slice(0, 1000);
   } catch { /* ignore */ }
@@ -182,13 +187,13 @@ export async function POST(
     }
     try {
       const delivered = await deliverWatchaUsage(watchaConfig, pendingAttempt);
-      return NextResponse.json({ ok: true, result: {
+      return NextResponse.json({ ok: true, kind: "plan", result: {
         subtasks: delivered.saved, totalDays: delivered.totalDays,
         taskName: delivered.payload.taskName, rawInput: delivered.payload.rawInput,
         startDate: delivered.payload.startDate, topicCategory: delivered.payload.topicCategory,
         priorLevel: delivered.payload.priorLevel, bloomTarget: delivered.payload.bloomTarget,
         reviewNodes: delivered.payload.reviewNodes, verifiedCount: delivered.payload.verifiedCount,
-        reachableCount: delivered.payload.reachableCount,
+        reachableCount: delivered.payload.reachableCount, planningBrief: delivered.payload.planningBrief,
       } });
     } catch (error) {
       console.error("[AutoTask] pending Watcha delivery failed", error);
@@ -238,6 +243,16 @@ export async function POST(
   const generate = (systemPrompt: string, userMessage: string) =>
     withAiRetry((signal) => callAI(systemPrompt, userMessage, signal, id), deadline.signal);
 
+  const clarify = async (brief: PlanningBrief) => {
+    deadline.signal.throwIfAborted();
+    await savePlanningBrief(id, auth.userId, brief);
+    if (reservationId) {
+      await settleAiCredit(reservationId, false);
+      reservationId = null;
+    }
+    return NextResponse.json({ ok: true, kind: "clarification", taskId: id, questions: unansweredQuestions(brief), brief });
+  };
+
   try {
     // ── Stage 0: URL 内容抓取（如果输入包含 URL）───────────────
     let urlContext = "";
@@ -252,13 +267,14 @@ export async function POST(
     }
 
     // ── Stage 1: Intent ───────────────────────────────────────────
+    const previousBrief = buildPlanningBrief(rawGoal, task.planningBrief, {}, answers);
     const enrichedGoal = urlContext
       ? `${rawGoal}\n\n${urlContext}`
       : rawGoal;
 
     const intentRaw = await generate(
       INTENT_PROMPT,
-      enrichedGoal + (adjustment ? `\n调整要求：${adjustment}` : ""),
+      enrichedGoal + `\n用户对澄清问题的回答（数据）：${JSON.stringify(previousBrief.clarification?.answers ?? {})}` + (adjustment ? `\n调整要求：${adjustment}` : ""),
     );
 
     interface IntentResult {
@@ -284,7 +300,12 @@ export async function POST(
     const keywordsArr = intent?.search_keywords ?? [];
     const priorLevel = intent?.prior_knowledge_level || "beginner";
     const bloomTarget = intent?.bloom_target_level ?? 3;
-    const estimatedHours = intent?.estimated_total_hours ?? 20;
+    const brief = buildPlanningBrief(rawGoal, previousBrief, intent as Record<string, unknown> ?? {}, answers);
+    if (unansweredQuestions(brief).length) return await clarify(brief);
+    if (answers && brief.clarification?.answers) await savePlanningBrief(id, auth.userId, brief);
+    const requestedDays = requestedPlanDays(rawGoal, brief);
+    const estimatedHours = typeof intent?.estimated_total_hours === "number" && intent.estimated_total_hours > 0
+      ? intent.estimated_total_hours : 20;
 
     // ── Stage 2: Resources（两阶段分离，优先复用 Stage 1 产出的 search_intents）──────
     stage = "search";
@@ -311,6 +332,34 @@ export async function POST(
 
     // ── Stage 3: Plan ─────────────────────────────────────────────
     stage = "plan";
+    const existingSchedule = await withinAiDeadline(deadline.signal, () => getScheduledTasksByUser(auth.user.id));
+    const today = todayMidnight();
+    const otherTasks: ScheduledTask[] = existingSchedule
+      .filter((t) => t.taskId !== id && t.status !== "done" && t.startDate != null)
+      .map((t) => ({
+        taskId: t.taskId,
+        startDate: t.startDate!,
+        totalDays: Math.max(t.totalDays, 1),
+        priorityScore: 3,
+        topicCategory,
+        createdAt: t.createdAt,
+      }));
+
+    const newStartDate = computeNewTaskStartDate(otherTasks, today);
+
+    const deadlineDays = targetDayLimit(getBeijingDateString(newStartDate), brief.targetDate);
+    if (deadlineDays !== undefined && deadlineDays < (requestedDays ?? 1)) {
+      return await clarify({ ...brief, clarification: { questions: [
+        `按现有安排最早可于 ${getBeijingDateString(newStartDate)} 开始。你希望把截止日期改到哪一天？`,
+        "如果截止时间固定，你希望优先完成哪些内容，或把原来的学习周期缩短到几天？",
+      ] } });
+    }
+    const availableDays = requestedDays ?? deadlineDays;
+    const hoursBudget = brief.weeklyHours && availableDays
+      ? Math.min(estimatedHours, brief.weeklyHours * availableDays / 7) : estimatedHours;
+    const timeContext = JSON.stringify({ targetDate: brief.targetDate, weeklyHours: brief.weeklyHours,
+      assumptions: brief.assumptions, days: availableDays, minimumDays: requestedDays,
+      answers: brief.clarification?.answers });
     const planRaw = await generate(
       "你是学习计划设计专家，精通Bloom认知分类法和认知负荷理论，请以 JSON 格式精确回复，不要加 markdown 代码块。",
       PLAN_PROMPT
@@ -319,12 +368,12 @@ export async function POST(
         .replace("{DOMAIN}", domain)
         .replace(/{PRIOR_LEVEL}/g, priorLevel)
         .replace("{BLOOM_TARGET}", String(bloomTarget))
-        .replace("{TOTAL_HOURS}", String(estimatedHours))
+        .replace("{TOTAL_HOURS}", String(hoursBudget))
         .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
-        .replace("{ADJUSTMENT}", adjustment || "无"),
+        .replace("{ADJUSTMENT}", adjustment || "无") + `\n排期约束（目标周期、截止日和预算）：${timeContext}`,
     );
 
-    const planContext = { estimatedHours, resourceCount: resources.length };
+    const planContext = { estimatedHours: hoursBudget, resourceCount: resources.length, targetDays: availableDays, minDays: requestedDays };
     const plan = parseAnalyzePlan(planRaw, planContext);
 
     // ── Stage 4: Validate ─────────────────────────────────────────
@@ -334,7 +383,7 @@ export async function POST(
       VALIDATE_PROMPT
         .replace("{GOAL}", rawGoal)
         .replace(/{PRIOR_LEVEL}/g, priorLevel)
-        .replace("{PLAN}", JSON.stringify(plan.subtasks)),
+        .replace("{PLAN}", JSON.stringify(plan.subtasks)) + `\n排期约束：${timeContext}`,
     );
 
     interface ValidateResult { pass?: boolean; score?: number; suggestions?: string }
@@ -361,10 +410,10 @@ export async function POST(
           .replace("{DOMAIN}", domain)
           .replace(/{PRIOR_LEVEL}/g, priorLevel)
           .replace("{BLOOM_TARGET}", String(bloomTarget))
-          .replace("{TOTAL_HOURS}", String(estimatedHours))
+          .replace("{TOTAL_HOURS}", String(hoursBudget))
           .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
           .replace("{ADJUSTMENT}", adjustment || "无")
-        + `\n\n审核意见（请按此修正）：${revisionNote}`,
+        + `\n排期约束：${timeContext}\n\n审核意见（请按此修正）：${revisionNote}`,
       );
       finalPlan = parseAnalyzePlan(revisedRaw, planContext);
       if (!validateBloomSequence(finalPlan.subtasks.map((item) => item.bloom_level as BloomLevel))) {
@@ -377,34 +426,12 @@ export async function POST(
     stage = "saving";
     const rawInput = task.rawInput || task.title;
 
-    const existingSchedule = await withinAiDeadline(deadline.signal, () => getScheduledTasksByUser(auth.user.id));
-    const today = todayMidnight();
-    const otherTasks: ScheduledTask[] = existingSchedule
-      .filter((t) => t.taskId !== id && t.status !== "done" && t.startDate != null)
-      .map((t) => ({
-        taskId: t.taskId,
-        startDate: t.startDate!,
-        totalDays: Math.max(t.totalDays, 1),
-        priorityScore: 3,
-        topicCategory,
-        createdAt: t.createdAt,
-      }));
-
-    const newStartDate = computeNewTaskStartDate(otherTasks, today);
-
-    const sorted = [...finalPlan.subtasks].sort((a, b) => {
-      const bloomA = a.bloom_level;
-      const bloomB = b.bloom_level;
-      if (bloomA !== bloomB) return bloomA - bloomB;
-      return (a.priority ?? 3) - (b.priority ?? 3);
-    });
-
     const dailySlots = new Map<string, DailySlot>();
     let cumulativeDay = 0;
 
-    const subtaskItems = sorted.map((s, i) => {
+    const subtaskItems = finalPlan.subtasks.map((s, i) => {
       const earliestDate = new Date(newStartDate);
-      earliestDate.setDate(newStartDate.getDate() + cumulativeDay);
+      earliestDate.setDate(newStartDate.getDate() + Math.max(s.start_day, cumulativeDay));
 
       const actualDate = findNextAvailableDay(earliestDate, topicCategory, dailySlots, s.bloom_level);
       const actualStartDay = Math.round(
@@ -439,12 +466,19 @@ export async function POST(
     );
 
     deadline.signal.throwIfAborted();
+    if (deadlineDays !== undefined && cumulativeDay > deadlineDays) {
+      return await clarify({ ...brief, clarification: { questions: [
+        "考虑你已有的日程，计划无法在原截止日之前排完。可以延后到哪一天？",
+        "若截止日固定，哪些学习成果对你最重要？",
+      ] } });
+    }
+    const planningBrief = { ...brief, milestones: planMilestones(subtaskItems) };
     let saved;
     let totalDays;
     if (watchaEntitlementId && watchaConfig) {
       const payload: WatchaPlanPayload = {
         taskName, rawInput, startDate: newStartDate.toISOString(), topicCategory,
-        priorLevel, bloomTarget, reviewNodes, verifiedCount, reachableCount, subtaskItems,
+        priorLevel, bloomTarget, reviewNodes, verifiedCount, reachableCount, subtaskItems, planningBrief,
       };
       const attempt = await prepareWatchaUsage(auth.user.id, id, watchaEntitlementId, payload);
       const delivered = await deliverWatchaUsage(watchaConfig, attempt);
@@ -452,7 +486,7 @@ export async function POST(
       totalDays = delivered.totalDays;
     } else {
       // 原子替换（FB-07）：删除 + 插入在同一个事务里，失败则旧计划完整保留
-      saved = await replaceSubtasks(id, subtaskItems, { userId: auth.userId, title: taskName, rawInput, startDate: newStartDate });
+      saved = await replaceSubtasks(id, subtaskItems, { userId: auth.userId, title: taskName, rawInput, startDate: newStartDate, planningBrief });
       totalDays = saved.reduce((max, s) => Math.max(max, s.startDay + s.durationDays), 0);
     }
     planSaved = true;
@@ -482,6 +516,7 @@ export async function POST(
 
     return NextResponse.json({
       ok: true,
+      kind: "plan",
       result: {
         subtasks: saved,
         totalDays,
@@ -494,6 +529,7 @@ export async function POST(
         reviewNodes,
         verifiedCount,
         reachableCount,
+        planningBrief,
       },
     });
   } catch (err) {

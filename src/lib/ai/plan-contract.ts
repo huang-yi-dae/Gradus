@@ -17,6 +17,7 @@ export interface PlanResult {
 interface PlanContext {
   estimatedHours: number;
   targetDays?: number;
+  minDays?: number;
   resourceCount?: number;
 }
 
@@ -37,11 +38,11 @@ export function validatePlanContract(plan: PlanResult, context: PlanContext): st
       continue;
     }
     const { duration_days, start_day, bloom_level, deep_work_hours, resource_indices, priority, learning_method } = task;
-    if (!within(start_day, nextDay, Number.MAX_SAFE_INTEGER) || start_day !== nextDay)
+    if (!within(start_day, nextDay, Number.MAX_SAFE_INTEGER) || (i === 0 && start_day !== 0))
       errors.push(`subtasks[${i}].start_day`);
     if (!within(duration_days, 1, 5) || !Number.isInteger(duration_days))
       errors.push(`subtasks[${i}].duration_days`);
-    else nextDay += duration_days;
+    else if (Number.isSafeInteger(start_day)) nextDay = start_day + duration_days;
     if (!within(bloom_level, 1, 6) || !Number.isInteger(bloom_level))
       errors.push(`subtasks[${i}].bloom_level`);
     if (!within(deep_work_hours, 0.5, 3)) errors.push(`subtasks[${i}].deep_work_hours`);
@@ -58,6 +59,7 @@ export function validatePlanContract(plan: PlanResult, context: PlanContext): st
       errors.push(`subtasks[${i}].learning_method`);
   }
   if (plan.subtasks.length > 1 && durations.size === 1) errors.push("uniform_hours");
+  if (context.minDays !== undefined && nextDay < context.minDays) errors.push("minimum_days");
   if (context.targetDays !== undefined && nextDay > context.targetDays) errors.push("target_days");
   if (context.estimatedHours > 0 && (totalHours < context.estimatedHours * 0.5
     || totalHours > context.estimatedHours * 2)) errors.push("estimated_hours");

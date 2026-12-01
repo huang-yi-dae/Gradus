@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { subtasks, tasks, watchaUsageAttempts } from "@/lib/db/schema";
+import type { PlanningBrief } from "@/lib/ai/planning-brief";
 import type { SubtaskInsert } from "@/lib/db/queries/tasks";
 import { memStore } from "@/lib/db/memory-store";
 import { consumeWatchaQuota, WatchaPayError, type WatchaPayConfig } from "./watcha-pay";
@@ -16,6 +17,7 @@ export interface WatchaPlanPayload {
   verifiedCount: number;
   reachableCount: number;
   subtaskItems: SubtaskInsert[];
+  planningBrief?: PlanningBrief;
 }
 
 export async function pendingWatchaUsage(userId: string, taskId: string) {
@@ -88,7 +90,7 @@ export async function deliverWatchaUsage(config: WatchaPayConfig,
     const saved = await tx.insert(subtasks).values(rows).returning();
     const totalDays = saved.reduce((max, item) => Math.max(max, item.startDay + item.durationDays), 0);
     await tx.update(tasks).set({
-      title: payload.taskName, rawInput: payload.rawInput,
+      title: payload.taskName, rawInput: payload.rawInput, planningBrief: payload.planningBrief,
       startDate: new Date(payload.startDate), totalDays, status: "done", updatedAt: new Date(),
     }).where(eq(tasks.id, current.taskId));
     await tx.update(watchaUsageAttempts).set({ status: "delivered", updatedAt: new Date() })
@@ -102,6 +104,7 @@ export async function deliverWatchaUsage(config: WatchaPayConfig,
   const cachedTask = memStore.tasks.get(attempt.taskId);
   if (cachedTask) {
     cachedTask.title = delivered.payload.taskName;
+    if (delivered.payload.planningBrief) cachedTask.planningBrief = delivered.payload.planningBrief;
     cachedTask.rawInput = delivered.payload.rawInput;
     cachedTask.startDate = new Date(delivered.payload.startDate);
     cachedTask.totalDays = delivered.totalDays;

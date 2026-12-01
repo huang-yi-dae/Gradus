@@ -62,6 +62,7 @@ export async function ensureSchema(): Promise<void> {
             updated_at timestamp with time zone DEFAULT now() NOT NULL
           );
 
+          ALTER TABLE tasks ADD COLUMN IF NOT EXISTS planning_brief jsonb DEFAULT '{}'::jsonb NOT NULL;
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS raw_input text;
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS tags text DEFAULT '[]';
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS start_date timestamp with time zone;

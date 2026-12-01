@@ -27,6 +27,12 @@ export const INTENT_PROMPT = `你是一名专业学习规划顾问，擅长应�
   "learning_goal_type": "skill",
   "bloom_target_level": 3,
   "estimated_total_hours": 20,
+  "needs_clarification": false,
+  "questions": [],
+  "target_date": null,
+  "weekly_hours": null,
+  "assumptions": [],
+  "milestones": [],
   "search_keywords": ["关键词1", "关键词2", "关键词3"],
   "subject_domain": "具体领域，如：高中数学/Python入门/英语口语/投资理财（2-8字）",
   "search_intents": [
@@ -41,6 +47,9 @@ export const INTENT_PROMPT = `你是一名专业学习规划顾问，擅长应�
 }
 
 字段说明：
+- 仅在目标或约束不足以选择学习成果和排期时设 needs_clarification=true，questions 给 2–4 个通用且具体的澄清问题。已有足够目标和约束时直接规划。
+- target_date（YYYY-MM-DD）和 weekly_hours 只提取用户明确给出的截止日期和可用时间。未提供填 null。
+- assumptions 记录会影响排期的关键假设，milestones 可给出带验收条件的建议成果。
 - urgency/importance：1-5 整数，根据学习场景合理判断（备考=高urgency，兴趣探索=低urgency）
 - prior_knowledge_level：评估学习者可能的基础（beginner / intermediate / advanced）
 - learning_goal_type：skill（技能） / knowledge（知识） / project（项目）
@@ -89,6 +98,9 @@ export const RESOURCE_INTENT_PROMPT = `你是一名资深学习顾问，擅长�
 }
 
 字段说明：
+- 仅在目标或约束不足以选择学习成果和排期时设 needs_clarification=true，questions 给 2–4 个通用且具体的澄清问题。已有足够目标和约束时直接规划。
+- target_date（YYYY-MM-DD）和 weekly_hours 只提取用户明确给出的截止日期和可用时间。未提供填 null。
+- assumptions 记录会影响排期的关键假设，milestones 可给出带验收条件的建议成果。
 - query：精准搜索词，尽量包含具体内容名称（如课程名、技术名、书名）
   * 编程类：优先搜索官方文档、教程网站（如 "python tutorial site:docs.python.org"）
   * 视频类：加上 "tutorial beginner" 或 "讲解 入门"
@@ -158,7 +170,7 @@ export const PLAN_PROMPT = `你是一名专业学习计划设计师，精通 Blo
 
 子任务设计规则（严格遵守）：
 
-1. 数量：5-8个子任务，beginner基础建议7-8个，advanced可以5-6个
+1. 数量：未指定计划长度时通常 5–8 项。明确要求长期计划时，按实际周期增加子任务，覆盖完整时间范围
 
 2. Bloom层级渐进（最重要）：
    - 第1-2个子任务：bloom_level 必须为 1 或 2（记忆/理解）
@@ -179,7 +191,7 @@ export const PLAN_PROMPT = `你是一名专业学习计划设计师，精通 Blo
    - project：完成完整的小产出（适合应用阶段）
    - review：系统复习已学内容（适合阶段总结）
 
-5. 起始日计算：start_day = 前面所有子任务的 duration_days 之和，第一个必须为 0
+5. 起始日为相对天数。第一项 start_day 必须为 0，后续从上一项结束后开始；可留休息日以符合每周预算
 
 6. 资源绑定：resource_indices 对应资源清单索引（从0开始）。有匹配资源时引用有效索引，无可用资源时填写空数组
 
@@ -222,11 +234,11 @@ export const VALIDATE_PROMPT = `你是一名教育心理学专家，请基于科
 ② 认知负荷合理性（20分）
    - 每个子任务 duration_days 是否在 1-5 天内？
    - deep_work_hours 是否不超过 3 小时？
-   - 总天数是否在 7-30 天内？
+   - 总天数是否满足用户指定的周期与截止日期？每周负荷是否符合可用时间？
 
 ③ 可执行性（20分）
    - description 是否具体到"知道该去哪里、做什么"？
-   - 每个子任务是否引用了至少 1 个资源？
+   - 是否引用了有效资源索引？没有匹配资源时允许留空。
    - learning_method 是否与子任务内容匹配？
 
 ④ 资源覆盖完整性（20分）

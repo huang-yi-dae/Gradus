@@ -50,6 +50,7 @@ export async function getTasksByUser(userId: string): Promise<TaskWithProgress[]
         userId: tasks.userId,
         title: tasks.title,
         rawInput: tasks.rawInput,
+        planningBrief: tasks.planningBrief,
         tags: tasks.tags,
         startDate: tasks.startDate,
         status: tasks.status,
@@ -183,6 +184,7 @@ export async function createTask(
     userId,
     title,
     rawInput: null,
+    planningBrief: {},
     tags: JSON.stringify(tags || []),
     startDate: null,
     status: "active",
@@ -442,6 +444,16 @@ export async function createSubtasks(
   }
 }
 
+export async function savePlanningBrief(taskId: string, userId: string, planningBrief: Task["planningBrief"]) {
+  const [task] = await db.update(tasks).set({
+    planningBrief,
+    status: sql`CASE WHEN ${tasks.totalDays} = 0 THEN 'draft' ELSE ${tasks.status} END`,
+    updatedAt: new Date(),
+  }).where(and(eq(tasks.id, taskId), eq(tasks.userId, userId))).returning();
+  if (!task) throw new Error("保存计划草稿失败");
+  memStore.tasks.set(taskId, task);
+}
+
 /**
  * 原子替换某个大任务的全部子任务（FB-07）
  *
@@ -451,7 +463,7 @@ export async function createSubtasks(
 export async function replaceSubtasks(
   taskId: string,
   items: SubtaskInsert[],
-  plan: { userId: string; title: string; rawInput: string; startDate: Date },
+  plan: { userId: string; title: string; rawInput: string; startDate: Date; planningBrief?: Task["planningBrief"] },
 ): Promise<Subtask[]> {
   if (items.length === 0) throw new Error("写入子任务计划失败");
   const totalDays = items.reduce((max, item) => Math.max(max, item.startDay + item.durationDays), 0);
@@ -480,7 +492,7 @@ export async function replaceSubtasks(
     result = await db.transaction(async (tx) => {
       const [task] = await tx.update(tasks)
         .set({ title: plan.title, rawInput: plan.rawInput, startDate: plan.startDate,
-          status: "done", totalDays, updatedAt: new Date() })
+          status: "done", totalDays, planningBrief: plan.planningBrief, updatedAt: new Date() })
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, plan.userId)))
         .returning();
       if (!task) throw new Error("保存计划失败");

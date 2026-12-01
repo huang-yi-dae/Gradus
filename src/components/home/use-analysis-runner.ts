@@ -21,7 +21,7 @@ export function useAnalysisRunner(setEntries: SetEntries) {
       : item));
   }, [setEntries]);
 
-  const run = useCallback(async (taskId: string, goal: string, adjustment: string) => {
+  const run = useCallback(async (taskId: string, goal: string, adjustment: string, answers?: Record<string, string>) => {
     const userId = auth.user?.id;
     if (!userId) return;
     abort();
@@ -37,7 +37,7 @@ export function useAnalysisRunner(setEntries: SetEntries) {
     patch({ phase: "running", label: runningAnalysisLabel(), errorMsg: "", failedFrom: undefined, retryable: undefined });
 
     try {
-      const outcome = await postAnalyze(taskId, { adjustment: adjustment || undefined, signal: ctrl.signal });
+      const outcome = await postAnalyze(taskId, { adjustment: adjustment || undefined, answers, signal: ctrl.signal });
       if (!current()) return;
       if (!outcome.ok) {
         patch({ phase: "error", errorMsg: outcome.message,
@@ -45,19 +45,24 @@ export function useAnalysisRunner(setEntries: SetEntries) {
         return;
       }
 
+      if (outcome.kind === "clarification") {
+        patch({ phase: "clarification", label: "等待你的回答",
+          brief: { ...outcome.brief, clarification: { ...outcome.brief.clarification, questions: outcome.questions } } });
+        return;
+      }
       const result = outcome.result;
       let task = await getTask(taskId).catch(() => null);
       if (!current()) return;
       if (!task?.subtasks.length && result.subtasks?.length) {
         task = {
-          id: taskId, userId, title: result.taskName || goal, rawInput: result.rawInput || goal,
+          id: taskId, userId, planningBrief: result.planningBrief ?? {}, title: result.taskName || goal, rawInput: result.rawInput || goal,
           totalDays: result.totalDays || 1, status: "done", startDate: result.startDate ? new Date(result.startDate) : new Date(),
           createdAt: new Date(), updatedAt: new Date(), subtasks: result.subtasks,
         } as TaskWithSubtasks;
       }
       setEntries((items) => items.map((item) => item.taskId === taskId
         ? { ...item, task, taskTitle: result.taskName || item.taskTitle,
-            rawInput: result.rawInput || item.rawInput, stream: { ...item.stream, phase: "done" } }
+            rawInput: result.rawInput || item.rawInput, stream: { ...item.stream, phase: "done", brief: undefined } }
         : item));
       void auth.refresh().catch(() => {});
     } catch {
@@ -65,6 +70,6 @@ export function useAnalysisRunner(setEntries: SetEntries) {
     } finally {
       if (active.current?.controller === ctrl) active.current = null;
     }
-  }, [setEntries]);
+  }, [abort, setEntries]);
   return { abort, run };
 }
