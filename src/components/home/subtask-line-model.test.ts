@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TimelineGanttRow } from "./timeline-gantt-row";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { bloomOf } from "@/components/home/subtask-line-model";
 import { levelGroupsOf } from "@/components/home/steps-level-model";
@@ -45,8 +48,10 @@ test("bloomLevel 存在时无视 urgency（urgency 是任务级共享分数）",
 });
 
 test("bloomLevel 缺失时标记为未标注，不再假装一个层级", () => {
-  const { known } = bloomOf(row({ bloomLevel: null, urgency: 4 }));
+  const { known, level } = bloomOf(row({ bloomLevel: null, urgency: 4 }));
   expect(known).toBe(false);
+  expect(level).toBe(3);
+  expect(bloomOf(row({ bloomLevel: 2.5 })).known).toBe(false);
   expect(bloomOf(row({ bloomLevel: null, urgency: null })).known).toBe(false);
 });
 
@@ -67,4 +72,14 @@ test("天梯分组层级与卡片标签层级始终一致", () => {
   expect(grouped.map((i) => i.id)).not.toContain("d");
   expect(groups.find((g) => g.level === 2)?.totalCount).toBe(2);
   expect(groups.find((g) => g.level === 3)?.totalCount).toBe(1);
+});
+
+test("无认知层级的排期行显示未标注并提供可访问的提示", () => {
+  const html = renderToStaticMarkup(createElement(TimelineGanttRow, {
+    item: row({ bloomLevel: null, urgency: 4 }), dayCount: 1, todayIdx: 0, startIdx: 0,
+    duration: 1, zebra: false, labelWidth: 144, onSelectSubtask() {}, onToggleSubtask() {},
+  }));
+  expect(html).toContain("层级未标注");
+  expect(html).not.toContain("L3 应用");
+  expect(html).not.toContain("L1 识记");
 });

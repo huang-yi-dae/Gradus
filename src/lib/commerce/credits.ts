@@ -59,20 +59,21 @@ export async function getCreditBalance(userId: string) {
     or(isNull(aiCreditGrants.expiresAt), gt(aiCreditGrants.expiresAt, now)),
   ));
   const issued = grants.reduce((sum, grant) => sum + grant.remaining, 0);
-  const [user] = await db.select({ tier: users.membershipTier, expiresAt: users.membershipExpiresAt })
+  const [user] = await db.select()
     .from(users).where(eq(users.id, userId)).limit(1);
-  const needsLegacy = user?.tier !== "free" && user?.expiresAt && user.expiresAt > now &&
+  const needsLegacy = user?.membershipTier !== "free" && user?.membershipExpiresAt && user.membershipExpiresAt > now &&
     !grants.some((grant) => ["pro", "redeem", "legacy"].includes(grant.source));
-  const legacyMonths = needsLegacy && user.expiresAt
-    ? Math.max(1, Math.ceil((user.expiresAt.getTime() - now.getTime()) / (30 * 24 * 60 * 60_000))) : 0;
+  const legacyMonths = needsLegacy && user.membershipExpiresAt
+    ? Math.max(1, Math.ceil((user.membershipExpiresAt.getTime() - now.getTime()) / (30 * 24 * 60 * 60_000))) : 0;
   // 还没发放的试用额度与今日额度也要算进余额，否则会员中心会显示「0 次」
   const trialGrant = grants.find((grant) => grant.source === "trial");
   const hasDaily = grants.some((grant) => grant.source === "daily");
   const pendingTrial = trialGrant ? 0 : TRIAL_CREDITS;
   // 每日额度在试用额度用完之后才开始发放（见 reserveAiCredit）
-  const pendingDaily = trialGrant && trialGrant.remaining <= 0 && !hasDaily ? DAILY_CREDITS : 0;
+  const pendingDaily = user && !isTempUserRow(user) && trialGrant && trialGrant.remaining <= 0 && !hasDaily
+    ? DAILY_CREDITS : 0;
   return issued + pendingTrial + pendingDaily +
-    legacyMonths * (user?.tier === "premium" ? 100 : 40);
+    legacyMonths * (user?.membershipTier === "premium" ? 100 : 40);
 }
 
 /** One row lock per user serializes all grants and reservations across serverless instances. */

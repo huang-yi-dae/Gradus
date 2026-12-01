@@ -6,7 +6,7 @@ import { cn } from "@/utils/utils";
 
 interface GanttBarProps {
   /** 认知层级：色条颜色 = 层级色（时间色谱） */
-  level: number;
+  level: number | null;
   /** 是否已完成（条内打勾，状态不再靠颜色区分） */
   done?: boolean;
   /** 8 列网格中的起始列（1 起） */
@@ -36,7 +36,7 @@ export function GanttBar({
   animated = false,
   delaySec = 0,
 }: GanttBarProps) {
-  const lightBar = level === 2 || level === 3;
+  const lightBar = level === null || level === 2 || level === 3;
   return (
     <span
       title={title}
@@ -45,7 +45,7 @@ export function GanttBar({
           "--s": col,
           "--c": count,
           transformOrigin: "left",
-          background: bloomChromatic(level),
+          background: level === null ? "var(--bd-card)" : bloomChromatic(level),
           color: lightBar ? T.ink : T.bg,
           animation: animated
             ? `ganttGrow .55s cubic-bezier(.2,.8,.2,1) ${delaySec}s both`

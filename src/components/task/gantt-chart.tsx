@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mono } from "@/components/ui/eyebrow";
 import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { Tag } from "@/components/ui/badge";
+import { bloomOf } from "@/components/home/subtask-line-model";
 import { cn } from "@/utils/utils";
 import { GanttBar } from "./gantt-bar";
 import { GanttKey } from "./gantt-key";
@@ -124,9 +126,8 @@ export function GanttChart({
 
             {views.map((v, i) => {
               const place = barPlacement(v, win);
-              const level = Math.min(6, Math.max(1, v.bloomLevel ?? 1));
-              const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG];
-              const title = `${v.subtask.title} · ${v.schedule} · ${v.durationDays} 天`;
+              const { level, known, config } = bloomOf(v);
+              const title = `${v.subtask.title} · ${v.schedule} · ${v.durationDays} 天${known ? "" : " · 层级未标注"}`;
               return (
                 <div
                   key={v.subtask.id}
@@ -134,17 +135,17 @@ export function GanttChart({
                 >
                   <span className="flex min-w-0 items-center gap-2" title={title}>
                     <b className="truncate text-body-sm font-medium">{v.subtask.title}</b>
-                    <em
+                    {known ? <em
                       className="shrink-0 font-mono text-[9px] font-bold not-italic"
                       style={{ color: bloomChromatic(level) }}
                     >
                       L{level} {config.name}
-                    </em>
+                    </em> : <Tag>层级未标注</Tag>}
                   </span>
                   <div className={TRACK}>
                     {place && (
                       <GanttBar
-                        level={level}
+                        level={known ? level : null}
                         done={v.state === "done"}
                         col={place.col}
                         count={place.count}

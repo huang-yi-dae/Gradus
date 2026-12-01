@@ -45,7 +45,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
   const quotaExhausted = balance === 0;
 
   const handleSubmit = () => {
-    if (!filled) return;
+    if (!filled || quotaExhausted) return;
     onSubmit(goal.trim(), selectedTags);
     onClose();
   };
@@ -121,7 +121,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
         value={goal}
         onChange={(e) => setGoal(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             handleSubmit();
           }

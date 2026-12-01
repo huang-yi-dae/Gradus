@@ -6,6 +6,7 @@
  * 色条颜色 = 认知层级（BLOOM_CHROMATIC），长度 = 持续天数；今天所在列淡朱砂底。
  */
 
+import { Tag } from "@/components/ui/badge";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import { fmtShortDate } from "@/components/task/task-dates";
 import { cn } from "@/utils/utils";
@@ -38,10 +39,10 @@ export function TimelineGanttRow({
   onSelectSubtask,
   onToggleSubtask,
 }: TimelineGanttRowProps) {
-  const { level, config } = bloomOf(item);
-  const color = bloomChromatic(level);
+  const { level, known, config } = bloomOf(item);
+  const color = known ? bloomChromatic(level) : "var(--bd-card)";
   /** 金 / 赭两级底色偏亮，用墨字才读得清 */
-  const lightBar = level === 2 || level === 3;
+  const lightBar = !known || level === 2 || level === 3;
   const start = item.absoluteStart ? new Date(item.absoluteStart) : null;
   const end = item.absoluteEnd ? new Date(item.absoluteEnd) : null;
   const dateLabel = start && end
@@ -86,7 +87,8 @@ export function TimelineGanttRow({
             {item.title}
           </b>
           <span className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-caption text-text-2">
-            {item.taskTitle} · L{level} {config.name}
+            {item.taskTitle}{known ? ` · L${level} ${config.name}` : null}
+            {!known && <Tag className="ml-1">层级未标注</Tag>}
           </span>
         </div>
       </div>
@@ -117,6 +119,7 @@ export function TimelineGanttRow({
             data-gantt-interactive
             onClick={() => onSelectSubtask(item)}
             title={`${item.title} ${dateLabel}`}
+            aria-label={known ? undefined : `${item.title} ${dateLabel} · 层级未标注`}
             className={cn(
               "z-10 mx-1 h-[30px] cursor-pointer self-center overflow-hidden border-0 px-2 text-left text-caption font-bold whitespace-nowrap",
               "transition-[box-shadow,opacity] duration-[.16s]",

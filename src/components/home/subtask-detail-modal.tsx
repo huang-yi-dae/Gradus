@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarClock, SkipForward } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
+import { bloomOf } from "./subtask-line-model";
 import { getSubtaskDateRange } from "./subtask-row";
 import { openExternalUrl } from "@/lib/safe-url";
 import {
@@ -54,6 +55,8 @@ interface Props {
 export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostpone, onSkip }: Props) {
   const { t } = useTranslation();
   const dateRange = getSubtaskDateRange(row);
+  const { level, known } = bloomOf(row);
+  const bloomTag = known ? <ChromaticTag level={level} /> : <Tag>层级未标注</Tag>;
 
   // 解析资源（兼容旧格式和新 TrustableResource 格式）
   type ResItem = {
@@ -146,7 +149,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         <>
           <span className="flex items-center gap-2">
             <Mono className="text-text-3">{row.durationDays} 天</Mono>
-            <ChromaticTag level={row.bloomLevel ?? 1} />
+            {bloomTag}
           </span>
           <div className="flex gap-2.5">
             <Button variant="secondary" size="sm" onClick={onOpenTask}>
@@ -169,7 +172,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
 
         {/* Attributes strip */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          <ChromaticTag level={row.bloomLevel ?? 1} />
+          {bloomTag}
           {row.topic && <AttrPill icon="类" label={t("subtaskDetail.topic", { topic: row.topic })} color="var(--ink)" />}
           {row.urgency && <AttrPill icon="急" label={t("subtaskDetail.urgency", { value: row.urgency })} color="var(--warning)" />}
           {row.importance && <AttrPill icon="要" label={t("subtaskDetail.importance", { value: row.importance })} color="var(--text-2)" />}

@@ -17,10 +17,10 @@ export function lineStateOf(row: SubtaskWithTask, section: TimeFilter): SubtaskL
  * 缺失时 `known = false`，UI 显示「层级未标注」而不是假装一个层级。
  * `level` 仍给出一个兜底值，仅用于取色与排布，不再对外宣称。
  */
-export function bloomOf(row: SubtaskWithTask) {
+export function bloomOf(row: Pick<SubtaskWithTask, "bloomLevel">) {
   const raw = Number(row.bloomLevel);
-  const known = Number.isFinite(raw) && raw >= 1 && raw <= 6;
-  const fallback = row.urgency ? 7 - row.urgency : 3;
-  const level = Math.min(6, Math.max(1, known ? raw : fallback));
+  const known = Number.isInteger(raw) && raw >= 1 && raw <= 6;
+
+  const level = known ? raw : 3;
   return { level, known, config: BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG] ?? BLOOM_CONFIG[3] };
 }

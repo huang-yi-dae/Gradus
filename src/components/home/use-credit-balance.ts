@@ -1,30 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import { fetchUserMembership } from "@/lib/api/membership";
-import { useSessionUser } from "@/lib/auth-shim";
+import { auth, useSessionUser } from "@/lib/auth-shim";
 
-/**
- * AI 规划剩余次数。commerce 未开启或余额未校验时为 null（调用方按「未知」处理，
- * 不拦截提交）；已校验则给出具体次数，0 = 已用完。
- */
+/** 已确认的规划次数。未校验或未启用商业能力时返回 null。 */
 export function useCreditBalance(): number | null {
-  const user = useSessionUser((s) => s.auth.user);
-  const [balance, setBalance] = useState<number | null>(null);
+  const userId = useSessionUser((s) => s.auth.user?.id);
+  const [result, setResult] = useState<{ userId: string; balance: number | null } | null>(null);
 
   useEffect(() => {
-    if (!user?.id) return;
-    let alive = true;
-    fetchUserMembership().then((data) => {
-      if (!alive || !data?.commerce?.enabled) return;
-      if (!data.commerce.balanceVerified) return;
-      setBalance(data.commerce.balance);
+    if (!userId) return;
+    let active = true;
+    void fetchUserMembership().then((data) => {
+      if (!active || auth.user?.id !== userId || (data && data.user?.id !== userId)) return;
+      const commerce = data?.commerce;
+      setResult({ userId, balance: commerce?.enabled && commerce.balanceVerified ? commerce.balance : null });
     });
-    return () => {
-      alive = false;
-    };
-  }, [user?.id]);
+    return () => { active = false; };
+  }, [userId]);
 
-  return balance;
+  return result && result.userId === userId ? result.balance : null;
 }
