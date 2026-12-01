@@ -45,8 +45,8 @@ export interface WatchaAccessView {
   purchaseQrUrl: string | null;
 }
 
-export async function fetchWatchaAccess(sku: ProductSku): Promise<WatchaAccessView> {
-  const response = await request(`/api/payments/watcha/access?sku=${encodeURIComponent(sku)}`);
+export async function fetchWatchaAccess(sku: ProductSku, signal?: AbortSignal): Promise<WatchaAccessView> {
+  const response = await request(`/api/payments/watcha/access?sku=${encodeURIComponent(sku)}`, { signal });
   const result = await response.json() as WatchaAccessView & { error?: string };
   if (!response.ok || !result.ok) throw new Error(result.error || "权益状态查询失败");
   return result;

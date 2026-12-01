@@ -51,6 +51,7 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
       const name = product.name;
       if (prefersMobileApp()) {
         // 移动端：深链本来就是为唤起支付宝设计的，直接跳
+        setBusySku(null);
         window.location.assign(entry.url);
         return;
       }

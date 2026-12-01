@@ -1,62 +1,99 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { fetchWatchaAccess } from "@/lib/api/commerce";
 import { auth, useSessionUser } from "@/lib/auth-shim";
-import { clearPendingWatchaPurchase, readPendingWatchaPurchase } from "@/lib/commerce/pending-purchase";
+import {
+  clearPendingWatchaPurchase, PENDING_WATCHA_PURCHASE_EVENT, readPendingWatchaPurchase,
+} from "@/lib/commerce/pending-purchase";
+import { nextPurchasePollDelay } from "@/lib/commerce/purchase-poll";
 import { deriveWatchaReturnState } from "@/lib/commerce/watcha-return-state";
 
-const MIN_CHECK_INTERVAL_MS = 4000;
 const MOUNT_CHECK_DELAY_MS = 1200;
+const CHECK_TIMEOUT_MS = 15_000;
 
 export function PendingWatchaPurchaseWatcher() {
   const userId = useSessionUser((s) => s.auth.user?.id);
-  const pathname = usePathname();
+  const returnPage = usePathname() === "/payment/return";
+  const budget = useRef({ intentId: "", attempts: 0, errors: 0 });
 
   useEffect(() => {
-    if (!userId || pathname === "/payment/return") return;
+    if (!userId || returnPage) return;
     let active = true;
-    let inFlight = false;
-    let lastCheckAt = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let request: AbortController | null = null;
+
+    const currentIntent = () =>
+      active && auth.user?.id === userId ? readPendingWatchaPurchase(userId) : null;
+
+    function schedule(initialDelay?: number) {
+      const pending = currentIntent();
+      if (!pending || document.visibilityState !== "visible") {
+        clearTimeout(timer);
+        timer = undefined;
+        return;
+      }
+      if (budget.current.intentId !== pending.intentId) {
+        budget.current = { intentId: pending.intentId, attempts: 0, errors: 0 };
+        clearTimeout(timer);
+        timer = undefined;
+        request?.abort();
+      }
+      const { attempts, errors } = budget.current;
+      const delay = nextPurchasePollDelay(attempts, errors);
+      if (timer !== undefined || request || delay === null) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void check();
+      }, initialDelay ?? delay);
+    }
 
     async function check() {
-      if (!active || !userId || auth.user?.id !== userId || inFlight
-        || Date.now() - lastCheckAt < MIN_CHECK_INTERVAL_MS) return;
-      const pending = readPendingWatchaPurchase(userId);
-      if (!pending) return;
-      inFlight = true;
-      lastCheckAt = Date.now();
+      const pending = currentIntent();
+      if (!pending || document.visibilityState !== "visible") return;
+      const current = budget.current;
+      if (current.intentId !== pending.intentId) {
+        schedule(0);
+        return;
+      }
+      const controller = new AbortController();
+      request = controller;
+      current.attempts += 1;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CHECK_TIMEOUT_MS)]);
       try {
-        const result = await fetchWatchaAccess(pending.sku);
-        if (!active || auth.user?.id !== userId
-          || readPendingWatchaPurchase(userId)?.intentId !== pending.intentId) return;
+        const result = await fetchWatchaAccess(pending.sku, signal);
+        if (signal.aborted || currentIntent()?.intentId !== pending.intentId) return;
+        current.errors = 0;
         if (deriveWatchaReturnState(result, "", pending) === "available") {
-          clearPendingWatchaPurchase(userId, pending.intentId);
+          clearPendingWatchaPurchase(pending.userId, pending.intentId);
           toast.success(`检测到可用权益 · 当前 ${result.remaining ?? 0} 次`);
         }
       } catch {
-        // 保留购买意图，回到前台后仍可查询。
+        if (!controller.signal.aborted) current.errors += 1;
       } finally {
-        inFlight = false;
+        request = null;
+        schedule(current === budget.current ? undefined : 0);
       }
     }
 
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void check();
-    };
-    const timer = setTimeout(onVisible, MOUNT_CHECK_DELAY_MS);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
+    const onVisibility = () => schedule();
+    const onPurchase = () => schedule(0);
+    schedule(MOUNT_CHECK_DELAY_MS);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onPurchase);
+    window.addEventListener(PENDING_WATCHA_PURCHASE_EVENT, onPurchase);
     return () => {
       active = false;
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
+      request?.abort();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onPurchase);
+      window.removeEventListener(PENDING_WATCHA_PURCHASE_EVENT, onPurchase);
     };
-  }, [pathname, userId]);
+  }, [returnPage, userId]);
 
   return null;
 }

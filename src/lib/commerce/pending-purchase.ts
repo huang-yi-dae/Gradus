@@ -1,6 +1,7 @@
 import { getProduct, type ProductSku } from "./catalog";
 
 const STORAGE_KEY = "gradus_pending_watcha_purchase";
+export const PENDING_WATCHA_PURCHASE_EVENT = "gradus:watcha-purchase";
 export const PENDING_WATCHA_PURCHASE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export interface PendingWatchaPurchase {
@@ -56,5 +57,6 @@ export function markPendingWatchaPurchase(userId: string, sku: ProductSku, stora
     store?.removeItem(STORAGE_KEY);
     store?.setItem(`${STORAGE_KEY}:${userId}`, JSON.stringify(value));
   } catch { /* 存储失败不阻断购买 */ }
+  if (typeof window !== "undefined") window.dispatchEvent(new window.Event(PENDING_WATCHA_PURCHASE_EVENT));
   return value;
 }
