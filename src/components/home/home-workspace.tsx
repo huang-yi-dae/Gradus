@@ -16,6 +16,10 @@ import { PlanFilterBar } from "./plan-filter-bar";
 export interface HomeWorkspaceProps {
   currentView: NavView;
   panelRevealRequest: number;
+  calendarDate: string | null;
+  showingCalendarDay: boolean;
+  onCalendarDate: (date: string) => void;
+  onSwitchView: (view: NavView) => void;
   data: { fetching: boolean; loadError: boolean; loadSubtasks: () => void };
   filters: HomeFilters;
   overlays: HomeOverlays;
@@ -42,6 +46,11 @@ export function HomeWorkspace(props: HomeWorkspaceProps) {
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         <HomeMainArea
           currentView={currentView}
+          rows={props.rows}
+          calendarDate={props.calendarDate}
+          showingCalendarDay={props.showingCalendarDay}
+          onCalendarDate={props.onCalendarDate}
+          onSwitchView={props.onSwitchView}
           fetching={data.fetching}
           loadError={data.loadError}
           onRetry={data.loadSubtasks}

@@ -33,6 +33,7 @@ import { useHomeTaskToggle } from "./use-home-task-toggle";
  */
 export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
   const user = useSessionUser((s) => s.auth.user);
+  const [calendar, setCalendar] = useState<{ date: string | null; showingDay: boolean }>({ date: null, showingDay: false });
   const [panelRevealRequest, setPanelRevealRequest] = useState(0);
   const [currentView, setCurrentView] = useState<NavView>(initialView);
 
@@ -66,8 +67,17 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
       subtaskActions.setPostponeTarget(null);
       subtaskActions.setDeleteTarget(null);
       panel.reset();
+      setCalendar({ date: null, showingDay: false });
     },
   });
+  const switchView = (view: NavView) => {
+    setCalendar((current) => ({ ...current, showingDay: false }));
+    setCurrentView(view);
+  };
+  const showCalendarDay = (date: string) => {
+    setCalendar({ date, showingDay: true });
+    setCurrentView("today");
+  };
   const filters = useHomeFilters(subtaskRows, tasksList);
   const handleViewPlan = (taskId: string, view: Extract<NavView, "steps" | "timeline">) => {
     filters.setSelectedTaskId(taskId);
@@ -107,7 +117,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
     >
       <TopNav
         currentView={currentView}
-        onSelectView={setCurrentView}
+        onSelectView={switchView}
         todayPendingCount={filters.todayPendingCount}
         totalPlansCount={tasksList.length}
         selectedTag={filters.selectedTag}
@@ -121,6 +131,10 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
         currentView={currentView}
         data={data}
         panelRevealRequest={panelRevealRequest}
+        calendarDate={calendar.date}
+        showingCalendarDay={calendar.showingDay}
+        onCalendarDate={showCalendarDay}
+        onSwitchView={switchView}
         filters={filters}
         overlays={overlays}
         panel={panel}
@@ -134,7 +148,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
 
       <MobileTabBar
         currentView={currentView}
-        onSelectView={setCurrentView}
+        onSelectView={switchView}
         todayPendingCount={filters.todayPendingCount}
         totalPlansCount={tasksList.length}
         onNewPlan={() => overlays.setShowInput(true)}
@@ -149,7 +163,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
         detailTask={detailTask}
         subtaskRows={subtaskRows}
         onToggleSubtask={handleToggleSubtask}
-        onSwitchView={setCurrentView}
+        onSwitchView={switchView}
         onViewPlan={handleViewPlan}
       />
     </div>

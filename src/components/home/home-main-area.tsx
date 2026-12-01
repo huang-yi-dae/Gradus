@@ -6,6 +6,9 @@ import type { HomeFilters } from "./use-home-filters";
 import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
 import type { AnalysisPanel } from "./use-analysis-panel";
+import type { SubtaskWithTask } from "@/lib/api/tasks";
+import { CalendarView } from "./calendar-view";
+import { CalendarDayRoute } from "./calendar-day-route";
 import { TodayView } from "./today-view";
 import { AllPlansView } from "./all-plans-view";
 import { AscendingStepsView } from "./ascending-steps-view";
@@ -15,6 +18,11 @@ import { ViewStateCard } from "./view-state-card";
 
 export interface HomeMainAreaProps {
   currentView: NavView;
+  rows: SubtaskWithTask[];
+  calendarDate: string | null;
+  showingCalendarDay: boolean;
+  onCalendarDate: (date: string) => void;
+  onSwitchView: (view: NavView) => void;
   fetching: boolean;
   loadError: boolean;
   onRetry: () => void;
@@ -34,7 +42,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
       {/* VIEW 1: 今日聚焦 (Today) */}
-      {currentView === "today" && (
+      {currentView === "today" && !props.showingCalendarDay && (
         <TodayView
           fetching={props.fetching}
           loadError={props.loadError}
@@ -76,6 +84,20 @@ export function HomeMainArea(props: HomeMainAreaProps) {
             if (props.stats) overlays.handleOpenWeeklyReport(props.stats);
           }}
         />
+      )}
+
+      {((currentView === "today" && props.showingCalendarDay && props.calendarDate) || currentView === "calendar") && (
+        <div className="min-h-0 flex-1 overflow-y-auto max-sm:pb-20">
+          {props.loadError ? <ViewStateCard kind="error" onRetry={props.onRetry} />
+            : props.fetching ? <ViewLoadingState />
+            : currentView === "today" && props.calendarDate ? (
+              <CalendarDayRoute date={props.calendarDate} rows={props.rows} onOpen={(row) => overlays.setDetailSubtaskId(row.id)}
+                onToday={() => props.onSwitchView("today")} onCalendar={() => props.onSwitchView("calendar")} />
+            ) : (
+              <CalendarView rows={props.rows} selectedDate={props.calendarDate} onSelectDate={props.onCalendarDate}
+                onOpen={(row) => overlays.setDetailSubtaskId(row.id)} />
+            )}
+        </div>
       )}
 
       {/* VIEW 2: 所有计划 (All Plans) */}
@@ -145,6 +167,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
             </div>
           ) : (
             <TimelineView
+                onOpenCalendar={() => props.onSwitchView("calendar")}
               subtasks={filters.displayedSubtaskRows}
               onSelectSubtask={(s) => overlays.setDetailSubtaskId(s.id)}
               onToggleSubtask={(s) => props.onToggleSubtask(s.taskId, s.id, s.completed)}

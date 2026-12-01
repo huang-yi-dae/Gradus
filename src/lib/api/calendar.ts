@@ -2,25 +2,15 @@
 
 import { request } from "./request";
 
-export interface CalendarTokenResponse {
-  ok: boolean;
-  token?: string;
-  feedUrl?: string;
-  webcalUrl?: string;
-  directDownloadUrl?: string;
-  error?: string;
-}
-
-export async function getCalendarFeedInfo(): Promise<CalendarTokenResponse> {
-  try {
-    const res = await request("/api/calendar/token");
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      return { ok: false, error: err.error || "获取日历订阅失败" };
-    }
-    return await res.json();
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "网络异常";
-    return { ok: false, error: message };
-  }
+export async function downloadCalendar(): Promise<void> {
+  const response = await request("/api/calendar/ics");
+  if (!response.ok) throw new Error("暂时无法导出日历，请稍后重试。");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "gradus.ics";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

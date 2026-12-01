@@ -42,7 +42,8 @@ export function useHomeHotkeys(opts: HomeHotkeysOpts) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
-      const tag = (e.target as HTMLElement).tagName;
+      const eventTarget = e.target as HTMLElement;
+      const tag = eventTarget.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement).isContentEditable) return;
 
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
@@ -95,6 +96,7 @@ export function useHomeHotkeys(opts: HomeHotkeysOpts) {
           }, 0);
         }
       } else if (e.key === " ") {
+        if (eventTarget.closest?.('button,a,[role="button"],[role="checkbox"]')) return;
         let target = activeSubtaskId ? subtaskRows.find((s) => s.id === activeSubtaskId) : undefined;
         if (!target && focusedId) {
           target = subtaskRows.find((s) => s.taskId === focusedId && !s.completed);

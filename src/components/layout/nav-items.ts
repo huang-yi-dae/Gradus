@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarRange,
   Clock,
   ListTodo,
   TrendingUp,
@@ -10,7 +11,7 @@ import {
  * 主视图枚举 —— 与 home-page 的 currentView 状态一一对应。
  * （TopNav 顶部横向导航与 MobileTabBar 底部 Tab 共用这一份数据）
  */
-export type NavView = "today" | "plans" | "steps" | "timeline";
+export type NavView = "today" | "plans" | "steps" | "timeline" | "calendar";
 
 export interface RailNavItem {
   id: NavView;
@@ -30,6 +31,7 @@ export const NAV_ITEMS: RailNavItem[] = [
   { id: "plans", label: "任务色谱", shortLabel: "计划", icon: ListTodo },
   { id: "steps", label: "拾级天梯", shortLabel: "天梯", icon: TrendingUp },
   { id: "timeline", label: "接续排期", shortLabel: "排期", icon: Clock },
+  { id: "calendar", label: "日历", shortLabel: "日历", icon: CalendarRange },
 ];
 
 export interface NavBadgeCounts {

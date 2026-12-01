@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
 import { addDays, diffDays } from "@/lib/dates";
+import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
 import { TimelineGanttRow } from "./timeline-gantt-row";
@@ -20,6 +21,7 @@ import type { SubtaskWithTask } from "@/lib/api/tasks";
 
 interface TimelineViewProps {
   subtasks: SubtaskWithTask[];
+  onOpenCalendar: () => void;
   onSelectSubtask: (subtask: SubtaskWithTask) => void;
   onToggleSubtask: (subtask: SubtaskWithTask) => void;
 }
@@ -37,6 +39,7 @@ function monthDay(date: Date): string {
 
 export function TimelineView({
   subtasks,
+  onOpenCalendar,
   onSelectSubtask,
   onToggleSubtask,
 }: TimelineViewProps) {
@@ -92,6 +95,7 @@ export function TimelineView({
           <p className="mt-3 max-w-[62ch] font-chromatic text-body leading-relaxed text-text-2">
             色条颜色对应认知层级。按住鼠标拖动横向浏览，点击色条查看子任务详情。
           </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={onOpenCalendar}>打开月历</Button>
         </div>
 
         <div className="text-right">

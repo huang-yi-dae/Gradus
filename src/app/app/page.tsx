@@ -1,5 +1,5 @@
 import { HomePage } from "@/components/home";
-import type { NavView } from "@/components/layout/nav-items";
+import { NAV_ITEMS, type NavView } from "@/components/layout/nav-items";
 
 /**
  * 产品应用入口（今日面板）。
@@ -12,7 +12,7 @@ interface AppPageProps {
 }
 
 function getInitialView(view?: string): NavView {
-  return view === "plans" || view === "steps" || view === "timeline" ? view : "today";
+  return NAV_ITEMS.find((item) => item.id === view)?.id ?? "today";
 }
 
 export default async function AppPage({ searchParams }: AppPageProps) {
