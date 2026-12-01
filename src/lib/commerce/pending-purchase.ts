@@ -1,25 +1,16 @@
-import type { ProductSku } from "./catalog";
-
-/**
- * 待核对的购买意图（localStorage 标记）。
- *
- * 手机端走 alipays:// 深链，付完款人留在支付宝里、不会自动回到拾级；
- * 桌面端扫码也是付完才回来。有了这个标记，用户回到任意页面时都能自动核对
- * 权益是否到账，把「支付成功」的确认从回跳页解放出来。
- */
+import { getProduct, type ProductSku } from "./catalog";
 
 const STORAGE_KEY = "gradus_pending_watcha_purchase";
-/** 超过一天还没到账的购买不再自动核对，避免无限重试 */
 export const PENDING_WATCHA_PURCHASE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export interface PendingWatchaPurchase {
+  intentId: string;
+  userId: string;
   sku: ProductSku;
   startedAt: number;
-  /** 是否已经就「到账可能有延迟」提示过一次（每笔购买只提示一次） */
   notified: boolean;
 }
 
-/** 显式传入 storage 便于测试；缺省用全局 localStorage（隐私模式下可能抛错） */
 function storageOrNull(explicit?: Storage | null): Storage | null {
   if (explicit !== undefined) return explicit;
   try {
@@ -29,55 +20,41 @@ function storageOrNull(explicit?: Storage | null): Storage | null {
   }
 }
 
-export function readPendingWatchaPurchase(storage?: Storage | null): PendingWatchaPurchase | null {
+export function readPendingWatchaPurchase(userId: string, storage?: Storage | null): PendingWatchaPurchase | null {
   const store = storageOrNull(storage);
   if (!store) return null;
   try {
-    const raw = store.getItem(STORAGE_KEY);
+    store.removeItem(STORAGE_KEY);
+    const raw = store.getItem(`${STORAGE_KEY}:${userId}`);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<PendingWatchaPurchase> | null;
-    if (!value || typeof value.sku !== "string" || !Number.isFinite(value.startedAt)) return null;
-    return {
-      sku: value.sku as ProductSku,
-      startedAt: Number(value.startedAt),
-      notified: value.notified === true,
-    };
+    if (!value || value.userId !== userId || !value.intentId || typeof value.intentId !== "string"
+      || typeof value.sku !== "string" || !getProduct(value.sku)
+      || typeof value.startedAt !== "number" || !Number.isFinite(value.startedAt)) return null;
+    const age = Date.now() - value.startedAt;
+    if (age < 0 || age >= PENDING_WATCHA_PURCHASE_MAX_AGE_MS) return null;
+    return { ...value, userId, intentId: value.intentId, sku: value.sku,
+      startedAt: value.startedAt, notified: value.notified === true };
   } catch {
     return null;
   }
 }
 
-export function writePendingWatchaPurchase(
-  value: PendingWatchaPurchase,
-  storage?: Storage | null,
-): void {
+export function clearPendingWatchaPurchase(userId: string, intentId?: string, storage?: Storage | null): void {
   const store = storageOrNull(storage);
   if (!store) return;
   try {
-    store.setItem(STORAGE_KEY, JSON.stringify(value));
-  } catch { /* 隐私模式下写入失败：放弃自动核对，不影响购买本身 */ }
+    if (intentId && readPendingWatchaPurchase(userId, store)?.intentId !== intentId) return;
+    store.removeItem(`${STORAGE_KEY}:${userId}`);
+  } catch { /* 隐私模式下存储可能不可写 */ }
 }
 
-export function clearPendingWatchaPurchase(storage?: Storage | null): void {
-  const store = storageOrNull(storage);
-  if (!store) return;
+export function markPendingWatchaPurchase(userId: string, sku: ProductSku, storage?: Storage | null): PendingWatchaPurchase {
+  const value = { userId, sku, intentId: crypto.randomUUID(), startedAt: Date.now(), notified: false };
   try {
-    store.removeItem(STORAGE_KEY);
-  } catch { /* 同上 */ }
-}
-
-export function isPendingWatchaPurchaseFresh(
-  value: PendingWatchaPurchase | null,
-  now: number,
-): boolean {
-  if (!value) return false;
-  return now - value.startedAt < PENDING_WATCHA_PURCHASE_MAX_AGE_MS;
-}
-
-/**
- * 发起购买后记下待核对意图。时间戳在模块内取——
- * 组件渲染作用域里调 Date.now() 会被 React Compiler 的纯度检查判违规。
- */
-export function markPendingWatchaPurchase(sku: ProductSku): void {
-  writePendingWatchaPurchase({ sku, startedAt: Date.now(), notified: false });
+    const store = storageOrNull(storage);
+    store?.removeItem(STORAGE_KEY);
+    store?.setItem(`${STORAGE_KEY}:${userId}`, JSON.stringify(value));
+  } catch { /* 存储失败不阻断购买 */ }
+  return value;
 }

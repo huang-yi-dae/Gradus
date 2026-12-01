@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { auth, useSessionUser } from "@/lib/auth-shim";
 import { beginWatchaPurchase } from "@/lib/api/commerce";
 import { markPendingWatchaPurchase } from "@/lib/commerce/pending-purchase";
 import { COMMERCE_PRODUCTS, type ProductSku } from "@/lib/commerce/catalog";
@@ -30,15 +31,21 @@ const packs = [
  */
 export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
   canPurchase, availableSkus }: Props) {
+  const userId = useSessionUser((s) => s.auth.user?.id);
   const [busySku, setBusySku] = useState<ProductSku | null>(null);
   const [payEntry, setPayEntry] = useState<{ name: string; price: string; url: string; qrUrl: string | null } | null>(null);
 
   async function purchase(sku: ProductSku) {
+    if (!userId) return;
     setBusySku(sku);
     try {
       const entry = await beginWatchaPurchase(sku);
       // 记下待核对意图：手机端深链付完不会回到拾级，回到任意页面都要能自动核到账
-      markPendingWatchaPurchase(sku);
+      if (auth.user?.id !== userId) {
+        setBusySku(null);
+        return;
+      }
+      markPendingWatchaPurchase(userId, sku);
       const product = COMMERCE_PRODUCTS[sku];
       const price = `¥${(product.amountCents / 100).toFixed(2)}`;
       const name = product.name;

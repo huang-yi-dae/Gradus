@@ -1,35 +1,29 @@
 import { expect, test } from "bun:test";
-
 import { deriveWatchaReturnState } from "./watcha-return-state";
 import type { WatchaAccessView } from "@/lib/api/commerce";
 
-function view(overrides: Partial<WatchaAccessView>): WatchaAccessView {
-  return {
-    ok: true, sku: "pack10", access: "purchase_required",
-    remaining: null, startsAt: null, expiresAt: null,
-    reason: null, purchaseUrl: null, purchaseQrUrl: null,
-    ...overrides,
-  };
-}
+const intent = { intentId: "i", userId: "a", sku: "pack10", startedAt: 1, notified: false } as const;
+const view: WatchaAccessView = {
+  ok: true, sku: "pack10", access: "granted",
+  remaining: 10, startsAt: null, expiresAt: null,
+  reason: null, purchaseUrl: null, purchaseQrUrl: null,
+};
 
-/** 权益已到账必须给出确定成功态，不能只显示一个数字让用户自己比 */
-test("爱猹收明确授予时是成功态", () => {
-  expect(deriveWatchaReturnState(view({ access: "granted", remaining: 10 }), "")).toBe("success");
+test("已有权益在缺少本次意图时只能标为未验证", () => {
+  expect(deriveWatchaReturnState(view, "", null)).toBe("unverified");
+  expect(deriveWatchaReturnState(view, "", { ...intent, sku: "pack30" })).toBe("unverified");
 });
 
-test("剩余次数大于 0 即视为已到账", () => {
-  expect(deriveWatchaReturnState(view({ remaining: 10 }), "")).toBe("success");
+test("同商品意图与正余额只确认权益可用", () => {
+  expect(deriveWatchaReturnState(view, "", intent)).toBe("available");
+  expect(deriveWatchaReturnState({ ...view, access: "purchase_required" }, "", intent)).toBe("available");
 });
 
-/** 到账有延迟：未授予时是待确认，不是失败 */
-test("purchase_required 且剩余为 0 时是待确认", () => {
-  expect(deriveWatchaReturnState(view({ remaining: 0 }), "")).toBe("pending");
+test("尚无数据或额度仍不可用时处于待确认", () => {
+  expect(deriveWatchaReturnState(null, "", intent)).toBe("pending");
+  expect(deriveWatchaReturnState({ ...view, access: "purchase_required", remaining: 0 }, "", intent)).toBe("pending");
 });
 
-test("还没查到任何权益数据时是待确认", () => {
-  expect(deriveWatchaReturnState(null, "")).toBe("pending");
-});
-
-test("查询出错与未查到是不同状态", () => {
-  expect(deriveWatchaReturnState(view({ remaining: 0 }), "暂时无法查询权益，请稍后再试。")).toBe("error");
+test("查询失败使用单独状态", () => {
+  expect(deriveWatchaReturnState(null, "暂时无法查询权益", intent)).toBe("error");
 });
