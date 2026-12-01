@@ -22,6 +22,7 @@ export interface ResourceView {
   contentStatus: "available" | "ended" | "closed" | "unknown";
   /** 命中「已结束 / 已关闭」的原文片段 */
   statusEvidence: string | null;
+  lastCheckedAt?: string | null;
   clickable: boolean;
   kind: string;
 }
@@ -39,6 +40,7 @@ interface RawResource {
   url_status?: string;
   content_status?: "available" | "ended" | "closed" | "unknown";
   status_evidence?: string;
+  last_checked_at?: string;
 }
 
 function hostOf(url: string | null): string {
@@ -66,6 +68,7 @@ function toResource(r: RawResource): ResourceView {
     dead,
     contentStatus,
     statusEvidence: r.status_evidence ?? null,
+    lastCheckedAt: r.last_checked_at && Number.isFinite(Date.parse(r.last_checked_at)) ? r.last_checked_at : null,
     clickable: Boolean(url || searchQuery) && !dead,
     kind: r.type || "link",
   };

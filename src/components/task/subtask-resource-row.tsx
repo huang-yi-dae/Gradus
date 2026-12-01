@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 
 import { ResourcePreviewPanel } from "@/components/home/resource-preview-panel";
@@ -19,6 +20,9 @@ interface SubtaskResourceRowProps {
  */
 export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
   const unlearnable = res.contentStatus === "ended" || res.contentStatus === "closed";
+  const status = res.dead ? "链接可能已失效" : res.contentStatus === "ended" ? "已结课"
+    : res.contentStatus === "closed" ? "平台已关闭" : res.contentStatus === "unknown" ? "状态未知" : "可学";
+  const showCheck = res.lastCheckedAt || unlearnable || res.dead;
   return (
     <div className="mb-2 rounded-field border border-bd-card bg-cream-light px-[14px] py-3">
       <div className="flex items-start justify-between gap-3">
@@ -34,19 +38,20 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
                 SEARCH ONLY
               </i>
             )}
-            {unlearnable && (
-              <i className="rounded-chip-sm bg-error-soft px-[6px] py-0.5 font-bold not-italic text-error">
-                已结束 · 不可学
-              </i>
-            )}
             {res.source}
             {res.authority !== null ? ` · 权威 ${(res.authority / 10).toFixed(1)}` : ""}
-            {res.dead ? " · 链接不可访问" : ""}
+
           </span>
-          {unlearnable && (
-            <p className="mt-1 text-body-sm text-error">
-              链接能打开，但课程已结课或内容已下架，建议换一个资源。
-            </p>
+          {showCheck && (
+            <div className="mt-1 space-y-1 text-body-sm text-text-2">
+              <p>{status}{res.lastCheckedAt && ` · 复检于 ${new Date(res.lastCheckedAt).toLocaleString("zh-CN")}`}</p>
+              {res.statusEvidence && <p>{res.statusEvidence}</p>}
+              {(unlearnable || res.dead || res.contentStatus === "unknown") && (
+                <Button variant="link" size="xs" render={<a
+                  href={`https://www.google.com/search?q=${encodeURIComponent(res.title)}`}
+                  target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>
+              )}
+            </div>
           )}
         </div>
         {res.clickable && (
@@ -61,7 +66,7 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
         )}
       </div>
 
-      {res.url && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
+      {res.url && !res.dead && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
     </div>
   );
 }

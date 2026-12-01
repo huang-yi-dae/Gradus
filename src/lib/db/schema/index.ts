@@ -5,3 +5,4 @@ export * from "./membership";
 export * from "./commerce";
 export * from "./email-verifications";
 export * from "./notifications";
+export * from "./resource-checks";

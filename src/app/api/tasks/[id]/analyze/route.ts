@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/auth";
 import { rateLimit, acquireLock } from "@/lib/rate-limit";
 import { appAi } from "@/lib/ai-client";
 import { resolveResources, type SearchIntent, type TrustableResource } from "@/lib/tavily";
+import { syncTaskResourceChecks } from "@/lib/resources/resource-recheck";
 import { validateResources } from "@/lib/resource-validator";
 import { extractUrl, fetchUrlContent, formatContentForPrompt } from "@/lib/url-fetcher";
 import { checkAiUsageQuota, incrementAiUsage } from "@/lib/membership/quota";
@@ -188,6 +189,9 @@ export async function POST(
     }
     try {
       const delivered = await deliverWatchaUsage(watchaConfig, pendingAttempt);
+      await syncTaskResourceChecks(auth.userId, id, delivered.saved).catch(() => {
+        console.warn("[resources] could not register delivered plan for recheck");
+      });
       return NextResponse.json({ ok: true, kind: "plan", result: {
         subtasks: delivered.saved, totalDays: delivered.totalDays,
         taskName: delivered.payload.taskName, rawInput: delivered.payload.rawInput,
@@ -492,6 +496,9 @@ export async function POST(
       totalDays = saved.reduce((max, s) => Math.max(max, s.startDay + s.durationDays), 0);
     }
     planSaved = true;
+    await syncTaskResourceChecks(auth.userId, id, saved).catch(() => {
+      console.warn("[resources] could not register saved plan for recheck");
+    });
 
     // 成功完成规划并落库后，才正式递增 AI 使用额度
     if (paidMode && reservationId) await settleAiCredit(reservationId, true);
