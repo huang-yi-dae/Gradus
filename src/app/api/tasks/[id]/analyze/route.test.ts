@@ -15,6 +15,7 @@ test.skipIf(process.env.GRADUS_PLANNING_INTEGRATION !== "1")(
     const email = `${id}@local.test`;
     const goal = "想学编程";
     const previous = appAi.chat;
+    const messages: string[] = [];
     const commerce = process.env.GRADUS_COMMERCE_ENABLED;
     const provider = process.env.GRADUS_PAYMENT_PROVIDER;
     const chat = mock(async function* () {
@@ -24,9 +25,12 @@ test.skipIf(process.env.GRADUS_PLANNING_INTEGRATION !== "1")(
     });
     process.env.GRADUS_COMMERCE_ENABLED = "true";
     process.env.GRADUS_PAYMENT_PROVIDER = "alipay";
-    appAi.chat = (async () => chat()) as unknown as typeof appAi.chat;
+    appAi.chat = (async (params: Parameters<typeof appAi.chat>[0]) => {
+      messages.push(String(params.messages.at(-1)?.content));
+      return chat();
+    }) as unknown as typeof appAi.chat;
     try {
-      await db.insert(users).values({ id, email, emailLower: email, name: "Clarification test", passwordHash: "fixture" });
+      await db.insert(users).values({ id, email, emailLower: email, name: "Clarification test", passwordHash: "fixture", planningInstruction: "每个阶段提供可运行的示例" });
       await db.insert(tasks).values({ id: taskId, userId: id, rawInput: goal, title: goal });
       const cookie = await signSession({ sub: id, email, name: "Clarification test" });
       const response = await POST(new NextRequest(`https://local.test/api/tasks/${taskId}/analyze`, {
@@ -73,6 +77,9 @@ test.skipIf(process.env.GRADUS_PLANNING_INTEGRATION !== "1")(
         })]) },
       } });
       expect(result.result.subtasks).toHaveLength(18);
+      expect(messages[0]).toContain("每个阶段提供可运行的示例");
+      expect(messages[3]).toContain("每个阶段提供可运行的示例");
+      expect(messages[4]).toContain("每个阶段提供可运行的示例");
       const [updatedGrant] = await db.select().from(aiCreditGrants).where(eq(aiCreditGrants.userId, id));
       expect(updatedGrant.remaining).toBe(2);
     } finally {

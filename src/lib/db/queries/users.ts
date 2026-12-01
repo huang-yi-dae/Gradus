@@ -106,6 +106,7 @@ export async function upsertUser(data: {
   }
 
   const values: User = {
+    planningInstruction: "",
     id: targetId,
     email: normalizedEmail,
     emailLower: normalizedEmailLower,

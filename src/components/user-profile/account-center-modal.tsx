@@ -10,6 +10,7 @@ import { useAppTheme } from "@/components/theme/theme-provider";
 import { THEMES, type ThemeId } from "@/lib/theme-config";
 import type { User } from "@/lib/db/schema";
 import { TIER_CONFIGS, type MembershipTier } from "@/lib/membership/tiers";
+import { UserInstructionForm } from "./user-instruction-form";
 import { ProfileSettingsModal } from "./profile-settings-modal";
 
 interface AccountCenterModalProps {
@@ -69,6 +70,8 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
             })}
           </div>
         </section>
+
+        <UserInstructionForm key={user.id} userId={user.id} />
 
         <section aria-label="账户服务" className="overflow-hidden rounded-card border border-bd-card">
           <button type="button" onClick={() => setProfileOpen(true)}

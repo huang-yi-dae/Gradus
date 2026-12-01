@@ -57,6 +57,7 @@ function adaptUser(view: CurrentUserView | null): User | null {
     avatarUrl: view.avatarUrl ?? null,
     sessionVersion: 0,
     passwordHash: "",
+    planningInstruction: "",
     emailLower: view.email ? view.email.toLowerCase() : null,
     watchaOpenId: view.watchaBound ? "bound" : null,
     membershipTier: view.membershipTier ?? "free",

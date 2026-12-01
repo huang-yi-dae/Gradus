@@ -38,6 +38,7 @@ export async function ensureSchema(): Promise<void> {
           ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash text DEFAULT '' NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version integer DEFAULT 0 NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS name text;
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS planning_instruction text DEFAULT '' NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url text;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS watcha_openid varchar(128);
           ALTER TABLE users ADD COLUMN IF NOT EXISTS membership_tier varchar(32) DEFAULT 'free' NOT NULL;

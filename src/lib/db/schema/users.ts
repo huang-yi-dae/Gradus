@@ -13,6 +13,7 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull().default(""),
     sessionVersion: integer("session_version").notNull().default(0),
     name: text("name"),
+    planningInstruction: text("planning_instruction").notNull().default(""),
     avatarUrl: text("avatar_url"),
     // 观猹 (Watcha.cn) OAuth OpenID
     watchaOpenId: varchar("watcha_openid", { length: 128 }).unique(),
