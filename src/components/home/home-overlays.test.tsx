@@ -35,7 +35,7 @@ test("从新建弹窗提交时分析入口收到选中的标签", async () => {
   const overlays = { showInput: true, setShowInput: noop, setRitualMinimized: noop } as HomeOverlaysProps["overlays"];
   await act(async () => {
     root.render(<AppRouterContext.Provider value={{ back: noop, forward: noop, refresh: noop, push: noop, replace: noop, prefetch: noop } as NonNullable<React.ContextType<typeof AppRouterContext>>}>
-      <HomeOverlaysStack overlays={overlays} subtaskActions={{} as HomeOverlaysProps["subtaskActions"]}
+      <HomeOverlaysStack onRevealPanel={noop} overlays={overlays} subtaskActions={{} as HomeOverlaysProps["subtaskActions"]}
         panel={{ entries: [], startAnalysis } as unknown as HomeOverlaysProps["panel"]}
         detailSubtask={null} detailTask={null} subtaskRows={[]} onToggleSubtask={noop} onSwitchView={noop} onViewPlan={noop} />
     </AppRouterContext.Provider>);

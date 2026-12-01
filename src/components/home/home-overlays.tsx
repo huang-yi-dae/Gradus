@@ -20,6 +20,7 @@ import { PlanDetailModal } from "./plan-detail-modal";
 
 export interface HomeOverlaysProps {
   overlays: HomeOverlays;
+  onRevealPanel: () => void;
   subtaskActions: SubtaskActions;
   panel: AnalysisPanel;
   detailSubtask: SubtaskWithTask | null | undefined;
@@ -120,6 +121,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
             if (taskId) {
               panel.setFocusedId(taskId);
               panel.focusTask(taskId);
+              props.onRevealPanel();
             }
             overlays.setDetailTaskId(null);
           }}
@@ -142,6 +144,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
           onLearnMore={(taskId) => {
             panel.setFocusedId(taskId);
             panel.focusTask(taskId);
+            props.onRevealPanel();
             setCongrats(null);
           }}
           onGenerateCertificate={handleGenerateCertificate}

@@ -15,6 +15,7 @@ import { PlanFilterBar } from "./plan-filter-bar";
 
 export interface HomeWorkspaceProps {
   currentView: NavView;
+  panelRevealRequest: number;
   data: { fetching: boolean; loadError: boolean; loadSubtasks: () => void };
   filters: HomeFilters;
   overlays: HomeOverlays;
@@ -66,6 +67,7 @@ export function HomeWorkspace(props: HomeWorkspaceProps) {
             onJumpToSubtask={overlays.handleJumpToSubtask}
             onResumeGeneration={overlays.ritualMinimized && panel.entries.some((entry) => isRunningPhase(entry.stream.phase))
               ? () => overlays.setRitualMinimized(false) : undefined}
+            revealRequestId={props.panelRevealRequest}
             defaultCollapsed={currentView === "plans"}
             rows={props.rows}
             stats={props.stats}

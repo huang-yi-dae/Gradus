@@ -8,6 +8,12 @@ import { GithubCard } from "./github-card";
 
 const FEED = [
   {
+    date: "2026.11.27",
+    level: 5,
+    title: "2.1.0：六色时间色谱与购买入口",
+    body: "四个学习视图与任务详情统一使用认知层级色谱，完善新手引导、桌面扫码和移动端购买入口。",
+  },
+  {
     date: "2026.11.24",
     level: 1,
     title: "0.2.0：口径对齐与配额透明",

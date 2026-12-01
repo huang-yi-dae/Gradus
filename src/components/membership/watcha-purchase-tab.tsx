@@ -83,7 +83,7 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
                 <p className="text-title-md font-bold text-ink">{price}</p>
               </div>
               <p className="text-body-sm text-text-2">
-                购买后增加 {pack.count} 次规划额度，180 天内有效，可与专业版叠加。
+                包含 {pack.count} 次规划额度。可用次数以爱猹收权益余额为准，使用规则以平台商品说明为准。
               </p>
             </div>
             <Button variant="app" size="sm" disabled={!paymentReady || !canPurchase || busySku !== null}

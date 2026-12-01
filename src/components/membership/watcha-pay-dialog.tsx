@@ -79,7 +79,7 @@ export function WatchaPayDialog({ open, onClose, name, price, url, qrUrl }: Prop
             className="border border-bd-card bg-card p-2"
           />
           <p className="text-body-sm text-text-2">
-            用手机支付宝扫码付款；付完会自动回到拾级。
+            请用手机支付宝扫码付款。付款后请返回拾级，页面会自动核对权益。
           </p>
         </div>
       ) : (

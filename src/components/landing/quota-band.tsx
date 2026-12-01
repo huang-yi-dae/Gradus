@@ -21,8 +21,8 @@ const FREE_TIERS = [
 ] as const;
 
 const PAID_PACKS = [
-  { level: 4, name: "AI 规划 10 次包", price: "¥9.90", note: "10 次规划额度，180 天内有效，可叠加" },
-  { level: 6, name: "AI 规划 30 次包", price: "¥24.90", note: "30 次规划额度，180 天内有效，可叠加" },
+  { level: 4, name: "AI 规划 10 次包", price: "¥9.90", note: "10 次规划额度，使用规则以爱猹收商品说明为准" },
+  { level: 6, name: "AI 规划 30 次包", price: "¥24.90", note: "30 次规划额度，使用规则以爱猹收商品说明为准" },
 ] as const;
 
 export function LandingQuotaBand() {

@@ -57,6 +57,7 @@ export interface RightPanelProps {
   /** 进入该视图时右栏的默认收展状态；用户手动切换后覆盖默认值 */
   defaultCollapsed?: boolean;
   onResumeGeneration?: () => void;
+  revealRequestId?: number;
   /** rail = 应用外壳右栏；card = 屏一双列右列暖底卡 */
   variant?: "rail" | "card";
   /** 本周路线卡的数据：全量子任务与真实用户统计 */
@@ -75,6 +76,7 @@ export function RightPanel({
   onJumpToSubtask,
   defaultCollapsed = false,
   onResumeGeneration,
+  revealRequestId = 0,
   variant = "rail",
   rows = [],
   stats = null,
@@ -100,6 +102,14 @@ export function RightPanel({
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [runningCount, isMobile]);
+
+  useEffect(() => {
+    if (revealRequestId === 0) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setManualCollapsed(false);
+    if (isMobile) setSheetOpen(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [revealRequestId, isMobile]);
 
   // 「移除」优先走 home-page 的删除确认流程（级联删除任务），无回调时仅摘除条目
   const handleRemove = (taskId: string) => {
@@ -148,6 +158,7 @@ export function RightPanel({
           variant="default"
           onClick={() => setSheetOpen(true)}
           aria-label="打开 AI 分析面板"
+          aria-expanded={sheetOpen}
           className={cn(
             // 抬到 TabBar（56px+safe-area）之上，避免整体被盖（体检报告 2026-09-26 阻断#4）
             "fixed right-[26px] bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[40] h-auto gap-2.5 border-ink bg-ink py-3 pr-4 pl-3",
@@ -223,6 +234,7 @@ export function RightPanel({
           variant="outline"
           onClick={() => setManualCollapsed(!collapsed)}
           title={collapsed ? "展开面板" : "收起面板"}
+          aria-expanded={!collapsed}
           aria-label={collapsed ? "展开 AI 分析面板" : "收起 AI 分析面板"}
           className="size-[26px] flex-none rounded-field p-0"
         >

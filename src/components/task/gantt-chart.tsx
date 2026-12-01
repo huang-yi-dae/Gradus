@@ -64,14 +64,14 @@ export function GanttChart({
 
   return (
     <Card className="gap-0">
-      <CardHeader>
+      <CardHeader className="max-sm:flex-col max-sm:items-start max-sm:gap-2">
         <CardTitle>甘特图</CardTitle>
-        <CardAction>
-          <div className="flex items-center gap-4">
+        <CardAction className="min-w-0 max-sm:w-full">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {BLOOM_LEVELS.map((level) => (
               <span
                 key={level}
-                className="flex items-center gap-1.5 font-mono text-micro font-medium tracking-[.05em] text-text-2"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-micro font-medium tracking-[.05em] text-text-2"
               >
                 <GanttKey level={level} />
                 L{level} {BLOOM_CONFIG[level].name}

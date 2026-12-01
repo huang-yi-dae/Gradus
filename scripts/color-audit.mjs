@@ -36,7 +36,7 @@ function walk(dir, out = []) {
     const p = join(dir, name);
     const st = statSync(p);
     if (st.isDirectory()) walk(p, out);
-    else if (/\.(tsx|jsx)$/.test(name)) out.push(p);
+    else if (/\.(tsx|jsx)$/.test(name) && !/\.(test|spec)\.(tsx|jsx)$/.test(name)) out.push(p);
   }
   return out;
 }

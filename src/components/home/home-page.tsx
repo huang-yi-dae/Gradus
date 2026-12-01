@@ -33,6 +33,7 @@ import { useHomeTaskToggle } from "./use-home-task-toggle";
  */
 export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
   const user = useSessionUser((s) => s.auth.user);
+  const [panelRevealRequest, setPanelRevealRequest] = useState(0);
   const [currentView, setCurrentView] = useState<NavView>(initialView);
 
   const tasksList = useTaskList();
@@ -119,6 +120,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
       <HomeWorkspace
         currentView={currentView}
         data={data}
+        panelRevealRequest={panelRevealRequest}
         filters={filters}
         overlays={overlays}
         panel={panel}
@@ -139,6 +141,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
       />
 
       <HomeOverlaysStack
+        onRevealPanel={() => setPanelRevealRequest((value) => value + 1)}
         overlays={overlays}
         subtaskActions={subtaskActions}
         panel={panel}
