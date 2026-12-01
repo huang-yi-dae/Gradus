@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
@@ -126,34 +127,24 @@ export function NotificationCenter({
   }, [open, updatePopoverPosition]);
 
   const handleMarkAllRead = async () => {
-    try {
-      await markAllRead();
-    } catch {
-      // ignore
-    }
+    const ok = await markAllRead().catch(() => false);
+    if (!ok) toast.error("标记全部已读失败，请重试。");
   };
 
   const handleMarkSingleRead = async (item: Notification) => {
-    if (!item.isRead) {
-      try {
-        await markRead(item.id);
-      } catch {
-        // ignore
-      }
-    }
     if (item.link) {
       router.push(item.link);
       setOpen(false);
     }
+    if (item.isRead) return;
+    const ok = await markRead(item.id).catch(() => false);
+    if (!ok) toast.error("标记已读失败，请重试。");
   };
 
   const handleClear = async () => {
     setClearConfirmOpen(false);
-    try {
-      await clearAll();
-    } catch {
-      // ignore
-    }
+    const ok = await clearAll().catch(() => false);
+    if (!ok) toast.error("清空通知失败，请重试。");
   };
 
   const filteredList = notifications.filter((n) => (filter === "unread" ? !n.isRead : true));

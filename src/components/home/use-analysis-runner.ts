@@ -10,7 +10,9 @@ type SetEntries = React.Dispatch<React.SetStateAction<AnalysisEntry[]>>;
 
 export function useAnalysisRunner(setEntries: SetEntries) {
   const abortRef = useRef<AbortController | null>(null);
+  const abort = useCallback(() => abortRef.current?.abort(), []);
   const run = useCallback(async (taskId: string, goal: string, adjustment: string) => {
+    const userId = auth.user?.id;
     const ctrl = new AbortController(); abortRef.current = ctrl;
     const patch = (stream: Partial<StreamState>) => setEntries((items) => items.map((item) => item.taskId === taskId ? { ...item, stream: { ...item.stream, ...stream } } : item));
     patch({ phase: "intent", label: PHASE_LABELS.intent, deltaLen: 0, errorMsg: "", failedFrom: undefined, startedAt: Date.now() });
@@ -26,9 +28,11 @@ export function useAnalysisRunner(setEntries: SetEntries) {
         if (!ctrl.signal.aborted) patch({ phase: "error", errorMsg: outcome.message, failedFrom: currentPhase });
         return;
       }
+      if (ctrl.signal.aborted || auth.user?.id !== userId) return;
       const result = outcome.result;
       patch({ phase: "done" }); auth.refresh().catch(() => {});
       let task = await getTask(taskId).catch(() => null);
+      if (ctrl.signal.aborted || auth.user?.id !== userId) return;
       if ((!task?.subtasks.length) && result.subtasks?.length) task = { id: taskId, userId: "", title: result.taskName || goal, rawInput: result.rawInput || goal, totalDays: result.totalDays || 1, status: "done", startDate: result.startDate ? new Date(result.startDate) : new Date(), createdAt: new Date(), updatedAt: new Date(), subtasks: result.subtasks } as TaskWithSubtasks;
       setEntries((items) => items.map((item) => item.taskId === taskId ? { ...item, task, taskTitle: result.taskName || item.taskTitle, rawInput: result.rawInput || item.rawInput } : item));
     } catch (error) {
@@ -36,5 +40,5 @@ export function useAnalysisRunner(setEntries: SetEntries) {
       if ((error as Error).name !== "AbortError") patch({ phase: "error", errorMsg: error instanceof Error ? error.message : String(error), failedFrom: currentPhase });
     }
   }, [setEntries]);
-  return { abort: () => abortRef.current?.abort(), run };
+  return { abort, run };
 }

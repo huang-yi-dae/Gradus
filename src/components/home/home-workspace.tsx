@@ -7,6 +7,7 @@ import type { HomeFilters } from "./use-home-filters";
 import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
 import type { AnalysisPanel } from "./use-analysis-panel";
+import { isRunningPhase } from "./analysis-pipeline";
 import { KbdFooter } from "./kbd-footer";
 import { RightPanel } from "./right-panel";
 import { HomeMainArea } from "./home-main-area";
@@ -63,6 +64,8 @@ export function HomeWorkspace(props: HomeWorkspaceProps) {
             onRequestDelete={subtaskActions.handleRequestDelete}
             onToggleSubtask={props.onToggleSubtask}
             onJumpToSubtask={overlays.handleJumpToSubtask}
+            onResumeGeneration={overlays.ritualMinimized && panel.entries.some((entry) => isRunningPhase(entry.stream.phase))
+              ? () => overlays.setRitualMinimized(false) : undefined}
             defaultCollapsed={currentView === "plans"}
             rows={props.rows}
             stats={props.stats}

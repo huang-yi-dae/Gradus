@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { useModalFocus } from "./use-modal-focus";
 import { cn } from "@/utils/utils";
 
 /**
@@ -68,18 +69,7 @@ export function Modal({
   const panelRef = React.useRef<HTMLDivElement>(null);
   const isBottom = placement === "bottom";
 
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        if (!busy) onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    panelRef.current?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, busy]);
+  useModalFocus(panelRef, open, busy, onClose);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -103,6 +93,7 @@ export function Modal({
         ref={panelRef}
         role={props.role ?? "dialog"}
         aria-modal="true"
+        data-modal-layer={Z[layer]}
         aria-labelledby={props.id}
         tabIndex={-1}
         style={{ width, height }}

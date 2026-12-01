@@ -55,6 +55,16 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
     onLoggedOut: () => {
       overlays.setDetailSubtaskId(null);
       overlays.setDetailTaskId(null);
+      overlays.setCommandPaletteOpen(false);
+      overlays.setShowInput(false);
+      overlays.setActiveSubtaskId(null);
+      overlays.setCongrats(null);
+      overlays.setMilestone(null);
+      overlays.setShareData(null);
+      overlays.setRitualMinimized(false);
+      subtaskActions.setPostponeTarget(null);
+      subtaskActions.setDeleteTarget(null);
+      panel.reset();
     },
   });
   const filters = useHomeFilters(subtaskRows, tasksList);

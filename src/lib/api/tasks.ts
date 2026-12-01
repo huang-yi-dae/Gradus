@@ -30,8 +30,8 @@ export async function getTasks(): Promise<TaskWithProgress[]> {
   return res.json();
 }
 
-export async function getTasksWithSubtasks(): Promise<TaskWithSubtasks[]> {
-  const res = await request("/api/tasks?withSubtasks=1");
+export async function getTasksWithSubtasks(signal?: AbortSignal): Promise<TaskWithSubtasks[]> {
+  const res = await request("/api/tasks?withSubtasks=1", { signal });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }

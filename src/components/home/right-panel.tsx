@@ -56,6 +56,7 @@ export interface RightPanelProps {
   onJumpToSubtask?: (subtaskId: string) => void;
   /** 进入该视图时右栏的默认收展状态；用户手动切换后覆盖默认值 */
   defaultCollapsed?: boolean;
+  onResumeGeneration?: () => void;
   /** rail = 应用外壳右栏；card = 屏一双列右列暖底卡 */
   variant?: "rail" | "card";
   /** 本周路线卡的数据：全量子任务与真实用户统计 */
@@ -73,6 +74,7 @@ export function RightPanel({
   onToggleSubtask,
   onJumpToSubtask,
   defaultCollapsed = false,
+  onResumeGeneration,
   variant = "rail",
   rows = [],
   stats = null,
@@ -176,6 +178,9 @@ export function RightPanel({
                 意图 · 资源 · 计划 · 核查
               </div>
             </div>
+            {onResumeGeneration && (
+              <Button variant="outline" size="xs" onClick={onResumeGeneration}>继续查看生成进度</Button>
+            )}
             <Button
               variant="outline"
               size="xs"
@@ -209,6 +214,9 @@ export function RightPanel({
               {runningCount > 0 && <Bell size={13} className="text-error" />}
               AI 分析面板
             </div>
+            {onResumeGeneration && (
+              <Button variant="outline" size="xs" className="mt-2" onClick={onResumeGeneration}>继续查看生成进度</Button>
+            )}
           </div>
         )}
         <Button

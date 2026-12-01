@@ -61,9 +61,9 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
     handleConfirmDelete,
   } = subtaskActions;
 
-  const runNewGoal = (goal: string) => {
+  const runNewGoal = (goal: string, tags: string[] = []) => {
     setRitualMinimized(false);
-    panel.startAnalysis(goal);
+    panel.startAnalysis(goal, tags);
   };
 
   return (

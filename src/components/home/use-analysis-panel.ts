@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useState } from "react";
+import { auth } from "@/lib/auth-shim";
 import { createTask } from "@/lib/api/tasks";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { INIT_STREAM, type AnalysisEntry, type Phase } from "./analysis-types";
@@ -14,12 +15,16 @@ export function useAnalysisPanel() {
   const { abort, run } = useAnalysisRunner(setEntries);
   const startAnalysis = useCallback(async (goal: string, tags: string[] = []) => {
     if (!goal.trim()) return;
+    const userId = auth.user?.id;
+    if (!userId) return;
     abort(); const tempId = `temp-${Date.now()}`;
     try {
       const task = await createTask(goal.trim(), tags);
+      if (auth.user?.id !== userId) return;
       setEntries((items) => [{ taskId: task.id, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: INIT_STREAM, task: null }, ...items]);
       setFocusedId(task.id); await run(task.id, goal.trim(), "");
     } catch (error) {
+      if (auth.user?.id !== userId) return;
       const errorMsg = error instanceof Error ? error.message : String(error);
       setEntries((items) => [{ taskId: tempId, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: { phase: "error", label: "创建失败", deltaLen: 0, errorMsg }, task: null }, ...items]); setFocusedId(tempId);
     }
@@ -46,7 +51,12 @@ export function useAnalysisPanel() {
   const hydrateFromDB = useCallback((tasks: TaskWithSubtasks[]) => setEntries((items) => { const ids = new Set(items.map((item) => item.taskId)); const added = tasks.filter((task) => !ids.has(task.id) && task.subtasks.length).map((task) => ({ taskId: task.id, taskTitle: task.title, rawInput: task.rawInput || task.title, topicCategory: (task.subtasks[0] as { topic?: string }).topic, stream: { ...INIT_STREAM, phase: "done" as Phase }, task })); return added.length ? [...items, ...added] : items; }), []);
   const focusTask = useCallback((taskId: string) => setFocusedId(taskId), []);
   const patchSubtaskCompleted = useCallback((taskId: string, subtaskId: string, completed: boolean) => setEntries((items) => items.map((item) => item.taskId !== taskId || !item.task ? item : { ...item, task: { ...item.task, subtasks: item.task.subtasks.map((subtask) => subtask.id === subtaskId ? { ...subtask, completed } : subtask) } })), []);
-  return { entries, focusedId, setFocusedId, startAnalysis, regenAnalysis, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
+  const reset = useCallback(() => {
+    abort();
+    setEntries([]);
+    setFocusedId(null);
+  }, [abort]);
+  return { reset, entries, focusedId, setFocusedId, startAnalysis, regenAnalysis, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
 }
 
 export type AnalysisPanel = ReturnType<typeof useAnalysisPanel>;
