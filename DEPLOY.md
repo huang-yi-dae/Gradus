@@ -711,7 +711,8 @@ server {
 | `GRADUS_PAYMENT_PROVIDER` | 收款时 | `watcha` / `alipay` |
 | `WATCHA_PAY_API_KEY` / `WATCHA_PAY_PACK10_ENTITLEMENT_ID` / `WATCHA_PAY_PACK30_ENTITLEMENT_ID` | 收款时 | 服务端专用，绝不进浏览器 |
 | `WATCHA_CLIENT_ID` / `WATCHA_CLIENT_SECRET` / `WATCHA_REDIRECT_URI` | ⭕ | 观猹 OAuth，`REDIRECT_URI` 必须是登记过的生产地址 |
-| `TAVILY_API_KEY` / `SERPAPI_API_KEY` / `BRAVE_SEARCH_API_KEY` / `DOUBAO_API_KEY` | ⭕ | 资源搜索，至少一个 |
+| `DOUBAO_API_KEY` / `TAVILY_API_KEY` / `SERPAPI_API_KEY` / `BRAVE_SEARCH_API_KEY` | ⭕ | 资源搜索。未配置时降级到搜索链接 |
+| `YuanBao_Search_SecretId` / `YuanBao_Search_SecretKey` | ⭕ | 腾讯云元宝搜索，配对填写，仅服务端读取 |
 | `QQ_EMAIL_USER` / `QQ_EMAIL_PASS` 或 `SMTP_*` | ⭕ | 验证码邮件，不配则走 mock |
 | `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | ⭕ | 管理入口，两者同值 |
 | `CRON_SECRET` | ⭕ | 定时任务鉴权 |
@@ -755,3 +756,7 @@ server {
 | 认知层级 | L1–L6 的布鲁姆式学习层级，决定色轨与排期强度 |
 | 池化地址 | Postgres 的连接池入口，Serverless 必用 |
 | 回跳域名 | 支付完成后浏览器返回的地址，必须与登记地址一致 |
+
+### 元宝搜索
+
+资源搜索按豆包、元宝、Tavily、SerpAPI、Brave 的顺序尝试，未配置元宝时跳过。元宝查询使用腾讯云 `wsa` 服务的 `SearchPro`（`2025-05-08`），混合结果模式需要支持 `Mode` 和 `Cnt` 的版本。服务器时钟需同步，长期密钥无需 Token。轮换密钥并更新部署环境后重新部署。 [腾讯云 SearchPro 接入文档](https://cloud.tencent.com/document/product/1806/121811)

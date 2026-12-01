@@ -115,3 +115,15 @@ describe("环境变量自检规则", () => {
     expect(dumped).not.toContain("ep-x-pooler");
   });
 });
+
+test("成对的元宝密钥计为一个检索源，单项只提示且不回显值", () => {
+  const partial = buildEnvReport({ ...BASE, YuanBao_Search_SecretId: "fixture-id-only" }, "production");
+  expect(statusOf(partial, "WEB-02")).toBe("warn");
+  expect(statusOf(partial, "WEB-01")).toBe("info");
+  expect(JSON.stringify(partial)).not.toContain("fixture-id-only");
+  const complete = buildEnvReport({
+    ...BASE, YuanBao_Search_SecretId: "fixture-id", YuanBao_Search_SecretKey: "fixture-key",
+  }, "production");
+  expect(complete.items.find((item) => item.id === "WEB-01")?.detail).toBe("已配置 1 个");
+  expect(statusOf(complete, "WEB-02")).toBeUndefined();
+});

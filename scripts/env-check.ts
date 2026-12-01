@@ -173,13 +173,22 @@ export function buildEnvReport(env: EnvMap, mode: "local" | "production" = "prod
 
   // --- 搜索（可选）---
   const searchKeys = ["TAVILY_API_KEY", "SERPAPI_API_KEY", "BRAVE_SEARCH_API_KEY", "DOUBAO_API_KEY"];
-  const searchHit = searchKeys.filter((k) => has(env, k));
+  const yuanbaoId = has(env, "YuanBao_Search_SecretId");
+  const yuanbaoKey = has(env, "YuanBao_Search_SecretKey");
+  const searchCount = searchKeys.filter((key) => has(env, key)).length + Number(yuanbaoId && yuanbaoKey);
+  if (yuanbaoId !== yuanbaoKey) add({
+    id: "WEB-02",
+    label: "腾讯元宝搜索凭证",
+    status: "warn",
+    detail: "SecretId 与 SecretKey 需要同时填写，本次未启用元宝搜索",
+    fix: "配置成对的 YuanBao_Search_SecretId 与 YuanBao_Search_SecretKey",
+  });
   add({
     id: "WEB-01",
     label: "资源搜索服务",
-    status: searchHit.length > 0 ? "ok" : "info",
-    detail: searchHit.length > 0 ? `已配置 ${searchHit.length} 个` : "未配置，学习资源会降级为搜索链接，不影响核心流程",
-    fix: searchHit.length > 0 ? undefined : "至少填一个（按 豆包 → Tavily → SerpAPI → Brave 顺序回退）",
+    status: searchCount > 0 ? "ok" : "info",
+    detail: searchCount > 0 ? `已配置 ${searchCount} 个` : "未配置，学习资源会降级为搜索链接，不影响核心流程",
+    fix: searchCount > 0 ? undefined : "至少填一个（按 豆包 → 元宝 → Tavily → SerpAPI → Brave 顺序回退）",
   });
 
   // --- 邮件验证码（可选）---

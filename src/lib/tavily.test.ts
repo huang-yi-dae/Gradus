@@ -7,6 +7,8 @@ const SEARCH_ENV_KEYS = [
   "SERPAPI_API_KEY",
   "BRAVE_SEARCH_API_KEY",
   "DOUBAO_API_KEY",
+  "YuanBao_Search_SecretId",
+  "YuanBao_Search_SecretKey",
 ] as const;
 
 const originalFetch = globalThis.fetch;
@@ -149,4 +151,26 @@ describe("resolveResources search-provider fallback", () => {
       }),
     );
   });
+});
+
+test("豆包无结果后元宝进入原检索链并继续过滤域名", async () => {
+  for (const key of SEARCH_ENV_KEYS) delete process.env[key];
+  process.env.DOUBAO_API_KEY = "doubao-key";
+  process.env.YuanBao_Search_SecretId = "test-secret-id";
+  process.env.YuanBao_Search_SecretKey = "test-secret-key";
+  const requested: string[] = [];
+  globalThis.fetch = (async (input) => {
+    requested.push(String(input));
+    if (String(input) === "https://open.feedcoopapi.com/search_api/web_search") {
+      return Response.json({ Result: { WebResults: [] } });
+    }
+    expect(String(input)).toBe("https://wsa.tencentcloudapi.com/");
+    return Response.json({ Response: { Pages: [
+      JSON.stringify({ title: "站外结果", url: "https://example.com/outside" }),
+      JSON.stringify({ title: "官方文档", url: "https://www.typescriptlang.org/docs/" }),
+    ] } });
+  }) as typeof fetch;
+  const resources = await resolveResources([intent], "编程");
+  expect(requested).toEqual(["https://open.feedcoopapi.com/search_api/web_search", "https://wsa.tencentcloudapi.com/"]);
+  expect(resources).toMatchObject([{ url: "https://www.typescriptlang.org/docs/", trust_level: "verified" }]);
 });

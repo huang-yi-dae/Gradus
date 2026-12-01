@@ -1,3 +1,7 @@
+import { filterToWhitelist } from "./search/result-filter";
+import { SearchProviderError } from "./search/search-provider-error";
+import { searchYuanBao, yuanbaoConfigured } from "./search/yuanbao-search";
+
 export interface SearchProviderResult {
   title: string;
   url: string;
@@ -23,7 +27,7 @@ export async function searchConfiguredProviders(
   includeDomains: string[],
   maxResults: number,
 ): Promise<SearchProviderResult[] | null> {
-  for (const provider of [...SEARCH_PROVIDERS].sort((a, b) => Number(b.id === "doubao") - Number(a.id === "doubao"))) {
+  for (const provider of SEARCH_PROVIDERS) {
     if (!provider.apiKey() || isUnavailable(provider.id)) continue;
 
     try {
@@ -37,7 +41,7 @@ export async function searchConfiguredProviders(
       if (error instanceof SearchProviderError && error.status === 429) {
         unavailableUntil.set(provider.id, Date.now() + RATE_LIMIT_COOLDOWN_MS);
       }
-      console.warn(`[search:${provider.id}] unavailable; trying next provider`, error);
+      console.warn(`[search:${provider.id}] unavailable; trying next provider`, error instanceof SearchProviderError ? { status: error.status } : undefined);
     }
   }
 
@@ -50,32 +54,6 @@ function isUnavailable(providerId: string): boolean {
   if (until > Date.now()) return true;
   unavailableUntil.delete(providerId);
   return false;
-}
-
-function filterToWhitelist(
-  results: SearchProviderResult[] | null,
-  includeDomains: string[],
-): SearchProviderResult[] {
-  if (!results) return [];
-  return results.filter((result) => {
-    try {
-      const hostname = new URL(result.url).hostname.replace(/^www\./, "");
-      return includeDomains.some(
-        (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
-      );
-    } catch {
-      return false;
-    }
-  });
-}
-
-class SearchProviderError extends Error {
-  constructor(
-    readonly provider: string,
-    readonly status: number,
-  ) {
-    super(`${provider} returned HTTP ${status}`);
-  }
 }
 
 async function requestJson(
@@ -92,6 +70,48 @@ async function requestJson(
 }
 
 const SEARCH_PROVIDERS: readonly SearchProvider[] = [
+  {
+    id: "doubao",
+    apiKey: () => process.env.DOUBAO_API_KEY,
+    async search(query, includeDomains, maxResults) {
+      const body = (await requestJson(
+        "doubao",
+        "https://open.feedcoopapi.com/search_api/web_search",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.DOUBAO_API_KEY!}`,
+          },
+          body: JSON.stringify({
+            Query: query,
+            SearchType: "web",
+            Count: maxResults,
+            Filter: {
+              NeedContent: false,
+              NeedUrl: true,
+              Sites: includeDomains.join(","),
+              BlockHosts: "",
+              AuthInfoLevel: 0,
+            },
+            NeedSummary: true,
+            TimeRange: "",
+            QueryControl: { QueryRewrite: false },
+          }),
+        },
+      )) as {
+        Result?: { WebResults?: Array<{ Title?: string; Url?: string; Summary?: string }> };
+      };
+      return toResults(
+        body.Result?.WebResults?.map((result) => ({
+          title: result.Title,
+          url: result.Url,
+          content: result.Summary,
+        })),
+      );
+    },
+  },
+  { id: "yuanbao", apiKey: () => yuanbaoConfigured() ? "configured" : undefined, search: searchYuanBao },
   {
     id: "tavily",
     apiKey: () => process.env.TAVILY_API_KEY,
@@ -157,47 +177,6 @@ const SEARCH_PROVIDERS: readonly SearchProvider[] = [
         web?: { results?: Array<{ title?: string; url?: string; description?: string }> };
       };
       return toResults(body.web?.results);
-    },
-  },
-  {
-    id: "doubao",
-    apiKey: () => process.env.DOUBAO_API_KEY,
-    async search(query, includeDomains, maxResults) {
-      const body = (await requestJson(
-        "doubao",
-        "https://open.feedcoopapi.com/search_api/web_search",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${process.env.DOUBAO_API_KEY!}`,
-          },
-          body: JSON.stringify({
-            Query: query,
-            SearchType: "web",
-            Count: maxResults,
-            Filter: {
-              NeedContent: false,
-              NeedUrl: true,
-              Sites: includeDomains.join(","),
-              BlockHosts: "",
-              AuthInfoLevel: 0,
-            },
-            NeedSummary: true,
-            TimeRange: "",
-            QueryControl: { QueryRewrite: false },
-          }),
-        },
-      )) as {
-        Result?: { WebResults?: Array<{ Title?: string; Url?: string; Summary?: string }> };
-      };
-      return toResults(
-        body.Result?.WebResults?.map((result) => ({
-          title: result.Title,
-          url: result.Url,
-          content: result.Summary,
-        })),
-      );
     },
   },
 ];
