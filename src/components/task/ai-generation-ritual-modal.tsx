@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { Modal } from "@/components/ui/modal";
+import { runningAnalysisLabel } from "@/components/home/analysis-pipeline";
 import { RITUAL_TIPS } from "./ritual-phases";
 import { RitualDoneState } from "./ritual-done-state";
 import { RitualPipeline } from "./ritual-pipeline";
@@ -19,7 +20,7 @@ interface AiGenerationRitualModalProps {
   /** 流水线阶段：idle/intent/search/plan/validate/revise/saving/done/error */
   phase: string;
   /** 宿主传入的进度增量（沿用原有估算模型归一化为百分比） */
-  elapsedSec: number;
+  elapsedSec?: number;
   onMinimize?: () => void;
   onClose?: () => void;
   /** 规划完成后的收尾动作（宿主页可选注入，未提供时成功态给出回面板入口） */
@@ -38,7 +39,7 @@ export function AiGenerationRitualModal({
   isOpen = true,
   goal,
   phase,
-  elapsedSec,
+  elapsedSec = 0,
   onMinimize,
   onClose,
   onDone,
@@ -107,9 +108,18 @@ export function AiGenerationRitualModal({
           <RitualDoneState goal={goal} onAction={onDone} />
         ) : (
           <>
-            <RitualPipeline phase={phase} />
-            <RitualStageCard phase={phase} elapsedSec={elapsedSec} />
-            <RitualStageList phase={phase} />
+            {phase === "running" ? (
+              <div className="rounded-card border border-bd-card bg-cream-light p-4" role="status">
+                <p className="text-body-lg font-bold text-ink">{goal}</p>
+                <p className="mt-2 text-body text-text-2">{runningAnalysisLabel()}</p>
+              </div>
+            ) : (
+              <>
+                <RitualPipeline phase={phase} />
+                <RitualStageCard phase={phase} elapsedSec={elapsedSec} />
+                <RitualStageList phase={phase} />
+              </>
+            )}
 
             <Eyebrow kind="label" className="mt-3.5">
               认知科学视角

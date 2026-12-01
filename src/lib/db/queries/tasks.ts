@@ -448,7 +448,13 @@ export async function createSubtasks(
  * 之前是「先删后插」两步：第二步失败会让任务被清空成零子任务，旧计划不可恢复。
  * 现在删除与插入放进同一个事务，任何一步失败都整体回滚 —— 原有计划完整保留。
  */
-export async function replaceSubtasks(taskId: string, items: SubtaskInsert[]): Promise<Subtask[]> {
+export async function replaceSubtasks(
+  taskId: string,
+  items: SubtaskInsert[],
+  plan: { userId: string; title: string; rawInput: string; startDate: Date },
+): Promise<Subtask[]> {
+  if (items.length === 0) throw new Error("写入子任务计划失败");
+  const totalDays = items.reduce((max, item) => Math.max(max, item.startDay + item.durationDays), 0);
   const createdList: Subtask[] = items.map((s) => ({
     id: crypto.randomUUID(),
     taskId,
@@ -469,12 +475,19 @@ export async function replaceSubtasks(taskId: string, items: SubtaskInsert[]): P
     createdAt: new Date(),
   }));
 
-  let rows: Subtask[];
+  let result: { task: Task; saved: Subtask[] };
   try {
-    rows = await db.transaction(async (tx) => {
+    result = await db.transaction(async (tx) => {
+      const [task] = await tx.update(tasks)
+        .set({ title: plan.title, rawInput: plan.rawInput, startDate: plan.startDate,
+          status: "done", totalDays, updatedAt: new Date() })
+        .where(and(eq(tasks.id, taskId), eq(tasks.userId, plan.userId)))
+        .returning();
+      if (!task) throw new Error("保存计划失败");
       await tx.delete(subtasks).where(eq(subtasks.taskId, taskId));
-      if (createdList.length === 0) return [] as Subtask[];
-      return tx.insert(subtasks).values(createdList).returning();
+      const saved = await tx.insert(subtasks).values(createdList).returning();
+      if (!saved.length) throw new Error("写入子任务计划失败");
+      return { task, saved };
     });
   } catch (err) {
     console.error("[tasks] replaceSubtasks FATAL DB ERROR:", {
@@ -489,9 +502,9 @@ export async function replaceSubtasks(taskId: string, items: SubtaskInsert[]): P
   for (const [sId, s] of memStore.subtasks.entries()) {
     if (s.taskId === taskId) memStore.subtasks.delete(sId);
   }
-  for (const row of rows) memStore.subtasks.set(row.id, row);
-  if (rows.length === 0) throw new Error(`replaceSubtasks returned empty rows for taskId=${taskId}`);
-  return rows;
+  memStore.tasks.set(taskId, result.task);
+  for (const row of result.saved) memStore.subtasks.set(row.id, row);
+  return result.saved;
 }
 
 export async function toggleSubtask(

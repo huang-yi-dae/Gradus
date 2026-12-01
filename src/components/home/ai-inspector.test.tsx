@@ -9,7 +9,7 @@ test("shows a retry action for a failed plan entry", () => {
     taskId: "temp-123",
     taskTitle: "学习 Rust",
     rawInput: "学习 Rust 所有权",
-    stream: { phase: "error", label: "创建失败", deltaLen: 0, errorMsg: "账号状态已失效，请重试" },
+    stream: { phase: "error", label: "创建失败", errorMsg: "账号状态已失效，请重试" },
     task: null,
   }];
 

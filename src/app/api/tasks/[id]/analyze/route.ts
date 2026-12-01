@@ -19,14 +19,12 @@ import {
   PLAN_PROMPT,
   VALIDATE_PROMPT,
 } from "@/lib/ai/prompts";
-import { classifyAnalyzeError } from "@/lib/ai/analyze-errors";
+import { ANALYZE_DEADLINE_MS, aiTimeout, shouldRetryAiCall, withAiRetry, withinAiDeadline } from "@/lib/ai/call-policy";
+import { parseAnalyzePlan } from "@/lib/ai/plan-contract";
+import { classifyAnalyzeError, type AnalyzeStage } from "@/lib/ai/analyze-errors";
 import {
   getTaskById,
   replaceSubtasks,
-  updateTaskTotalDays,
-  updateTaskStatus,
-  updateTaskTitleAndRawInput,
-  updateTaskStartDate,
   getScheduledTasksByUser,
   createNotification,
 } from "@/lib/db/queries";
@@ -68,35 +66,20 @@ function getClientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip") || "unknown";
 }
 
-async function callAI(
-  systemPrompt: string,
-  userMessage: string,
-  onDelta?: (delta: string) => void,
-  timeoutMs = 45000,
-  runId?: string,
-): Promise<string> {
-  const streamPromise = appAi.chat({
+async function callAI(systemPrompt: string, userMessage: string, signal: AbortSignal, runId: string): Promise<string> {
+  const stream = await appAi.chat({
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userMessage },
     ],
     stream: true,
     max_tokens: Number(process.env.AI_MAX_TOKENS) || 8000,
+    signal,
   });
-
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("AI 服务响应超时，请稍后重试")), timeoutMs)
-  );
-
-  const stream = await Promise.race([streamPromise, timeoutPromise]);
-
   let accumulated = "";
   for await (const chunk of stream) {
-    const delta = chunk.choices?.[0]?.delta?.content ?? "";
-    if (delta) {
-      accumulated += delta;
-      onDelta?.(delta);
-    }
+    signal.throwIfAborted();
+    accumulated += chunk.choices?.[0]?.delta?.content ?? "";
     if (chunk.usage) console.info("[ai-usage]", JSON.stringify({
       runId, model: process.env.AI_PROVIDER_MODEL ?? "provider-default",
       promptTokens: chunk.usage.prompt_tokens ?? 0,
@@ -105,21 +88,6 @@ async function callAI(
     }));
   }
   return accumulated;
-}
-
-async function callAIWithRetry(
-  systemPrompt: string,
-  userMessage: string,
-  onDelta?: (delta: string) => void,
-  timeoutMs = 45000,
-  runId?: string,
-): Promise<string> {
-  try {
-    return await callAI(systemPrompt, userMessage, onDelta, timeoutMs, runId);
-  } catch (err) {
-    console.warn("[AutoTask] AI call failed, retrying once...", err);
-    return await callAI(systemPrompt, userMessage, onDelta, timeoutMs, runId);
-  }
 }
 
 function parseJson<T>(text: string): T | null {
@@ -265,6 +233,10 @@ export async function POST(
 
   const rawGoal = task.rawInput || task.title;
   let planSaved = false;
+  let stage: AnalyzeStage = "intent";
+  const deadline = aiTimeout(request.signal, ANALYZE_DEADLINE_MS);
+  const generate = (systemPrompt: string, userMessage: string) =>
+    withAiRetry((signal) => callAI(systemPrompt, userMessage, signal, id), deadline.signal);
 
   try {
     // ── Stage 0: URL 内容抓取（如果输入包含 URL）───────────────
@@ -272,7 +244,7 @@ export async function POST(
     const detectedUrl = extractUrl(rawGoal);
     if (detectedUrl) {
       try {
-        const fetched = await fetchUrlContent(detectedUrl);
+        const fetched = await withinAiDeadline(deadline.signal, () => fetchUrlContent(detectedUrl));
         if (fetched) {
           urlContext = formatContentForPrompt(fetched);
         }
@@ -284,11 +256,9 @@ export async function POST(
       ? `${rawGoal}\n\n${urlContext}`
       : rawGoal;
 
-    const intentRaw = await callAIWithRetry(
+    const intentRaw = await generate(
       INTENT_PROMPT,
       enrichedGoal + (adjustment ? `\n调整要求：${adjustment}` : ""),
-      undefined,
-      45000, id,
     );
 
     interface IntentResult {
@@ -317,31 +287,31 @@ export async function POST(
     const estimatedHours = intent?.estimated_total_hours ?? 20;
 
     // ── Stage 2: Resources（两阶段分离，优先复用 Stage 1 产出的 search_intents）──────
+    stage = "search";
     let intentList = intent?.search_intents ?? [];
     if (!intentList.length) {
-      const intentRawStr = await callAIWithRetry(
+      const intentRawStr = await generate(
         "你是资深学习资源顾问，请以 JSON 格式精确回复，不要加 markdown 代码块。严禁生成任何 URL。",
         RESOURCE_INTENT_PROMPT
           .replace("{GOAL}", enrichedGoal.slice(0, 800))
           .replace("{DOMAIN}", domain)
           .replace(/{PRIOR_LEVEL}/g, priorLevel)
           .replace("{KEYWORDS}", keywords),
-        undefined,
-        45000, id,
       );
 
       interface IntentListResult { search_intents?: SearchIntent[] }
       intentList = parseJson<IntentListResult>(intentRawStr)?.search_intents ?? [];
     }
 
-    const resources: TrustableResource[] = await resolveResources(intentList, topicCategory);
-    await validateResources(resources);
+    const resources: TrustableResource[] = await withinAiDeadline(deadline.signal, () => resolveResources(intentList, topicCategory));
+    await withinAiDeadline(deadline.signal, () => validateResources(resources));
 
     const verifiedCount = resources.filter((r) => r.trust_level === "verified").length;
     const reachableCount = resources.filter((r) => r.url_status === "ok" || r.url_status === "redirect").length;
 
     // ── Stage 3: Plan ─────────────────────────────────────────────
-    const planRaw = await callAIWithRetry(
+    stage = "plan";
+    const planRaw = await generate(
       "你是学习计划设计专家，精通Bloom认知分类法和认知负荷理论，请以 JSON 格式精确回复，不要加 markdown 代码块。",
       PLAN_PROMPT
         .replace("{GOAL}", enrichedGoal.slice(0, 1200))
@@ -352,41 +322,25 @@ export async function POST(
         .replace("{TOTAL_HOURS}", String(estimatedHours))
         .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
         .replace("{ADJUSTMENT}", adjustment || "无"),
-      undefined,
-      45000, id,
     );
 
-    interface PlanSubtask {
-      title: string;
-      description: string;
-      duration_days: number;
-      start_day: number;
-      priority?: number;
-      bloom_level?: number;
-      deep_work_hours?: number;
-      learning_method?: string;
-      resource_indices?: number[];
-    }
-    interface PlanResult { subtasks?: PlanSubtask[] }
-    const plan = parseJson<PlanResult>(planRaw);
-    if (!plan?.subtasks?.length) throw new Error("AI 未生成有效计划");
+    const planContext = { estimatedHours, resourceCount: resources.length };
+    const plan = parseAnalyzePlan(planRaw, planContext);
 
     // ── Stage 4: Validate ─────────────────────────────────────────
-    const validateRaw = await callAIWithRetry(
+    stage = "validate";
+    const validateRaw = await generate(
       "你是教育心理学专家，请以 JSON 格式精确回复，不要加 markdown 代码块。",
       VALIDATE_PROMPT
         .replace("{GOAL}", rawGoal)
         .replace(/{PRIOR_LEVEL}/g, priorLevel)
         .replace("{PLAN}", JSON.stringify(plan.subtasks)),
-      undefined, 45000, id,
     );
 
     interface ValidateResult { pass?: boolean; score?: number; suggestions?: string }
     const validation = parseJson<ValidateResult>(validateRaw);
 
-    const bloomLevels = plan.subtasks
-      .map((s) => (s.bloom_level ?? 2) as BloomLevel)
-      .filter((l) => l >= 1 && l <= 6);
+    const bloomLevels = plan.subtasks.map((item) => item.bloom_level as BloomLevel);
     const bloomOk = validateBloomSequence(bloomLevels);
 
     let finalPlan = plan;
@@ -394,11 +348,12 @@ export async function POST(
       (validation?.pass === false && !!validation?.suggestions) || !bloomOk;
 
     if (needsRevision) {
+      stage = "revise";
       const revisionNote = !bloomOk
         ? "Bloom层级跳跃：请确保层级从1-2渐进到3-4，相邻差不超过2级。"
         : (validation?.suggestions ?? "");
 
-      const revisedRaw = await callAIWithRetry(
+      const revisedRaw = await generate(
         "你是学习计划设计专家，精通Bloom认知分类法，请以 JSON 格式精确回复，不要加 markdown 代码块。",
         PLAN_PROMPT
           .replace("{GOAL}", rawGoal)
@@ -410,18 +365,19 @@ export async function POST(
           .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
           .replace("{ADJUSTMENT}", adjustment || "无")
         + `\n\n审核意见（请按此修正）：${revisionNote}`,
-        undefined,
-        45000, id,
       );
-      const revised = parseJson<PlanResult>(revisedRaw);
-      if (revised?.subtasks?.length) finalPlan = revised;
+      finalPlan = parseAnalyzePlan(revisedRaw, planContext);
+      if (!validateBloomSequence(finalPlan.subtasks.map((item) => item.bloom_level as BloomLevel))) {
+        throw new Error("INVALID_PLAN");
+      }
     }
 
     // ── DB Write + 交错排期 ───────────────────────────────────────
+    deadline.signal.throwIfAborted();
+    stage = "saving";
     const rawInput = task.rawInput || task.title;
-    if (!watchaEntitlementId) await updateTaskTitleAndRawInput(id, taskName, rawInput);
 
-    const existingSchedule = await getScheduledTasksByUser(auth.user.id);
+    const existingSchedule = await withinAiDeadline(deadline.signal, () => getScheduledTasksByUser(auth.user.id));
     const today = todayMidnight();
     const otherTasks: ScheduledTask[] = existingSchedule
       .filter((t) => t.taskId !== id && t.status !== "done" && t.startDate != null)
@@ -435,11 +391,10 @@ export async function POST(
       }));
 
     const newStartDate = computeNewTaskStartDate(otherTasks, today);
-    if (!watchaEntitlementId) await updateTaskStartDate(id, newStartDate);
 
-    const sorted = [...finalPlan.subtasks!].sort((a, b) => {
-      const bloomA = a.bloom_level ?? 2;
-      const bloomB = b.bloom_level ?? 2;
+    const sorted = [...finalPlan.subtasks].sort((a, b) => {
+      const bloomA = a.bloom_level;
+      const bloomB = b.bloom_level;
       if (bloomA !== bloomB) return bloomA - bloomB;
       return (a.priority ?? 3) - (b.priority ?? 3);
     });
@@ -451,12 +406,12 @@ export async function POST(
       const earliestDate = new Date(newStartDate);
       earliestDate.setDate(newStartDate.getDate() + cumulativeDay);
 
-      const actualDate = findNextAvailableDay(earliestDate, topicCategory, dailySlots, s.bloom_level ?? 2);
+      const actualDate = findNextAvailableDay(earliestDate, topicCategory, dailySlots, s.bloom_level);
       const actualStartDay = Math.round(
         (actualDate.getTime() - newStartDate.getTime()) / 86400000
       );
 
-      registerDailySlot(actualDate.toISOString().slice(0, 10), topicCategory, dailySlots, s.bloom_level ?? 2);
+      registerDailySlot(actualDate.toISOString().slice(0, 10), topicCategory, dailySlots, s.bloom_level);
       cumulativeDay = actualStartDay + s.duration_days;
 
       const subtaskResources: TrustableResource[] = (s.resource_indices ?? [])
@@ -466,7 +421,7 @@ export async function POST(
       return {
         title: s.title,
         description: s.description,
-        durationDays: Math.min(Math.max(s.duration_days, 1), 7),
+        durationDays: s.duration_days,
         startDay: actualStartDay,
         sortOrder: i,
         resources: subtaskResources.length > 0 ? JSON.stringify(subtaskResources) : null,
@@ -474,8 +429,8 @@ export async function POST(
         urgency: urgencyScore,
         importance: importanceScore,
         keywords: keywordsArr.length > 0 ? JSON.stringify(keywordsArr) : null,
-        bloomLevel: s.bloom_level ?? 2,
-        deepWorkHours: s.deep_work_hours ?? 2,
+        bloomLevel: s.bloom_level,
+        deepWorkHours: s.deep_work_hours,
       };
     });
 
@@ -483,6 +438,7 @@ export async function POST(
       subtaskItems.map((s) => ({ startDay: s.startDay, durationDays: s.durationDays }))
     );
 
+    deadline.signal.throwIfAborted();
     let saved;
     let totalDays;
     if (watchaEntitlementId && watchaConfig) {
@@ -496,11 +452,8 @@ export async function POST(
       totalDays = delivered.totalDays;
     } else {
       // 原子替换（FB-07）：删除 + 插入在同一个事务里，失败则旧计划完整保留
-      saved = await replaceSubtasks(id, subtaskItems);
-      if (!saved || saved.length === 0) throw new Error("写入子任务计划失败");
+      saved = await replaceSubtasks(id, subtaskItems, { userId: auth.userId, title: taskName, rawInput, startDate: newStartDate });
       totalDays = saved.reduce((max, s) => Math.max(max, s.startDay + s.durationDays), 0);
-      await updateTaskTotalDays(id, totalDays);
-      await updateTaskStatus(id, "done");
     }
     planSaved = true;
 
@@ -548,30 +501,27 @@ export async function POST(
       try { await settleAiCredit(reservationId, planSaved); }
       catch (refundError) { console.error("[AutoTask] credit release failed", refundError); }
     }
-    const errMsg = err instanceof Error ? err.message : "Unknown error";
-    const errStack = err instanceof Error ? err.stack : undefined;
-    console.error("[AutoTask] analyze pipeline error:", errMsg, errStack);
-    // 失败时将任务状态置为 draft，避免前端卡死在 processing 状态
-    if (!planSaved && !watchaEntitlementId) {
-      try { await updateTaskStatus(id, "draft"); }
-      catch { /* ignore */ }
-    }
+    const errMsg = err instanceof Error ? err.message : "";
+    const failure = classifyAnalyzeError(errMsg, stage);
+    console.error("[AutoTask] analyze pipeline failed", { stage, code: failure.code });
     if (err instanceof WatchaPayError && err.status === 409 && err.code === "insufficient_quota") {
       return NextResponse.json({ error: "爱猹收次数不足，请购买次数包后重试", code: "AI_CREDITS_EXHAUSTED" }, { status: 403 });
     }
-    const failure = classifyAnalyzeError(errMsg);
+
     return NextResponse.json(
       {
         ok: false,
         // 失败分级（FB-07）：告诉用户是超时、模型没产出，还是保存失败
         error: failure.message,
         code: failure.code,
-        // 内部错误信息只在开发环境回传；生产只暴露分级文案，细节走服务端日志
-        ...(process.env.NODE_ENV === "development" ? { debug: errMsg } : {}),
+        stage,
+        retryable: failure.code === "AI_TIMEOUT" || failure.code === "INVALID_PLAN"
+          || failure.code === "SAVE_FAILED" || shouldRetryAiCall(err),
       },
       { status: failure.status },
     );
   } finally {
+    deadline.clear();
     releaseLock(); // 释放 in-flight 锁
   }
 }

@@ -18,7 +18,6 @@ import { AiReviewHintRow } from "./ai-review-hint-row";
 import {
   PIPELINE_STAGES,
   isRunningPhase,
-  stageIndexOf,
   type AnalysisEntry,
 } from "./use-analysis-panel";
 import { deriveReviewHints } from "./ai-review-hints";
@@ -62,7 +61,6 @@ export function AiInspector({
   const done = focused ? focused.stream.phase === "done" && !!focused.task : false;
   const allHints = focused && done ? deriveReviewHints(focused) : [];
   const hints = allHints.filter((h) => !dismissed.includes(h.id));
-  const stageIdx = focused ? stageIndexOf(focused.stream.phase) : -1;
 
   return (
     <div className="flex flex-col gap-3">
@@ -72,7 +70,7 @@ export function AiInspector({
           {focused
             ? done
               ? `${PIPELINE_STAGES.length} / ${PIPELINE_STAGES.length} 阶段`
-              : `阶段 ${Math.max(stageIdx + 1, 1)} / ${PIPELINE_STAGES.length}`
+              : focused.stream.phase === "error" ? "需要处理" : focused.stream.phase === "idle" ? "待启动" : "分析中"
             : "待启动"}
         </Mono>
       </CardHeader>
@@ -94,20 +92,22 @@ export function AiInspector({
         </div>
       )}
 
-      {focused && <AiPipelineSteps stream={focused.stream} size={nodeSize} />}
+      {focused?.stream.phase === "running" ? (
+        <p role="status" className="text-body text-text-2">{focused.stream.label}</p>
+      ) : focused && <AiPipelineSteps stream={focused.stream} size={nodeSize} />}
 
       {focused?.stream.errorMsg && (
         <div className="flex flex-col items-start gap-2">
           <p className="font-mono text-body leading-[20px] text-error">
             {focused.stream.errorMsg}
           </p>
-          <Button
+          {focused.stream.retryable !== false && <Button
             variant="default"
             size="xs"
             onClick={() => regenAnalysis(focused.taskId, "")}
           >
             重新尝试
-          </Button>
+          </Button>}
         </div>
       )}
 

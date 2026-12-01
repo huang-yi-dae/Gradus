@@ -7,7 +7,7 @@ import { INIT_STREAM, type AnalysisEntry, type Phase } from "./analysis-types";
 import { getAnalysisRetry } from "./analysis-retry";
 import { useAnalysisRunner } from "./use-analysis-runner";
 export type { AnalysisEntry, Phase, Resource, StreamState } from "./analysis-types";
-export { getEtaLabel, isRunningPhase, PIPELINE_STAGES, stageIndexOf } from "./analysis-pipeline";
+export { isRunningPhase, PIPELINE_STAGES, stageIndexOf } from "./analysis-pipeline";
 
 export function useAnalysisPanel() {
   const [entries, setEntries] = useState<AnalysisEntry[]>([]);
@@ -26,7 +26,7 @@ export function useAnalysisPanel() {
     } catch (error) {
       if (auth.user?.id !== userId) return;
       const errorMsg = error instanceof Error ? error.message : String(error);
-      setEntries((items) => [{ taskId: tempId, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: { phase: "error", label: "创建失败", deltaLen: 0, errorMsg }, task: null }, ...items]); setFocusedId(tempId);
+      setEntries((items) => [{ taskId: tempId, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: { phase: "error", label: "创建失败", errorMsg }, task: null }, ...items]); setFocusedId(tempId);
     }
   }, [abort, run]);
   const regenAnalysis = useCallback((taskId: string, adjustment: string) => {

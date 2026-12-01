@@ -7,6 +7,9 @@
  * 这里把内部错误消息映射成稳定错误码 + 人话文案，纯函数便于单测。
  */
 
+export const ANALYZE_STAGES = ["intent", "search", "plan", "validate", "revise", "saving"] as const;
+export type AnalyzeStage = typeof ANALYZE_STAGES[number];
+
 export type AnalyzeErrorCode =
   | "AI_TIMEOUT"
   | "INVALID_PLAN"
@@ -23,7 +26,7 @@ const TIMEOUT_HINTS = ["超时", "timeout", "timed out", "ETIMEDOUT", "abort"];
 const INVALID_PLAN_HINTS = ["未生成有效计划", "无效计划", "INVALID_PLAN"];
 const SAVE_HINTS = ["写入子任务计划失败", "replaceSubtasks", "写入失败", "保存计划失败"];
 
-export function classifyAnalyzeError(rawMessage: string): AnalyzeFailure {
+export function classifyAnalyzeError(rawMessage: string, stage?: AnalyzeStage): AnalyzeFailure {
   const msg = (rawMessage ?? "").toLowerCase();
   const has = (hints: string[]) => hints.some((h) => msg.includes(h.toLowerCase()));
 
@@ -41,7 +44,7 @@ export function classifyAnalyzeError(rawMessage: string): AnalyzeFailure {
       status: 502,
     };
   }
-  if (has(SAVE_HINTS)) {
+  if (stage === "saving" || has(SAVE_HINTS)) {
     return {
       code: "SAVE_FAILED",
       message: "保存计划失败，原有计划未受影响，请重试。",

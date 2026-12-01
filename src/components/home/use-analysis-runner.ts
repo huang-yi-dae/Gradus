@@ -3,41 +3,67 @@ import { postAnalyze } from "@/lib/api/analyze";
 import { getTask } from "@/lib/api/tasks";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { auth } from "@/lib/auth-shim";
-import { PHASE_LABELS, phaseForElapsed } from "./analysis-pipeline";
-import type { AnalysisEntry, Phase, StreamState } from "./analysis-types";
+import { runningAnalysisLabel } from "./analysis-pipeline";
+import type { AnalysisEntry, StreamState } from "./analysis-types";
 
 type SetEntries = React.Dispatch<React.SetStateAction<AnalysisEntry[]>>;
 
 export function useAnalysisRunner(setEntries: SetEntries) {
-  const abortRef = useRef<AbortController | null>(null);
-  const abort = useCallback(() => abortRef.current?.abort(), []);
+  const active = useRef<{ controller: AbortController; taskId: string; userId: string } | null>(null);
+  const abort = useCallback(() => {
+    const previous = active.current;
+    if (!previous) return;
+    active.current = null;
+    previous.controller.abort();
+    if (auth.user?.id !== previous.userId) return;
+    setEntries((items) => items.map((item) => item.taskId === previous.taskId
+      ? { ...item, stream: { ...item.stream, phase: "error", errorMsg: "规划已取消，可重新尝试。", retryable: true } }
+      : item));
+  }, [setEntries]);
+
   const run = useCallback(async (taskId: string, goal: string, adjustment: string) => {
     const userId = auth.user?.id;
-    const ctrl = new AbortController(); abortRef.current = ctrl;
-    const patch = (stream: Partial<StreamState>) => setEntries((items) => items.map((item) => item.taskId === taskId ? { ...item, stream: { ...item.stream, ...stream } } : item));
-    patch({ phase: "intent", label: PHASE_LABELS.intent, deltaLen: 0, errorMsg: "", failedFrom: undefined, startedAt: Date.now() });
-    const started = Date.now();
-    // 记录当前阶段：失败时告诉流水线「卡在哪一段」（FB-07）
-    let currentPhase: Phase = "intent";
-    const ticker = setInterval(() => { const seconds = Math.floor((Date.now() - started) / 1000); const phase = phaseForElapsed(seconds); currentPhase = phase; patch({ phase, label: PHASE_LABELS[phase], deltaLen: seconds }); }, 1000);
+    if (!userId) return;
+    abort();
+    const ctrl = new AbortController();
+    active.current = { controller: ctrl, taskId, userId };
+    const current = () => !ctrl.signal.aborted && auth.user?.id === userId;
+    const patch = (stream: Partial<StreamState>) => {
+      if (!current()) return;
+      setEntries((items) => items.map((item) => item.taskId === taskId
+        ? { ...item, stream: { ...item.stream, ...stream } }
+        : item));
+    };
+    patch({ phase: "running", label: runningAnalysisLabel(), errorMsg: "", failedFrom: undefined, retryable: undefined });
+
     try {
       const outcome = await postAnalyze(taskId, { adjustment: adjustment || undefined, signal: ctrl.signal });
-      clearInterval(ticker);
+      if (!current()) return;
       if (!outcome.ok) {
-        // 用户主动取消保持静默（与原 AbortError 分支一致）
-        if (!ctrl.signal.aborted) patch({ phase: "error", errorMsg: outcome.message, failedFrom: currentPhase });
+        patch({ phase: "error", errorMsg: outcome.message,
+          failedFrom: outcome.failure?.stage, retryable: outcome.failure?.retryable });
         return;
       }
-      if (ctrl.signal.aborted || auth.user?.id !== userId) return;
+
       const result = outcome.result;
-      patch({ phase: "done" }); auth.refresh().catch(() => {});
       let task = await getTask(taskId).catch(() => null);
-      if (ctrl.signal.aborted || auth.user?.id !== userId) return;
-      if ((!task?.subtasks.length) && result.subtasks?.length) task = { id: taskId, userId: "", title: result.taskName || goal, rawInput: result.rawInput || goal, totalDays: result.totalDays || 1, status: "done", startDate: result.startDate ? new Date(result.startDate) : new Date(), createdAt: new Date(), updatedAt: new Date(), subtasks: result.subtasks } as TaskWithSubtasks;
-      setEntries((items) => items.map((item) => item.taskId === taskId ? { ...item, task, taskTitle: result.taskName || item.taskTitle, rawInput: result.rawInput || item.rawInput } : item));
-    } catch (error) {
-      clearInterval(ticker);
-      if ((error as Error).name !== "AbortError") patch({ phase: "error", errorMsg: error instanceof Error ? error.message : String(error), failedFrom: currentPhase });
+      if (!current()) return;
+      if (!task?.subtasks.length && result.subtasks?.length) {
+        task = {
+          id: taskId, userId, title: result.taskName || goal, rawInput: result.rawInput || goal,
+          totalDays: result.totalDays || 1, status: "done", startDate: result.startDate ? new Date(result.startDate) : new Date(),
+          createdAt: new Date(), updatedAt: new Date(), subtasks: result.subtasks,
+        } as TaskWithSubtasks;
+      }
+      setEntries((items) => items.map((item) => item.taskId === taskId
+        ? { ...item, task, taskTitle: result.taskName || item.taskTitle,
+            rawInput: result.rawInput || item.rawInput, stream: { ...item.stream, phase: "done" } }
+        : item));
+      void auth.refresh().catch(() => {});
+    } catch {
+      patch({ phase: "error", errorMsg: "分析未能完成，请稍后重试。" });
+    } finally {
+      if (active.current?.controller === ctrl) active.current = null;
     }
   }, [setEntries]);
   return { abort, run };

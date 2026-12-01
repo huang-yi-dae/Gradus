@@ -5,12 +5,12 @@
  * 步骤状态完全由 useAnalysisPanel 的 stream.phase 推导，不编造进度数值。
  */
 
+import { failedStageLabel } from "./analysis-pipeline";
 import { Check, X } from "lucide-react";
 import { Mono } from "@/components/ui/eyebrow";
 import { AiPipelineNode, type PipelineSize, type PipelineState } from "./ai-pipeline-node";
 import {
   PIPELINE_STAGES,
-  getEtaLabel,
   stageIndexOf,
   type StreamState,
 } from "./use-analysis-panel";
@@ -25,7 +25,6 @@ export function AiPipelineSteps({ stream, size = "lg" }: Props) {
   const stageIdx = stageIndexOf(stream.phase);
   const isError = stream.phase === "error";
   const finished = stream.phase === "done";
-  const eta = getEtaLabel(stream.phase, stream.deltaLen);
   // FB-07：失败时保留已完成的节点，只把卡住的那一段标成中断
   const failedIdx = isError && stream.failedFrom ? stageIndexOf(stream.failedFrom) : -1;
 
@@ -49,15 +48,13 @@ export function AiPipelineSteps({ stream, size = "lg" }: Props) {
 
       {isError ? (
         <Mono className="flex flex-none items-center gap-1 text-error">
-          <X size={12} /> 分析失败
+          <X size={12} /> {failedStageLabel(stream.failedFrom)}
         </Mono>
       ) : finished ? (
         <Mono className="flex flex-none text-error">
           <Check size={12} className="inline align-[-2px]" /> 4 / 4
         </Mono>
-      ) : (
-        <Mono className="flex-none text-error">{eta ?? `${stream.deltaLen}s`}</Mono>
-      )}
+      ) : null}
     </div>
   );
 }

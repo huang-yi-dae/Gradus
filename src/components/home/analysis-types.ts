@@ -1,17 +1,17 @@
+import type { AnalyzeStage } from "@/lib/ai/analyze-errors";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import type { TrustableResource } from "@/lib/tavily";
 
 export type Resource = TrustableResource;
-export type Phase = "idle" | "intent" | "search" | "plan" | "validate" | "revise" | "saving" | "done" | "error";
+export type Phase = "running" | "idle" | "intent" | "search" | "plan" | "validate" | "revise" | "saving" | "done" | "error";
 
 export interface StreamState {
   phase: Phase;
   label: string;
-  deltaLen: number;
   errorMsg: string;
-  startedAt?: number;
   /** 失败时所处的阶段（FB-07）：让流水线保留已完成的节点，而不是全部退回未开始 */
-  failedFrom?: Phase;
+  failedFrom?: AnalyzeStage;
+  retryable?: boolean;
 }
 
 export interface AnalysisEntry {
@@ -25,4 +25,4 @@ export interface AnalysisEntry {
   task: TaskWithSubtasks | null;
 }
 
-export const INIT_STREAM: StreamState = { phase: "idle", label: "", deltaLen: 0, errorMsg: "" };
+export const INIT_STREAM: StreamState = { phase: "idle", label: "", errorMsg: "" };

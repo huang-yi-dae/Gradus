@@ -24,6 +24,7 @@ type ChatParams = {
   messages: ChatMessage[];
   stream?: boolean;
   max_tokens?: number;
+  signal?: AbortSignal;
   response_format?: { type?: string };
   [key: string]: unknown;
 };
@@ -117,6 +118,7 @@ async function* callGeminiStream(
     model: modelName,
     contents,
     config: {
+      abortSignal: params.signal,
       systemInstruction: typeof systemMsg === "string" ? systemMsg : undefined,
       maxOutputTokens: typeof params.max_tokens === "number" ? params.max_tokens : 8192,
       responseMimeType: params.response_format?.type === "json_object" ? "application/json" : undefined,
@@ -152,6 +154,7 @@ async function callGeminiNonStream(params: ChatParams): Promise<ChatCompletionLi
     model: modelName,
     contents,
     config: {
+      abortSignal: params.signal,
       systemInstruction: typeof systemMsg === "string" ? systemMsg : undefined,
       maxOutputTokens: typeof params.max_tokens === "number" ? params.max_tokens : 8192,
       responseMimeType: params.response_format?.type === "json_object" ? "application/json" : undefined,
@@ -216,6 +219,7 @@ async function callByokProvider(
       "BYOK AI provider is not configured: set AI_PROVIDER_BASE_URL, AI_PROVIDER_API_KEY and AI_PROVIDER_MODEL.",
     );
   }
+  const { signal, ...payload } = params;
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: {
@@ -223,14 +227,22 @@ async function callByokProvider(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      ...params, model,
+      ...payload, model,
       ...(params.stream === true && new URL(base).hostname === "api.deepseek.com"
         ? { stream_options: { include_usage: true } } : {}),
     }),
     cache: "no-store",
+    signal,
   });
   if (!res.ok) {
-    throw new Error(`AI provider request failed (${res.status})`);
+    const retryAfter = res.headers.get("Retry-After");
+    const seconds = retryAfter === null ? NaN : Number(retryAfter);
+    const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? "") - Date.now();
+    await res.body?.cancel().catch(() => {});
+    throw Object.assign(new Error(`AI provider request failed (${res.status})`), {
+      status: res.status,
+      retryAfterMs: Number.isFinite(delay) ? Math.max(0, delay) : undefined,
+    });
   }
   return params.stream === true ? streamProviderSse(res) : ((await res.json()) as ChatCompletionLike);
 }

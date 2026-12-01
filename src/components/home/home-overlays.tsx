@@ -170,7 +170,6 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
             isOpen={true}
             goal={activeEntry.taskTitle || activeEntry.rawInput || "学习任务深度规划"}
             phase={activeEntry.stream.phase}
-            elapsedSec={activeEntry.stream.deltaLen}
             onMinimize={() => setRitualMinimized(true)}
             onClose={() => setRitualMinimized(true)}
           />
