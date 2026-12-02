@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
-import { PlanCard } from "./plan-card";
 import { PlanGridSkeleton } from "./plan-grid-skeleton";
+import { PlanHistory } from "./plan-history";
 import { PlansIntro } from "./plans-intro";
 
 interface AllPlansViewProps {
@@ -85,16 +85,13 @@ export function AllPlansView({
             )}
           </Card>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {tasks.map((task) => (
-              <PlanCard
-                key={task.id}
-                task={task}
-                onOpen={onSelectTask}
-                onViewPlan={onViewPlan}
-                onDelete={onDeleteTask}
-              />
-            ))}
+          <PlanHistory
+            key={selectedTag ?? undefined}
+            tasks={tasks}
+            onOpen={onSelectTask}
+            onViewPlan={onViewPlan}
+            onDelete={onDeleteTask}
+          >
             <Card
               tone="soft"
               className="min-h-[280px] items-center justify-center gap-3 rounded-none border-dashed p-6 text-center"
@@ -116,7 +113,7 @@ export function AllPlansView({
                 onClick={onNewPlan}
               >开始规划</Button>
             </Card>
-          </div>
+          </PlanHistory>
         )}
       </section>
     </div>

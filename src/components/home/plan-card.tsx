@@ -35,7 +35,7 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete }: Props) {
       aria-label={`打开目标详情 ${task.title}`}
       onClick={() => onOpen(task.id)}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           onOpen(task.id);
         }

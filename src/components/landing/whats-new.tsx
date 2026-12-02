@@ -8,6 +8,18 @@ import { GithubCard } from "./github-card";
 
 const FEED = [
   {
+    date: "2026.12.02",
+    level: 4,
+    title: "2.1.12：历史任务滚动与界面优化",
+    body: "任务色谱里的历史任务改为在列表内滚动，任务再多也不会拉长页面。新建学习任务弹窗采用六色版配色。",
+  },
+  {
+    date: "2026.12.02",
+    level: 6,
+    title: "2.1.1–2.1.11：规划、日历与问题修复",
+    body: "目标不明确时，AI 会先询问再规划。新增月历和私人日历导出，修复购买回跳误判、切换账号后旧任务残留和分析失败后进度显示异常。",
+  },
+  {
     date: "2026.11.27",
     level: 5,
     title: "2.1.0：六色时间色谱与购买入口",
@@ -54,7 +66,7 @@ export function LandingWhatsNew() {
           </Heading>
           <ul className="border-t border-bd-card">
             {FEED.map((item) => (
-              <FeedItem key={item.date} {...item} />
+              <FeedItem key={item.title} {...item} />
             ))}
           </ul>
         </div>

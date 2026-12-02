@@ -14,6 +14,7 @@ import { ChevronDown, ChevronUp, Sparkles, Tag as TagIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Chip, ChipRow } from "@/components/ui/chip";
+import { ChromaticTrack } from "@/components/ui/chromatic-track";
 import { Tag } from "@/components/ui/badge";
 import { Mono } from "@/components/ui/eyebrow";
 import { Modal } from "@/components/ui/modal";
@@ -64,7 +65,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
       layer="newTask"
       width={460}
       icon={
-        <span className="inline-grid size-[22px] flex-none place-items-center rounded-tag bg-accent-soft text-accent-ink">
+        <span className="inline-grid size-[22px] flex-none place-items-center rounded-tag bg-error-soft text-error">
           <Sparkles size={12} />
         </span>
       }
@@ -99,6 +100,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
         </>
       }
     >
+      <ChromaticTrack className="h-1 w-full rounded-full overflow-hidden" />
       {/* 示例快捷标签（输入为空时展示） */}
       {!filled && (
         <ChipRow className="gap-[5px]">
@@ -106,7 +108,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
             <Chip
               key={key}
               type="button"
-              className="gap-1 rounded-tag px-2 py-1 text-caption font-medium"
+              className="gap-1 rounded-tag px-2 py-1 text-caption font-medium hover:border-error hover:bg-error-soft hover:text-error focus-visible:outline-error"
               onClick={() => handleExample(t(`newTask.exampleValues.${key}`))}
             >
               <Icon size={11} />
@@ -129,8 +131,8 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
         placeholder={placeholder}
         rows={3}
         className={cn(
-          "min-h-[72px] tracking-[-.01em]",
-          detectedUrl ? "border-accent" : "border-bd-card"
+          "min-h-[72px] tracking-[-.01em] focus:border-error focus:shadow-none focus:ring-2 focus:ring-error/30",
+          detectedUrl ? "border-error" : "border-bd-card"
         )}
       />
 
@@ -149,7 +151,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
           <span className="flex items-center gap-[5px]">
             <TagIcon
               size={11}
-              className={selectedTags.length > 0 ? "text-accent-ink" : "text-text-2"}
+              className={selectedTags.length > 0 ? "text-error" : "text-text-2"}
             />
             <span
               className={cn(
