@@ -91,7 +91,22 @@
 .mock .bar--live{background:var(--accent)}
 .mock .bar--plan{border:1.5px dashed var(--bd-check);background:transparent}
 
-.lp-hero__visual .ai-pill{left:-34px;bottom:-16px}
+.lp-hero__visual .ai-pill{
+  --ai-pill-highlight:#A8331B;
+  left:0;bottom:-16px;
+  background:var(--cream-light);color:var(--ink);border-color:var(--bd-card);
+  box-shadow:0 14px 30px -16px rgba(17,17,17,.28);
+}
+.lp-hero__visual .ai-pill .mono{color:var(--ai-pill-highlight)}
+.lp-hero__visual .ai-pill .spin{
+  border-color:color-mix(in srgb,var(--ai-pill-highlight) 30%,transparent);
+  border-top-color:var(--ai-pill-highlight);
+}
+.lp-hero__visual .ai-pill::after{
+  content:"";position:absolute;left:16px;right:16px;bottom:4px;height:2px;border-radius:var(--r-pill);
+  background:linear-gradient(to right,#789888 0 16.667%,#B8A65D 16.667% 33.333%,#CC8438 33.333% 50%,#D84C32 50% 66.667%,#A45B46 66.667% 83.333%,#344C67 83.333%);
+}
+@media (min-width:1180px){.lp-hero__visual .ai-pill{left:-34px}}
 
 /* ── 通用 band ────────────────────────────────────────── */
 .lp-band{padding:100px 0}

@@ -22,11 +22,6 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function isoWeek(date: Date): number {
-  const first = new Date(date.getFullYear(), 0, 1);
-  return Math.ceil(((date.getTime() - first.getTime()) / 86400000 + first.getDay() + 1) / 7);
-}
-
 export function WeekStrip({ rows }: Props) {
   const today = startOfDay(new Date());
   const offset = (today.getDay() + 6) % 7;
@@ -34,12 +29,9 @@ export function WeekStrip({ rows }: Props) {
   const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 
   return (
-    <section className="border-t-2 border-ink" style={{ background: "var(--cream)" }}>
+    <section className="shrink-0 border-t-2 border-ink bg-cream">
       <div className="flex flex-wrap items-end justify-between gap-2 px-5 pt-4 pb-3 sm:px-8">
         <b className="font-chromatic text-title-sm text-ink">本周接续排期</b>
-        <span className="font-mono text-caption tracking-[.08em] text-text-2">
-          WEEK {isoWeek(today)} / {today.getFullYear()}
-        </span>
       </div>
 
       <div className="overflow-x-auto">
@@ -82,9 +74,11 @@ export function WeekStrip({ rows }: Props) {
                 >
                   {levelName}
                 </span>
-                <small className="mt-1 block font-mono text-micro tracking-[.06em] opacity-70">
-                  {dayRows.length > 0 ? `${dayRows.length} TASKS` : "REST"}
-                </small>
+                {dayRows.length > 0 && (
+                  <small className="mt-1 block font-mono text-micro tracking-[.06em] opacity-70">
+                    {dayRows.length} 项任务
+                  </small>
+                )}
               </div>
             );
           })}

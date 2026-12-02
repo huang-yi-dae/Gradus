@@ -60,6 +60,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
       overlays.setCommandPaletteOpen(false);
       overlays.setShowInput(false);
       overlays.setActiveSubtaskId(null);
+      overlays.setSubtaskScrollRequest(null);
       overlays.setCongrats(null);
       overlays.setMilestone(null);
       overlays.setShareData(null);

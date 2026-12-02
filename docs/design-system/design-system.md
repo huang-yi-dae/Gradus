@@ -29,7 +29,7 @@
 | Eyebrow / Mono | `Eyebrow` `Mono` | eyebrow.tsx | mono 大写眉题/等宽 meta | TODAY、NEW GOAL、AI REVIEW |
 | Heading | `Heading` | heading.tsx | 标题（hero/sec/sub/page + 朱红句点） | 各面板标题、落地 hero |
 | IconButton / Avatar | `IconButton` `Avatar` | icon-button.tsx | 方形图标钮 / 圆形头像 | 侧栏折叠钮、访客头像 |
-| AiPill | `AiPill` | ai-pill.tsx | 深底 AI 状态浮标 | 「AI 建议复核未验证资源 1/2」 |
+| AiPill | `AiPill` | ai-pill.tsx | AI 状态浮标 | 落地页规划演示、任务详情 |
 | GradusLogo | `GradusLogo` | gradus-logo.tsx | 品牌标识（三级台阶，顶点朱红，可带衬线字标） | 顶栏、页脚、达成弹窗 |
 | ChromaticTrack | `ChromaticTrack` | chromatic-track.tsx | 时间色谱六段色轨（L1→L6，暖纸底上的彩色锚点） | 落地页开源卡、首页左侧色谱条 |
 | ChromaticTag | `ChromaticTag` | chromatic-tag.tsx | 彩色层级标签（「L3 应用」，色随层级走） | 任务详情页、子任务弹窗 |
@@ -111,8 +111,8 @@
 - 禁止：在窄容器用完整形态（390px 下会挤裁品牌字标）。
 
 ### AiPill — `import { AiPill } from "@/components/ui/ai-pill"`
-- props：`label: string`（必填）；`stage?: string`；`spinning?: boolean`（默认 true）；`live?: boolean`。
-- 适用：AI 流水线状态浮标（深底 pill，黄 accent）。
+- props：`label: string`（必填）；`stage?: string`；`spinning?: boolean`（默认 true）；`live?: boolean`；`tone?: "dark" | "chromatic"`（默认 `dark`）。
+- 适用：任务详情使用深底状态浮标；落地页首屏用 `chromatic`，搭配纸色底、朱红状态文字和六色色轨。
 - 禁止：非 AI 场景复用（普通提示用 Toaster）。
 
 ### GradusLogo / Toaster — 常规用法，无变体；`Toaster` 全局挂载一次（layout 已装），业务代码只调 `sonner` 的 `toast()`。
@@ -123,9 +123,12 @@
 
 ### ChromaticTrack / ChromaticTag — 时间色谱的暖纸底彩色锚点
 
+顶栏成长徽标按累计完成数对应的六档成长等级，从起步到大师依序使用同一色谱。色彩用于图标与已填充的进度条，进度仍按当前档到下一档的完成数计算。
+
 - `ChromaticTrack`（`@/components/ui/chromatic-track`）：props `levels?: number[]`（出现的层级，未出现的降到 0.18 不透明度）、`className?`。渲染 L1→L6 六段色轨（青苔绿 / 金 / 赭 / 朱砂 / 赭红 / 靛）。色值来自 `src/lib/design-tokens.ts` 的 `BLOOM_CHROMATIC`，**不在组件里写裸色**。
 - `ChromaticTag`（`@/components/ui/chromatic-tag`）：props `level: number`、`label?: string`（默认「L3 应用」）。渲染「色块 + 层级名」的等宽小标签，颜色 = 该层级的色谱色。
 - 适用：暖纸底上的层级标记与序列标识（落地页的更新条目 / 步骤 / 能力 / 额度卡、任务详情页、子任务弹窗）。
+- 子任务弹窗的推荐资源卡用当前子任务的层级色标记侧缘和类型图标。层级未标注时用中性色。资源可访问性、验证结果和失效警告使用独立的语义标签。
 - 禁止：拿它做状态色（成功 / 警告 / 进行中），状态色仍走 `Badge` / `success` / `warning` / `error` 语义令牌；也不要在深色带里用它，深底上仍用反白 + 黄 accent。
 
 ### 已删除组件（签字点②，2026-09-26）

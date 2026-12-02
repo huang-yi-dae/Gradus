@@ -1,0 +1,19 @@
+# 开发、测试与发布
+
+[返回 Wiki 首页](./README.md)
+
+## 开发与验证
+
+| 场景 | 仓库入口 |
+| --- | --- |
+| 本地运行 | `bun dev`，环境变量名称见 [`.env.example`](../../.env.example)。 |
+| 代码检查 | `bun run lint` 和 `bun run test`，按改动范围选择对应文件的测试。 |
+| 界面检查 | 检查主题令牌、浏览器交互和设计对照。具体命令见 [开发参考](../development/agent-reference.md#ui-and-design-verification)。 |
+| 构建与部署 | `bun run build`，平台配置和发布步骤见 [部署手册](../../DEPLOY.md)。 |
+
+记录验证结果时注明覆盖的边界，例如独立组件、模拟 API 的浏览器验证、真实数据库集成或正式环境行为。部署是否就绪与真实业务流程是否验收分别记录。
+
+## 生产发布与版本
+
+- 目标环境连接信息按部署手册核对。部署前或推送到会触发部署的分支前，只读比对该库的迁移账本与待发布版本依赖的实际结构。若出现漂移，按受影响范围判断是否需要先备份、补齐和复查。[生产迁移核查](../../DEPLOY.md#72-生产库迁移漂移核查生产库必做)
+- Web 产品版本由 `package.json.version` 与 `PRODUCT_VERSION` 同步维护。安装包更新提示使用独立的 `CURRENT_APP_VERSION`，PRD 版本记录产品文档的演进。[版本来源](../../src/lib/version.ts) · [版本测试](../../src/lib/version.test.tsx) · [Android 打包](../ANDROID_PACKAGING.md)

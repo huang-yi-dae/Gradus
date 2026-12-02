@@ -9,8 +9,9 @@ import { useTranslation } from "react-i18next";
 import { BookOpen, Crown, Medal, Rocket, Sprout, Star, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Mono } from "@/components/ui/eyebrow";
+import { bloomChromatic } from "@/lib/design-tokens";
+import { getLevel, getNextLevel, getLevelProgress, LEVELS } from "@/lib/growth";
 import { useUserStats } from "./use-user-stats";
-import { getLevel, getNextLevel, getLevelProgress } from "@/lib/growth";
 
 /**
  * growth.ts 的 level 不再自带 emoji，品牌规范要求界面不出现 emoji，
@@ -35,22 +36,18 @@ export function LevelBadge() {
   const level = getLevel(stats.totalCompleted);
   const next = getNextLevel(stats.totalCompleted);
   const prog = getLevelProgress(stats.totalCompleted);
+  const color = bloomChromatic(LEVELS.indexOf(level) + 1);
   const Icon =
     LEVEL_ICONS.find((x) => level.threshold >= x.threshold)?.Icon ?? TrendingUp;
 
   return (
     <Badge state="plan" className="gap-2">
-      <Icon size={13} style={{ color: "var(--accent-ink)" }} />
+      <Icon size={13} aria-hidden="true" style={{ color }} />
       <span>Lv.{level.name}</span>
-      <span style={{ minWidth: 54, height: 4, borderRadius: 2, background: "var(--bd-card)", overflow: "hidden" }}>
+      <span aria-hidden="true" className="h-1 w-14 overflow-hidden rounded-full bg-bd-card">
         <span
-          style={{
-            display: "block",
-            height: "100%",
-            width: `${Math.round(prog.pct * 100)}%`,
-            background: "var(--accent)",
-            transition: "width 0.5s ease",
-          }}
+          className="block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500"
+          style={{ width: `${Math.round(prog.pct * 100)}%`, background: color }}
         />
       </span>
       <Mono className="whitespace-nowrap text-2xs text-text-3">

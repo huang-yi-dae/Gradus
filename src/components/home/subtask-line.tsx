@@ -50,7 +50,7 @@ export function SubtaskLine({
     : t("home.subTodo", "待开始");
 
   return (
-    <li
+    <div
       id={`subtask-card-${row.id}`}
       role="button"
       tabIndex={0}
@@ -58,7 +58,7 @@ export function SubtaskLine({
       aria-current={isSelected ? "true" : undefined}
       onClick={() => { onOpen(); onSelect(); }}
       onKeyDown={(e) => {
-        if (e.key === "Enter") { e.preventDefault(); onOpen(); onSelect(); }
+        if (e.target === e.currentTarget && e.key === "Enter") { e.preventDefault(); onOpen(); onSelect(); }
       }}
       className={cn(
         "group grid cursor-pointer grid-cols-[8px_25px_minmax(0,1fr)_auto] items-center gap-3",
@@ -125,6 +125,6 @@ export function SubtaskLine({
           </span>
         </div>
       </div>
-    </li>
+    </div>
   );
 }

@@ -10,6 +10,11 @@
 4. 改 Watcha OAuth 时读 [接入资料](./docs/integrations/watcha/oauth2.md)；改 Android 时读 [Android 打包说明](./docs/ANDROID_PACKAGING.md)；部署或改环境变量时读 [部署 Runbook](./DEPLOY.md)。
 5. 写 Next.js 代码前，先读 `node_modules/next/dist/docs/` 中与当前改动相关的指南。
 
+## 项目知识库
+
+- 开始任务前，从 [Gradus 项目 Wiki](./docs/knowledge/README.md) 找到相关模块，按需阅读并核对当前实现。
+- 变更涉及产品行为、模块职责、接口、数据或运行方式时，同步更新对应的知识页或其引用的正式文档，与实现一并提交。维护细节见 Wiki 首页。
+
 ## 不可破坏的边界
 
 - 用 Bun 执行安装、脚本与测试。常用命令：`bun dev`、`bun run lint`、`bun run test`、`bun run build`。

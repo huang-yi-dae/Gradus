@@ -14,7 +14,7 @@ import { APP_URL } from "./links";
 
 /**
  * 2 · Hero —— 《品牌与产品设计说明》§2.2
- * 左文（更新徽章 / 图标标语行 / 三行 64px 大标题 + 黄句号 / 说明文 / 三按钮 / 脚注）
+ * 左文（更新徽章 / 图标标语行 / 三行 64px 大标题 / 说明文 / 三按钮 / 脚注）
  * 右图（产品界面 mockup 白卡 + 悬浮 AI pill）。
  * 1180px 以下两列堆叠、视觉稿收成 560px 上限。
  */
@@ -31,7 +31,7 @@ export function LandingHero() {
               aria-hidden
               className="size-[7px] shrink-0 animate-pulse rounded-full bg-accent [animation-duration:1.8s]"
             />
-            v{PRODUCT_VERSION} · 本版：时间色谱设计系统落地，购买到账自动核对
+            v{PRODUCT_VERSION} · 今日学习路线滚动与六色界面更新
           </Badge>
 
           <p className="mt-[26px] flex items-center gap-[9px] text-body tracking-[.02em] text-text-2">
@@ -77,9 +77,10 @@ export function LandingHero() {
         <div className="relative pb-[26px] min-[1180px]:max-w-[560px]">
           <HeroMock />
           <AiPill
+            tone="chromatic"
             label="AI 正在生成计划"
             stage="阶段 2 / 4"
-            className="absolute -bottom-4 -left-[34px]"
+            className="absolute -bottom-4 left-0 min-[1180px]:-left-[34px]"
           />
         </div>
       </div>

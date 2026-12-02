@@ -1,0 +1,34 @@
+# 系统架构
+
+[返回 Wiki 首页](./README.md)
+
+Gradus 的 Web 界面和 API 位于同一个 Next.js App Router 应用。浏览器通过同源 API 访问数据，服务端通过 Drizzle 和 PostgreSQL 保存账号、学习计划、通知及商业数据。具体依赖版本见 [package.json](../../package.json)。
+
+## 应用入口
+
+| 入口 | 职责 |
+| --- | --- |
+| [`/`](../../src/app/page.tsx) | 品牌落地页和产品更新 |
+| [`/app`](../../src/app/app/page.tsx) | 主工作区，`view` 参数选择首屏视图 |
+| [`/history`](../../next.config.ts) | 旧入口，跳转到 `/app?view=plans` |
+| [`/task/[id]`](../../src/app/task/%5Bid%5D/page.tsx) | 单个计划的独立详情页 |
+| [`/api`](../../src/app/api/) | HTTP 入口，按认证、任务、商业、资源等业务划分 |
+
+## 请求与数据流
+
+```mermaid
+flowchart LR
+    layout[Next.js 根布局] --> workspace[App 工作区与客户端状态]
+    workspace --> client[同源 API 客户端]
+    client --> handlers[Route Handlers]
+    handlers --> auth[会话校验与用户归属]
+    auth --> domain[任务、账号等业务逻辑]
+    domain --> db[(PostgreSQL)]
+    domain --> providers[AI、搜索及支付服务]
+```
+
+1. 根布局读取当前会话对应的用户，将用户快照和主题、语言等 Provider 注入应用。[根布局](../../src/app/layout.tsx)
+2. 工作区订阅用户与任务状态，经 `src/lib/api/` 发起请求。任务 store 保存服务端返回的计划和子任务，页面再派生日期分组、筛选和展示状态。[工作区初始化](../../src/components/home/home-page.tsx) · [任务加载](../../src/components/home/use-home-data.ts) · [任务 store](../../src/features/tasks/store.ts)
+3. 受保护的路由解析会话并校验用户归属，再调用业务函数和数据库查询。AI、支付和资源抓取的供应商调用由服务端发起。[认证入口](../../src/lib/auth/index.ts) · [数据库连接](../../src/lib/db/client.ts) · [开发参考](../development/agent-reference.md)
+
+同一个学习目标可以同时出现在多个视图中。任务、子任务、排期及完成状态以服务端记录为准，各个视图根据同一数据生成自己的表现。[任务、AI 与排期](./tasks-and-planning.md)

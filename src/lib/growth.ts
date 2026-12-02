@@ -13,8 +13,7 @@ export interface Level {
 
 /**
  * 等级阶梯（按 threshold 升序）。
- * 品牌规范（§1.2）下等级不再各带一种主题色与表情符号：叙事由点缀黄 +
- * 线性图标承担，图标见 components/home/level-badge.tsx 的门槛映射。
+ * 顶栏徽章按阶梯顺序取时间色谱，等级名称和门槛由本表决定。
  */
 export const LEVELS: Level[] = [
   { threshold: 0,   name: "起步" },

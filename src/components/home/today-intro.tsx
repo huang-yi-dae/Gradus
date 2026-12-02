@@ -27,7 +27,7 @@ interface Props {
 export function TodayIntro({ stats, metrics, narrow, onNewGoal, onOpenDialog }: Props) {
   return (
     <section
-      className="flex flex-col border-b border-bd-card px-6 py-6 lg:border-r lg:border-b-0 lg:px-6 lg:py-6"
+      className="flex flex-col border-b border-bd-card px-6 py-6 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0"
       style={{ background: T.bg }}
     >
       <div>

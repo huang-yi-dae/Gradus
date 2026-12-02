@@ -19,7 +19,7 @@
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL_+_Drizzle-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://orm.drizzle.team/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=flat-square)](./LICENSE)
 
-[🌐 在线体验](https://talk-task.vercel.app/) · [📖 产品设计 (PRD)](./docs/PRD.md) · [🛠️ 开发者指南 (AGENTS)](./AGENTS.md) · [🚀 自托管部署 (DEPLOY)](./DEPLOY.md)
+[🌐 在线体验](https://talk-task.vercel.app/) · [📖 产品设计 (PRD)](./docs/PRD.md) · [项目 Wiki](./docs/knowledge/README.md) · [🛠️ 开发者指南 (AGENTS)](./AGENTS.md) · [🚀 自托管部署 (DEPLOY)](./DEPLOY.md)
 
 </div>
 

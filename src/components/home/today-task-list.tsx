@@ -13,13 +13,16 @@ import { ChartNoAxesCombined, X } from "lucide-react";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
-import { SubtaskLine, lineStateOf } from "./subtask-line";
 import { TodayListEmpty } from "./today-list-empty";
+import { TodayRouteList } from "./today-route-list";
 import type { TimelineSection } from "./timeline-sections";
 import type { TodayMetrics } from "./today-metrics";
+import type { SubtaskScrollRequest } from "./use-home-overlays";
 
 interface Props {
   section: TimelineSection;
+  laterSections: TimelineSection[];
+  scrollRequest: SubtaskScrollRequest | null;
   metrics: TodayMetrics;
   showOnlyPending: boolean;
   selectedTag: string | null;
@@ -44,7 +47,7 @@ const tabClass = (active: boolean) =>
   );
 
 export function TodayTaskList({
-  section, metrics, showOnlyPending, selectedTag, totalRowCount,
+  section, laterSections, scrollRequest, metrics, showOnlyPending, selectedTag, totalRowCount,
   onToggleFilterPending, onClearTag, onOpen, onSelect, onToggle, onSkip, onPostpone,
   activeSubtaskId, focusedTaskId, highlightedSubtaskId, onOpenReport,
 }: Props) {
@@ -52,14 +55,14 @@ export function TodayTaskList({
   const rows = section.rows;
 
   return (
-    <section className="flex min-w-0 flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+    <section className="flex min-h-0 min-w-0 flex-col lg:flex-1" aria-labelledby="today-route-title">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
         <div className="min-w-0">
           <Eyebrow>
-            TODAY / {rows.length} 项
+            {rows.length} 项
             {metrics.todayHours > 0 ? ` · ${metrics.todayHours} 小时` : ""}
           </Eyebrow>
-          <h2 className="mt-1.5 font-chromatic text-title-lg leading-tight text-ink">
+          <h2 id="today-route-title" className="mt-1.5 font-chromatic text-title-lg leading-tight text-ink">
             {t("home.todayRoute", "今日学习路线")}
           </h2>
         </div>
@@ -109,32 +112,19 @@ export function TodayTaskList({
         </div>
       </div>
 
-      {rows.length === 0 ? (
-        <TodayListEmpty
+      <TodayRouteList
+        key={JSON.stringify([selectedTag, showOnlyPending])}
+        today={rows}
+        laterSections={laterSections}
+        scrollRequest={scrollRequest}
+        {...{ activeSubtaskId, focusedTaskId, highlightedSubtaskId, onOpen, onSelect, onToggle, onSkip, onPostpone }}
+        emptyToday={<TodayListEmpty
           selectedTag={selectedTag}
           showOnlyPending={showOnlyPending}
           onClearTag={onClearTag}
           onShowAll={() => onToggleFilterPending(false)}
-        />
-      ) : (
-        <ul className="flex flex-col">
-          {rows.map((row) => (
-            <SubtaskLine
-              key={row.id}
-              row={row}
-              state={lineStateOf(row, section.key)}
-              isSelected={focusedTaskId === row.taskId}
-              isActive={activeSubtaskId === row.id}
-              isHighlighted={highlightedSubtaskId === row.id}
-              onOpen={() => onOpen(row)}
-              onSelect={() => onSelect(row)}
-              onToggle={(e) => onToggle(row, e)}
-              onSkip={(e) => onSkip(row, e)}
-              onPostpone={(e) => onPostpone(row, e)}
-            />
-          ))}
-        </ul>
-      )}
+        />}
+      />
     </section>
   );
 }

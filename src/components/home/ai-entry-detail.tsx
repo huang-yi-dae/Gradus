@@ -51,7 +51,7 @@ export function AiEntryDetail({
       {/* 进度：黄色仅用于「进行中」推进条 */}
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <Eyebrow kind="label" className="mb-0 text-text-3">Progress</Eyebrow>
+          <Eyebrow kind="label" className="mb-0 text-text-3">完成进度</Eyebrow>
           <Mono className="font-chromatic text-text-2">{completed} / {subs.length} · {Math.round(pct * 100)}%</Mono>
         </div>
         <div className="h-2 overflow-hidden rounded-chip-sm border border-bd-check bg-cream-light">
@@ -97,8 +97,8 @@ export function AiEntryDetail({
 
       {/* 调整意见 → 重新生成（真实调用 analyze?adjustment） */}
       <div className="flex flex-col gap-2">
-        <Eyebrow kind="label" className="mb-0 text-text-3">Adjustment</Eyebrow>
         <Textarea
+          aria-label="调整意见"
           value={adjustment}
           onChange={(e) => onAdjustmentChange(e.target.value)}
           rows={2}

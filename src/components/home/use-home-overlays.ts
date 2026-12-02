@@ -11,6 +11,11 @@ interface OverlayUser {
   avatarUrl?: string | null;
 }
 
+export interface SubtaskScrollRequest {
+  id: string;
+  align: "auto" | "center";
+}
+
 /**
  * 首页弹层与瞬态 UI 状态（审计 §5.4：弹窗入 use-overlays）。
  * 只持展示态与分享卡构造，不碰数据 store。
@@ -29,17 +34,15 @@ export function useHomeOverlays(
   const [shareData, setShareData] = useState<ShareData | null>(null);
   const [ritualMinimized, setRitualMinimized] = useState(false);
   const [highlightedSubtaskId, setHighlightedSubtaskId] = useState<string | null>(null);
+  const [subtaskScrollRequest, setSubtaskScrollRequest] = useState<SubtaskScrollRequest | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /** 点击子任务 → 跳到对应日期卡片并高亮 3s（#subtask-card-{id}） */
   const handleJumpToSubtask = useCallback((subtaskId: string) => {
     setHighlightedSubtaskId(subtaskId);
+    setSubtaskScrollRequest({ id: subtaskId, align: "center" });
     if (highlightTimer.current) clearTimeout(highlightTimer.current);
     highlightTimer.current = setTimeout(() => setHighlightedSubtaskId(null), 3000);
-    setTimeout(() => {
-      const el = document.getElementById(`subtask-card-${subtaskId}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 50);
   }, []);
 
   const handleOpenWeeklyReport = useCallback(
@@ -114,6 +117,8 @@ export function useHomeOverlays(
     setRitualMinimized,
     highlightedSubtaskId,
     handleJumpToSubtask,
+    subtaskScrollRequest,
+    setSubtaskScrollRequest,
     handleOpenWeeklyReport,
     handleGenerateCertificate,
   };

@@ -11,7 +11,6 @@
 import { useTranslation } from "react-i18next";
 import { T } from "@/lib/design-tokens";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
-import { LaterSchedule } from "./later-schedule";
 import { ListSkeleton } from "./list-skeleton";
 import { TodayIntro } from "./today-intro";
 import { TodayTaskList } from "./today-task-list";
@@ -20,6 +19,7 @@ import { WeekStrip } from "./week-strip";
 import type { TimelineSection } from "./timeline-sections";
 import type { TodayMetrics } from "./today-metrics";
 import type { UserStats } from "./use-user-stats";
+import type { SubtaskScrollRequest } from "./use-home-overlays";
 
 interface Props {
   fetching: boolean;
@@ -44,6 +44,7 @@ interface Props {
   activeSubtaskId: string | null;
   focusedTaskId: string | null;
   highlightedSubtaskId: string | null;
+  scrollRequest: SubtaskScrollRequest | null;
   onNewGoal: (goal: string) => void;
   onOpenDialog: (goal: string) => void;
   onOpenReport: () => void;
@@ -55,7 +56,7 @@ export function TodayView(props: Props) {
     fetching, loadError, onRetry, stats, metrics, narrow,
     todaySection, laterSections, totalRowCount, showOnlyPending, selectedTag,
     onToggleFilterPending, onClearTag, onOpen, onSelect, onToggle, onSkip, onPostpone,
-    activeSubtaskId, focusedTaskId, highlightedSubtaskId,
+    activeSubtaskId, focusedTaskId, highlightedSubtaskId, scrollRequest,
     onNewGoal, onOpenDialog, onOpenReport,
   } = props;
 
@@ -66,11 +67,11 @@ export function TodayView(props: Props) {
   const allRows = [todaySection, ...laterSections].flatMap((section) => section.rows);
 
   return (
-    <div id="today-task-area" className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div id="today-task-area" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* 移动端底部让位给悬浮 tab bar（含 iOS 安全区） */}
-      <div className="min-w-0 flex-1 overflow-y-auto pb-5 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))] [scrollbar-width:thin]">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-5 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col lg:overflow-hidden lg:pb-0 [scrollbar-width:thin]">
         <div
-          className="grid min-h-full grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
+          className="grid min-h-full grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
           style={{ background: T.bg }}
         >
           <TodayIntro
@@ -81,7 +82,7 @@ export function TodayView(props: Props) {
             onOpenDialog={onOpenDialog}
           />
 
-          <div className="flex min-w-0 flex-col px-5 py-6 sm:px-8">
+          <div className="flex min-h-0 min-w-0 flex-col px-5 py-6 sm:px-8">
             {loadError ? (
               <ViewStateCard kind="error" onRetry={onRetry} />
             ) : loading ? (
@@ -92,21 +93,20 @@ export function TodayView(props: Props) {
                 </p>
               </div>
             ) : (
-              <>
-                <TodayTaskList
-                  section={todaySection}
-                  metrics={metrics}
-                  showOnlyPending={showOnlyPending}
-                  selectedTag={selectedTag}
-                  totalRowCount={totalRowCount}
-                  onToggleFilterPending={onToggleFilterPending}
-                  onClearTag={onClearTag}
-                  {...rowHandlers}
-                  {...selection}
-                  onOpenReport={stats ? onOpenReport : undefined}
-                />
-                <LaterSchedule sections={laterSections} {...rowHandlers} {...selection} />
-              </>
+              <TodayTaskList
+                section={todaySection}
+                laterSections={laterSections}
+                scrollRequest={scrollRequest}
+                metrics={metrics}
+                showOnlyPending={showOnlyPending}
+                selectedTag={selectedTag}
+                totalRowCount={totalRowCount}
+                onToggleFilterPending={onToggleFilterPending}
+                onClearTag={onClearTag}
+                {...rowHandlers}
+                {...selection}
+                onOpenReport={stats ? onOpenReport : undefined}
+              />
             )}
           </div>
         </div>

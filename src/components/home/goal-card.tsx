@@ -47,7 +47,7 @@ export function GoalCard({ onSubmit, onOpenDialog }: Props) {
         submit();
       }}
     >
-      <Eyebrow kind="label">NEW GOAL / 新目标</Eyebrow>
+      <Eyebrow kind="label">新目标</Eyebrow>
 
       <div className="flex border border-ink bg-cream-light transition-shadow duration-[.16s] focus-within:shadow-[0_0_0_3px_var(--accent-soft)]">
         <Input

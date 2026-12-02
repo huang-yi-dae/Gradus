@@ -6,7 +6,6 @@
  */
 
 import { useTranslation } from "react-i18next";
-import { Eyebrow } from "@/components/ui/eyebrow";
 
 interface Props {
   selectedTag: string | null;
@@ -19,10 +18,7 @@ export function TodayListEmpty({ selectedTag, showOnlyPending, onClearTag, onSho
   const { t } = useTranslation();
   return (
     <div className="border-b border-bd-card py-10 text-center">
-      <Eyebrow kind="label">
-        {selectedTag ? "NO MATCH" : showOnlyPending ? "ALL CLEAR" : "EMPTY"}
-      </Eyebrow>
-      <p className="mt-1.5 text-body-lg font-bold text-ink">
+      <p className="text-body-lg font-bold text-ink">
         {selectedTag
           ? `暂无属于「${selectedTag}」的任务`
           : showOnlyPending

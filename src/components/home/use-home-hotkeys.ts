@@ -37,6 +37,7 @@ export function useHomeHotkeys(opts: HomeHotkeysOpts) {
     setShowInput,
     setDetailSubtaskId,
     setActiveSubtaskId,
+    setSubtaskScrollRequest,
   } = overlays;
 
   useEffect(() => {
@@ -89,11 +90,7 @@ export function useHomeHotkeys(opts: HomeHotkeysOpts) {
         if (target) {
           setActiveSubtaskId(target.id);
           setFocusedId(target.taskId);
-          setTimeout(() => {
-            document
-              .getElementById(`subtask-card-${target.id}`)
-              ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }, 0);
+          setSubtaskScrollRequest({ id: target.id, align: "auto" });
         }
       } else if (e.key === " ") {
         if (eventTarget.closest?.('button,a,[role="button"],[role="checkbox"]')) return;
@@ -123,6 +120,7 @@ export function useHomeHotkeys(opts: HomeHotkeysOpts) {
     setShowInput,
     setDetailSubtaskId,
     setActiveSubtaskId,
+    setSubtaskScrollRequest,
     commandPaletteOpen,
   ]);
 }
