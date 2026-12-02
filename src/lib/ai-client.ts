@@ -1,4 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
+import { byokConfigured, geminiModel, PROVIDER_NOT_CONFIGURED_MESSAGE } from "./ai/provider-config";
+import type { ModelProviderId } from "./provider-order";
 
 /**
  * AI 客户端。两条可用路径：
@@ -21,6 +23,7 @@ type ChatMessage = {
 
 type ChatParams = {
   model?: string;
+  provider?: ModelProviderId;
   messages: ChatMessage[];
   stream?: boolean;
   max_tokens?: number;
@@ -61,21 +64,10 @@ type StreamErrorBody = {
   };
 };
 
-const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
-
-const PROVIDER_NOT_CONFIGURED_MESSAGE =
-  "AI 服务尚未配置：请设置 GEMINI_API_KEY，或设置 AI_PROVIDER_BASE_URL 与 AI_PROVIDER_API_KEY。";
-
-let geminiClient: GoogleGenAI | null = null;
+let geminiClient: { key: string; client: GoogleGenAI } | undefined;
 
 function geminiKey(): string {
   return process.env.GEMINI_API_KEY || process.env.AI_PROVIDER_API_KEY || "";
-}
-
-function byokConfigured(): boolean {
-  return Boolean(
-    process.env.AI_PROVIDER_BASE_URL && process.env.AI_PROVIDER_API_KEY,
-  );
 }
 
 /** 选出实际要走的 provider；两条都不可用时抛出可读错误。 */
@@ -94,17 +86,20 @@ function resolveProvider(): "gemini" | "byok" {
   throw new Error(PROVIDER_NOT_CONFIGURED_MESSAGE);
 }
 
-function getGeminiClient(): GoogleGenAI {
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({ apiKey: geminiKey() });
+function getGeminiClient(explicitProvider: boolean): GoogleGenAI {
+  const key = explicitProvider ? process.env.GEMINI_API_KEY?.trim() : geminiKey();
+  if (!key) throw new Error(PROVIDER_NOT_CONFIGURED_MESSAGE);
+  if (geminiClient?.key !== key) {
+    geminiClient = { key, client: new GoogleGenAI({ apiKey: key }) };
   }
-  return geminiClient;
+  return geminiClient.client;
 }
 
 async function* callGeminiStream(
   params: StreamingChatParams,
+  explicitProvider: boolean,
 ): AsyncGenerator<ChatDeltaChunk> {
-  const ai = getGeminiClient();
+  const ai = getGeminiClient(explicitProvider);
   const systemMsg = params.messages.find((m) => m.role === "system")?.content;
   const userMsgs = params.messages.filter((m) => m.role !== "system");
 
@@ -113,7 +108,7 @@ async function* callGeminiStream(
     parts: [{ text: typeof m.content === "string" ? m.content : JSON.stringify(m.content) }],
   }));
 
-  const modelName = process.env.AI_PROVIDER_MODEL || GEMINI_DEFAULT_MODEL;
+  const modelName = geminiModel(explicitProvider);
   const responseStream = await ai.models.generateContentStream({
     model: modelName,
     contents,
@@ -139,8 +134,8 @@ async function* callGeminiStream(
   }
 }
 
-async function callGeminiNonStream(params: ChatParams): Promise<ChatCompletionLike> {
-  const ai = getGeminiClient();
+async function callGeminiNonStream(params: ChatParams, explicitProvider: boolean): Promise<ChatCompletionLike> {
+  const ai = getGeminiClient(explicitProvider);
   const systemMsg = params.messages.find((m) => m.role === "system")?.content;
   const userMsgs = params.messages.filter((m) => m.role !== "system");
 
@@ -149,7 +144,7 @@ async function callGeminiNonStream(params: ChatParams): Promise<ChatCompletionLi
     parts: [{ text: typeof m.content === "string" ? m.content : JSON.stringify(m.content) }],
   }));
 
-  const modelName = process.env.AI_PROVIDER_MODEL || GEMINI_DEFAULT_MODEL;
+  const modelName = geminiModel(explicitProvider);
   const response = await ai.models.generateContent({
     model: modelName,
     contents,
@@ -250,12 +245,12 @@ async function callByokProvider(
 async function chat(params: StreamingChatParams): Promise<AsyncIterable<ChatDeltaChunk>>;
 async function chat(params: ChatParams): Promise<ChatCompletionLike>;
 async function chat(
-  params: ChatParams,
+  { provider, ...params }: ChatParams,
 ): Promise<ChatCompletionLike | AsyncIterable<ChatDeltaChunk>> {
-  if (resolveProvider() === "gemini") {
+  if ((provider ?? resolveProvider()) === "gemini") {
     return params.stream === true
-      ? callGeminiStream(params as StreamingChatParams)
-      : callGeminiNonStream(params);
+      ? callGeminiStream(params as StreamingChatParams, provider !== undefined)
+      : callGeminiNonStream(params, provider !== undefined);
   }
   return params.stream === true
     ? callByokProvider(params as StreamingChatParams)

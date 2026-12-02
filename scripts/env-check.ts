@@ -172,7 +172,7 @@ export function buildEnvReport(env: EnvMap, mode: "local" | "production" = "prod
   }
 
   // --- 搜索（可选）---
-  const searchKeys = ["TAVILY_API_KEY", "SERPAPI_API_KEY", "BRAVE_SEARCH_API_KEY", "DOUBAO_API_KEY"];
+  const searchKeys = ["TAVILY_API_KEY", "SERPAPI_API_KEY", "BRAVE_SEARCH_API_KEY", "DOUBAO_API_KEY", "BoCha_API_KEY"];
   const yuanbaoId = has(env, "YuanBao_Search_SecretId");
   const yuanbaoKey = has(env, "YuanBao_Search_SecretKey");
   const searchCount = searchKeys.filter((key) => has(env, key)).length + Number(yuanbaoId && yuanbaoKey);
@@ -188,7 +188,7 @@ export function buildEnvReport(env: EnvMap, mode: "local" | "production" = "prod
     label: "资源搜索服务",
     status: searchCount > 0 ? "ok" : "info",
     detail: searchCount > 0 ? `已配置 ${searchCount} 个` : "未配置，学习资源会降级为搜索链接，不影响核心流程",
-    fix: searchCount > 0 ? undefined : "至少填一个（按 豆包 → 元宝 → Tavily → SerpAPI → Brave 顺序回退）",
+    fix: searchCount > 0 ? undefined : "至少填一个（按 豆包 → 元宝 → 博查 → Tavily → SerpAPI → Brave 顺序回退）",
   });
 
   // --- 邮件验证码（可选）---

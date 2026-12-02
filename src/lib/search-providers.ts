@@ -1,6 +1,7 @@
 import { filterToWhitelist } from "./search/result-filter";
 import { SearchProviderError } from "./search/search-provider-error";
 import { searchYuanBao, yuanbaoConfigured } from "./search/yuanbao-search";
+import { SEARCH_PROVIDER_IDS, type SearchProviderId } from "./provider-order";
 
 export interface SearchProviderResult {
   title: string;
@@ -9,7 +10,7 @@ export interface SearchProviderResult {
 }
 
 interface SearchProvider {
-  id: string;
+  id: SearchProviderId;
   apiKey: () => string | undefined;
   search: (
     query: string,
@@ -26,8 +27,11 @@ export async function searchConfiguredProviders(
   query: string,
   includeDomains: string[],
   maxResults: number,
+  order: readonly SearchProviderId[] = SEARCH_PROVIDER_IDS,
 ): Promise<SearchProviderResult[] | null> {
-  for (const provider of SEARCH_PROVIDERS) {
+  for (const id of order) {
+    const provider = providersById.get(id);
+    if (!provider) continue;
     if (!provider.apiKey() || isUnavailable(provider.id)) continue;
 
     try {
@@ -46,6 +50,10 @@ export async function searchConfiguredProviders(
   }
 
   return null;
+}
+
+export function configuredSearchProviders(): SearchProviderId[] {
+  return SEARCH_PROVIDER_IDS.filter(id => Boolean(providersById.get(id)?.apiKey()));
 }
 
 function isUnavailable(providerId: string): boolean {
@@ -112,6 +120,47 @@ const SEARCH_PROVIDERS: readonly SearchProvider[] = [
     },
   },
   { id: "yuanbao", apiKey: () => yuanbaoConfigured() ? "configured" : undefined, search: searchYuanBao },
+  {
+    id: "bocha",
+    apiKey: () => process.env.BoCha_API_KEY?.trim(),
+    async search(query, includeDomains, maxResults) {
+      // Bocha returns web-wide results. Request a wider set before applying the domain whitelist.
+      const body = (await requestJson("bocha", "https://api.bocha.cn/v1/web-search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.BoCha_API_KEY!.trim()}`,
+        },
+        body: JSON.stringify({
+          query,
+          freshness: "noLimit",
+          summary: true,
+          count: Math.min(50, Math.max(10, Math.ceil(maxResults))),
+        }),
+      })) as {
+        code?: number | string;
+        data?: { webPages?: { value?: Array<{ name?: string; url?: string; summary?: string; snippet?: string }> } };
+      } | null;
+
+      if (body?.code !== undefined && Number(body.code) !== 200) {
+        const status = Number(body.code);
+        throw new SearchProviderError("bocha", status >= 400 && status <= 599 ? status : 502);
+      }
+
+      const pages = body?.data?.webPages?.value;
+      if (!Array.isArray(pages)) return [];
+      const results = pages.flatMap((page) => {
+        if (typeof page?.name !== "string" || typeof page.url !== "string") return [];
+        const title = page.name.trim();
+        const url = page.url.trim();
+        if (!title || !url) return [];
+        const summary = typeof page.summary === "string" ? page.summary.trim() : "";
+        const snippet = typeof page.snippet === "string" ? page.snippet.trim() : "";
+        return [{ title, url, content: summary || snippet || undefined }];
+      });
+      return filterToWhitelist(results, includeDomains).slice(0, maxResults);
+    },
+  },
   {
     id: "tavily",
     apiKey: () => process.env.TAVILY_API_KEY,
@@ -180,6 +229,8 @@ const SEARCH_PROVIDERS: readonly SearchProvider[] = [
     },
   },
 ];
+
+const providersById = new Map(SEARCH_PROVIDERS.map(provider => [provider.id, provider]));
 
 function toResults(
   items:

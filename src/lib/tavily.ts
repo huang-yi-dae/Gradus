@@ -1,4 +1,5 @@
 import { searchConfiguredProviders } from "./search-providers";
+import type { SearchProviderId } from "./provider-order";
 
 /**
  * 资源搜索封装
@@ -14,7 +15,7 @@ import { searchConfiguredProviders } from "./search-providers";
  *   资源在 AI 写计划之前就已经是真实存在的，LLM 无法编造 URL。
  *
  * 配置顺序：
- *   DOUBAO_API_KEY → TAVILY_API_KEY → SERPAPI_API_KEY → BRAVE_SEARCH_API_KEY
+ *   豆包 → 腾讯云元宝 → 博查 → Tavily → SerpAPI → Brave
  *
  * 降级策略：
  *   任一服务可用 → 真实搜索，trust_level = "verified"
@@ -176,6 +177,7 @@ export interface SearchIntent {
 export async function resolveResources(
   intents: SearchIntent[],
   topicCategory: string,
+  order?: readonly SearchProviderId[],
 ): Promise<TrustableResource[]> {
   const whitelistDomains = getWhitelistDomains(topicCategory);
 
@@ -187,6 +189,7 @@ export async function resolveResources(
           intent.query,
           whitelistDomains,
           2,
+          order,
         );
 
         if (searchResults && searchResults.length > 0) {

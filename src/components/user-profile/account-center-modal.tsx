@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
-import { Crown, KeyRound, LogOut, UserRound } from "lucide-react";
+import Link from "next/link";
+import { Crown, KeyRound, LogOut, SlidersHorizontal, UserRound } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Avatar } from "@/components/ui/icon-button";
 import { loginEmail } from "@/lib/auth/account-validation";
@@ -90,6 +92,11 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
               <KeyRound size={16} className="shrink-0 text-warning" aria-hidden="true" />
               <span className="flex-1">激活码管理</span><span className="text-xs font-medium text-text-2">管理员</span>
             </button>
+          ) : null}
+          {isAdmin ? (
+            <Link href="/admin/providers" className={buttonVariants({ variant: "ghost", className: "w-full justify-start rounded-none px-4 text-body" })}>
+              <SlidersHorizontal size={16} aria-hidden="true" />服务调用顺序
+            </Link>
           ) : null}
         </section>
 

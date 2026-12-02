@@ -16,6 +16,7 @@
 | 计划与子任务 | 计划归用户所有，子任务通过计划关联。对外访问按当前会话的用户身份校验。[任务表](../../src/lib/db/schema/tasks.ts) · [任务查询](../../src/lib/db/queries/tasks.ts) |
 | 会员和支付 | 兑换码、使用记录、订单、额度和扣次预留。[会员表](../../src/lib/db/schema/membership.ts) · [商业表](../../src/lib/db/schema/commerce.ts) |
 | 通知和资源检查 | 用户通知和按用户、URL 保存的复检状态。[通知表](../../src/lib/db/schema/notifications.ts) · [资源复检表](../../src/lib/db/schema/resource-checks.ts) |
+| 供应商顺序 | 全站单行配置，只能由通过服务端管理员校验的会话读写，记录的是供应商 ID。[配置表](../../src/lib/db/schema/provider-routing.ts) · [管理员 API](../../src/app/api/admin/providers/route.ts) |
 
 ## 结构与迁移
 

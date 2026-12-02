@@ -6,3 +6,4 @@ export * from "./commerce";
 export * from "./email-verifications";
 export * from "./notifications";
 export * from "./resource-checks";
+export * from "./provider-routing";

@@ -16,4 +16,5 @@
 ## 生产发布与版本
 
 - 目标环境连接信息按部署手册核对。部署前或推送到会触发部署的分支前，只读比对该库的迁移账本与待发布版本依赖的实际结构。若出现漂移，按受影响范围判断是否需要先备份、补齐和复查。[生产迁移核查](../../DEPLOY.md#72-生产库迁移漂移核查生产库必做)
+- 每次生产迁移保留本轮迁移前的备份。新备份可恢复、迁移结果已核验后，轮换掉上一轮的迁移专用备份。[备份轮换](../../DEPLOY.md#gradus-生产迁移的备份轮换)
 - Web 产品版本由 `package.json.version` 与 `PRODUCT_VERSION` 同步维护。安装包更新提示使用独立的 `CURRENT_APP_VERSION`，PRD 版本记录产品文档的演进。[版本来源](../../src/lib/version.ts) · [版本测试](../../src/lib/version.test.tsx) · [Android 打包](../ANDROID_PACKAGING.md)

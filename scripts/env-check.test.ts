@@ -127,3 +127,9 @@ test("成对的元宝密钥计为一个检索源，单项只提示且不回显�
   expect(complete.items.find((item) => item.id === "WEB-01")?.detail).toBe("已配置 1 个");
   expect(statusOf(complete, "WEB-02")).toBeUndefined();
 });
+
+test("博查密钥按指定变量名计为一个检索源，报告不回显值", () => {
+  const report = buildEnvReport({ ...BASE, BoCha_API_KEY: "fixture-bocha" }, "production");
+  expect(report.items.find((item) => item.id === "WEB-01")?.detail).toBe("已配置 1 个");
+  expect(JSON.stringify(report)).not.toContain("fixture-bocha");
+});

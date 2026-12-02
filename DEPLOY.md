@@ -322,6 +322,14 @@ bun run check:env -- --mode local # 本地口径（AUTH_SECRET 缺失只警告�
 
 > 拿不准就备份后问用户，不要在生产库上试错。
 
+#### Gradus 生产迁移的备份轮换
+
+每次迁移前，从当前生产库生成一份新的迁移专用备份，并记录来源分支、备份时间和迁移版本。Neon 分支备份命名为 `backup-pre-migrate-<迁移范围>-<日期>`，演练使用从备份派生的临时分支。
+
+新备份已验证可恢复，且本轮生产迁移完成核验后，删除明确属于上一轮的迁移专用备份，只保留本轮迁移前的备份。例如 V1 升到 V2 时保留 V1 的备份，下一轮 V2 升到 V3 完成后保留 V2 的备份。备份或迁移校验失败时，保留已有恢复点。轮换范围仅限已确认身份的旧迁移备份。
+
+当前保留的迁移备份为 `backup-pre-migrate-0013-2026-12-02`，来自 Neon 的 `production` 分支，恢复点为 2026-12-02 21:47:08（北京时间），备份时账本停在 `0012`。已从该备份派生分支验证可恢复并演练 `0013`。生产库完成迁移并复核后，已删除上一轮的 `backup-pre-migrate-0010-0012-2026-12-02`。每次成功轮换后更新这条记录。
+
 ### 7.3 命令与判据
 
 ```bash
@@ -713,6 +721,8 @@ server {
 | `WATCHA_CLIENT_ID` / `WATCHA_CLIENT_SECRET` / `WATCHA_REDIRECT_URI` | ⭕ | 观猹 OAuth，`REDIRECT_URI` 必须是登记过的生产地址 |
 | `DOUBAO_API_KEY` / `TAVILY_API_KEY` / `SERPAPI_API_KEY` / `BRAVE_SEARCH_API_KEY` | ⭕ | 资源搜索。未配置时降级到搜索链接 |
 | `YuanBao_Search_SecretId` / `YuanBao_Search_SecretKey` | ⭕ | 腾讯云元宝搜索，配对填写，仅服务端读取 |
+| `BoCha_API_KEY` | ⭕ | 博查 Web Search，仅服务端读取 |
+| `GEMINI_MODEL` | ⭕ | Gemini 模型名，两条模型渠道同时配置时可与 `AI_PROVIDER_MODEL` 分别设置 |
 | `QQ_EMAIL_USER` / `QQ_EMAIL_PASS` 或 `SMTP_*` | ⭕ | 验证码邮件，不配则走 mock |
 | `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | ⭕ | 管理入口，两者同值 |
 | `CRON_SECRET` | ⭕ | 定时任务鉴权 |
@@ -759,4 +769,6 @@ server {
 
 ### 元宝搜索
 
-资源搜索按豆包、元宝、Tavily、SerpAPI、Brave 的顺序尝试，未配置元宝时跳过。元宝查询使用腾讯云 `wsa` 服务的 `SearchPro`（`2025-05-08`），混合结果模式需要支持 `Mode` 和 `Cnt` 的版本。服务器时钟需同步，长期密钥无需 Token。轮换密钥并更新部署环境后重新部署。 [腾讯云 SearchPro 接入文档](https://cloud.tencent.com/document/product/1806/121811)
+资源搜索按豆包、元宝、博查、Tavily、SerpAPI、Brave 的顺序尝试。元宝查询使用腾讯云 `wsa` 服务的 `SearchPro`（`2025-05-08`），混合结果模式需要支持 `Mode` 和 `Cnt` 的版本。服务器时钟需同步，长期密钥无需 Token。博查用 `BoCha_API_KEY` 访问 `https://api.bocha.cn/v1/web-search`。轮换密钥并更新部署环境后重新部署。[腾讯云 SearchPro 接入文档](https://cloud.tencent.com/document/product/1806/121811) · [博查 Web Search 文档](https://docs.bocha.cn/api/web-search)
+
+上面列的是默认检索顺序。部署包含服务排序功能的版本前，按 §7 核对并应用 `0013_provider_routing`。之后管理员可在 `/admin/providers` 调整全站检索和模型顺序。顺序保存后对下一次分析生效，配置新密钥或端点仍需更新部署环境。恢复默认模型顺序后，继续使用 `AI_PROVIDER_MODE` 和环境中的模型配置。
