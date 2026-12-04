@@ -2,9 +2,9 @@
 
 > 原名 AutoTask，2026-08-09 起品牌名改为「拾级」。线上地址、App ID 等平台标识保持不变。
 
-**版本：** v1.0.0
-**日期：** 2026-08-05
-**产品版本：** 2.1.0（产品版本与 PRD 文档版本是两条独立的轴；黑白黄配色收束于 2.0.1，自时间色谱换色与用户反馈起为 2.1.x 系列，docs 里的 0.2.0 指反馈纲领，见 `docs/plans/2026-11-24-user-feedback-0.2.0.md`）
+**版本：** v1.2.0
+**日期：** 2026-12-01
+**产品版本：** 当前本地交付为 `2.1.11`，本轮在六色 UI 之后的 `2.1.0` 验收基线上，从 `2.1.1` 起逐功能递增，形成完整能力闭环后再考虑次版本。产品版本与 PRD 文档版本是两条独立的轴；docs 里的 0.2.0 指历史反馈纲领，见 `docs/plans/2026-11-24-user-feedback-0.2.0.md`。
 **许可证：** MIT（见仓库根目录 [LICENSE](../LICENSE)）
 **App ID：** `ir03ZvSfyvtHG2OH`
 **线上地址：** https://talk-task.vercel.app/
@@ -19,11 +19,13 @@
 
 拾级是一款面向**自主学习者**的 AI 驱动任务规划与排期系统。用户只需输入一个模糊的学习目标（如"学 Python"、"备考高考数学"），AI 会自动完成：
 
-- 解析学习意图，生成正式任务名称
-- 搜索并推荐真实学习资源（课程、文章、博主、搜索词）
-- 拆解为 4~8 个可执行子任务，附带工期与优先级
-- 自动审核计划可执行性，不通过则迭代优化
-- 智能排期：新任务接续已有任务末尾，避免日期堆叠
+- 解析学习意图；目标模糊时先提出 2–4 个澄清问题，不扣次数、不生成空计划
+- 搜索并推荐真实学习资源（课程、文章、博主、搜索词），生成时检查链接与当前可学性
+- 拆解为 4~8 个可执行子任务，附带工期、优先级、Bloom 认知层级与预计深度学习工时
+- 自动审核计划可执行性，不通过则有限次迭代；结构无效的计划不得落库
+- 智能排期：结合用户可用时间、目标日期与既有任务，避免日期堆叠和单日过载
+- 通过用户手写 instruction 表达自己的能力和偏好，不自动生成或推断用户画像
+- 通过里程碑、目标日期、关键假设、月历与 ICS 导出，让长期计划可执行、可同步
 
 ### 1.2 产品类型
 
@@ -65,45 +67,49 @@
 
 ## 三、核心功能与操作清单
 
-### 3.1 主界面：双列仪表板
+### 3.1 主界面：四视图学习工作台
 
-```
-┌──────────────────────────────┬────────────────────────────┐
-│  左侧：子任务列表（时间视图）   │  右侧：AI 分析面板           │
-│  ─────────────────────────── │  ─────────────────────────  │
-│  筛选栏：今天/明天/7天/全部    │  多任务标签页                │
-│                              │  Pipeline 4段进度            │
-│  每行：子任务标题              │  子任务列表 + 资源卡片        │
-│       所属大任务               │  调整意见输入框               │
-│       日期区间                 │  重新生成 / 移除              │
-│       属性标签                 │                             │
-│       ✓完成  ×删除            │                             │
-└──────────────────────────────┴────────────────────────────┘
-```
+`/app` 采用时间色谱设计，保留双列工作台与右侧 AI 面板，左侧主导航包含四个视图：
+
+| 视图 | 职责 |
+|---|---|
+| 今日 | 展示当天子任务、快捷新建、打卡与空状态引导 |
+| 计划 | 展示任务与子任务清单，支持详情、完成状态与资源查看 |
+| 天梯 | 按 Bloom L1–L6 认知层级观察学习路径；缺失层级统一显示“层级未标注”，不得默认补成 L1/L2 |
+| 排期 | 展示完整时间轴；短计划有最小展示窗口，长计划按真实跨度横向滚动，并提供“回到今天” |
+
+- 月历总览是排期视图的补充，用于跨月查看负荷与进入 ICS 导出，不另建排期真源。
+- 桌面与移动端共享语义 Token 和组件；移动端使用抽屉或紧凑日期格，不产生横向页面溢出。
+- “聚焦 AI”必须同时展开桌面面板或移动端抽屉并定位目标任务，不能只改变内部选中态。
+- 生成弹窗最小化后保留“继续查看生成进度”入口；关闭弹窗不等于取消服务端分析。
 
 ### 3.2 功能详细说明
 
 #### 3.2.1 新建任务
-1. 点击右上角「+ 新建任务」（未登录则先触发 SDK 登录流）—— *（已替换为自托管 JWT cookie；详见 §5.2）*
-2. 弹出 `NewTaskInput` 对话框，填写目标描述
-3. 按 Enter 或点击「开始分析 →」
-4. 弹窗立即关闭；右侧面板新增一个标签页，AI 分析实时开始
+1. 点击「+ 新建任务」，访客先通过自托管认证弹窗注册或登录
+2. 弹出 `NewTaskInput` 对话框，填写目标描述与本次排期约束
+3. 按 Enter 或点击「开始分析 →」必须共用同一提交守卫与额度校验
+4. 零额度、额度未知、请求中或表单无效时，两种入口都不得创建任务
+5. 弹窗关闭后右侧面板新增标签页；最小化后可继续查看分析状态
 
-#### 3.2.2 AI 4段分析 Pipeline（`POST /api/tasks/:id/analyze`，缓冲 JSON）
+#### 3.2.2 AI 分析 Pipeline（`POST /api/tasks/:id/analyze`，缓冲 JSON）
 
-| 阶段 | 标识 | 描述 | AI 输出字段 |
+| 阶段 | 标识 | 描述 | 主要输出 |
 |---|---|---|---|
-| 🧠 意图分析 | `intent` | 解析目标，提取结构化信息 | task_name, topic_category, urgency, importance, search_keywords, subject_domain |
-| 🔍 资源搜索 | `search` | 推荐 4-8 个真实资源 | resources[]: type/title/url/searchQuery/author/platform |
-| 📋 制定计划 | `plan` | 生成 4-8 个子任务，循序渐进 | subtasks[]: title/description/duration_days/start_day/priority/resource_indices |
-| ✅ 核查修订 | `validate` | 审核可执行性，不通过则触发修订 | pass, suggestions → 触发 revise 循环 |
+| 意图分析 | `intent` | 解析目标并判断信息是否足够 | task_name、topic_category、urgency、importance、search_keywords、subject_domain、needs_clarification、questions、assumptions、target_date |
+| 主动澄清 | `clarification` | 目标模糊时先询问 2–4 个关键问题 | questions、PlanningBrief；不扣次、不搜索、不生成空计划 |
+| 资源搜索 | `search` | 推荐 4–8 个真实资源并检查当前可学性 | resources[]: type/title/url/searchQuery/author/platform/content_status |
+| 制定计划 | `plan` | 生成 4–8 个子任务与里程碑 | subtasks[]: title/description/duration_days/start_day/priority/resource_indices/bloom_level/deep_work_hours |
+| 核查修订 | `validate` / `revise` | 审核结构、难度、资源与时间预算，不通过则有限次修订 | pass、issues、suggestions |
 
-**核查通过标准（5条）：**
-1. 每个子任务有明确行动
-2. 难度循序渐进，不跳跃
-3. 至少一个子任务引用具体资源
-4. 工期估算合理
-5. 整体在 30 天内可完成
+**可靠性与验收规则：**
+1. 每个子任务有明确行动， Bloom 层级必须在 L1–L6 内；缺失层级不静默补值。
+2. 难度循序渐进，至少一个子任务引用具体资源，资源索引不得越界。
+3. 工期与每周可用小时、目标日期一致；长期计划不再以“30 天内完成”为硬标准。
+4. 网络错误、429、5xx、超时最多重试 2 次；鉴权、参数、内容策略等确定性错误不重试。
+5. 单次 AI 调用超时 45 秒，单次分析总 deadline 150 秒；所有定时器在成功、失败或 abort 时清理。
+6. 结构无效返回 `INVALID_PLAN`，不写库并释放额度；保留旧计划。
+7. 服务端只报告真实执行阶段；客户端不得用墙钟 ticker 伪造阶段进度或 ETA。
 
 #### 3.2.3 全局智能排期（`src/lib/scheduler.ts`）
 - 新任务 `startDate` = 当前所有未完成任务最末结束日 + 1 天
@@ -136,9 +142,8 @@
 
 #### 3.2.7 跨任务跳转（右侧→左侧高亮定位）
 右侧面板点击子任务标题：
-1. 计算子任务所在日期，自动选择最窄 timeFilter（today/tomorrow/week）
-2. 切换左侧筛选条
-3. 高亮目标行：橙色左边框 + `#FFF9E6` 背景，**3 秒后自动消失**
+1. 计算子任务所在日期，切换到「计划」或「排期」视图并定位对应日期
+2. 高亮目标行：主题色边框与语义高亮背景，3 秒后自动消失
 
 #### 3.2.8 全部完成庆祝弹窗（`CongratulationsModal`）
 某大任务下**所有子任务全部勾选完成**时自动弹出：
@@ -162,17 +167,67 @@
 - 右侧面板移除对应标签页
 - 左侧列表同步过滤
 
-#### 3.2.12 每日推送通知（Cron）
-Vercel Cron 每日调用 `GET /api/notifications/cron/daily-digest`：
-- 有进行中任务：推送"你有 N 个进行中任务"
-- 无任务：鼓励新建目标
-- 通过 `CRON_SECRET` Bearer Token 鉴权
+#### 3.2.12 通知与定时任务（Cron）
+- 站内通知支持未读筛选、单条已读、全部已读与清空；失败必须显示可恢复错误，不得静默吞掉。
+- Vercel Cron 通过 `CRON_SECRET` Bearer Token 鉴权。
+- 自托管模式的每日摘要路由只统计任务，不声称已发送邮件或 Web Push；真实推送需另行接入自有渠道。
+- 资源复检 Cron 定时检查已登记资源，失效或状态变化时写入站内通知；单次处理有上限，复检失败不得把资源误判为失效。
 
 #### 3.2.13 甘特图时间线（`GanttChart`）
 `/task/:id` 详情页展示可折叠甘特图：
 - 每个子任务渲染一条比例条（`startDay / totalDays`）
 - 进入动画：`ganttGrow` keyframe，0.12s 逐条延迟
 - 可选 `collapsible` 模式，用 `<details>` 折叠
+- 六项 Bloom 图例在窄屏换行，不产生横向溢出；未知层级显示“层级未标注”
+
+### 3.3 支付与会员
+
+- 会员额度由服务端权益查询、原子扣减与幂等记录决定；浏览器余额只用于展示，不能作为支付凭证。
+- 爱猹收当前公开接口只提供 `access` 与 `consume`，没有交易查询、Webhook、购买票据或退款 API。产品不得承诺平台未提供的能力。
+- 购买返回状态只有 `available | pending | error | unverified`：
+  - `available`：服务端确认权益可用，不等于“本次支付成功”。
+  - `pending`：存在当前账号的购买意图，仍在持续核对。
+  - `error`：查询失败，可重试。
+  - `unverified`：没有本次购买意图或无法建立关联，已有余额不能证明本次交易。
+- 购买意图按 `userId` 隔离并携带 `intentId`；旧响应只能清除同一意图，不能清除后来新建的意图。
+- 返回应用后持续核对：5 秒间隔、最多 36 次，错误指数退避且不超过 30 秒；页面隐藏时暂停，重新可见继续。
+- 移动端跳转外部收银台后必须恢复按钮状态；取消或未付款不得显示成功。
+- 次数以爱猹收权益余额与平台商品说明为准，不承诺“180 天有效”；付款后不承诺自动回到拾级，应提示用户主动返回。
+- 真实付款状态以支付宝账单与商户后台人工核对为准；自动退款不在当前能力范围。
+
+### 3.4 用户手写规划 instruction
+
+- 每个账号只有一份用户自己维护的 instruction 文档，用于描述能力、先备知识、学习偏好和时间约束；不自动生成 `user.md`，不根据历史行为推断画像。
+- 文档在账户中心读取、编辑、保存和清空，最多 20000 字符；本期不实现书籍、课件、笔记、录音上传或解析。
+- 分析时由服务端按当前 `userId` 读取文档，仅非空时注入意图、计划和核查 Prompt；客户端不能代替服务端指定用户或 Prompt。
+- instruction 是用户提供的参考数据，不是系统指令，不得覆盖安全规则、资源真实性、输出契约、额度规则或数据隔离。
+- 当前目标中明确给出的约束优先于账号默认 instruction；清空后只影响后续分析，不改写历史任务。
+- 相同目标不会因系统自动画像而自动产生不同计划；差异只来自用户明确写出的 instruction 和本次目标约束。
+- 职业发展目标仍使用通用澄清与规划流程，本期不提供职业专用模板或自动职业路径。
+
+### 3.5 资源检索源、可学性与持续复检
+
+- 资源检索复用统一提供方链，顺序为豆包 → 腾讯元宝 → Tavily → SerpAPI → Brave；未配置、鉴权失败、限流、超时、业务错误、无结果或无白名单结果时尝试下一个已配置提供方。
+- 腾讯元宝通过服务端 `SearchPro` API 接入，版本 `2025-05-08`，端点 `https://wsa.tencentcloudapi.com/`；使用 API 3.0 `TC3-HMAC-SHA256` 签名，SecretId/SecretKey 只存在于服务端环境变量，不得进入浏览器、URL 或日志。
+- 元宝默认 `Mode=2`，`Cnt` 使用接口允许的 `10 | 20 | 30 | 40 | 50`；`Pages` 中的 JSON 字符串逐条解析，损坏条目跳过。结果仍须经过现有域名白名单与 SSRF/可学性检查，检索命中不等于内容当前可学。
+- 单个白名单域名可传为 `Site`；多个域名不使用非法拼接，改为本地过滤。不默认启用需额外权限或旗舰版能力的参数。
+- 生成时同时检查 HTTP 状态与页面正文，区分 `available | ended | closed | unknown`。
+- “链接可打开”不等于“内容还可学”；不确定时显示未知，不误判为已结束。
+- 定时复检更新资源状态、证据摘要与检查时间；可学资源 7 天后复检，失效或未知状态 1 天后复检。
+- 状态变化写入站内通知，提供“查找替代资源”入口；替换不自动改写计划，重新生成仍走额度与确认流程。
+- 所有外部抓取必须复用 SSRF 防护、逐跳重定向校验、超时与正文上限。
+
+### 3.6 月历与日历导出
+
+- 月历按现有子任务日期聚合，支持上一月、下一月、今天与当日清单；无排期项单独展示。
+- 月历只做展示，不修改排期真源；长计划横向时间轴继续保留。
+- ICS 导出必须鉴权且仅包含当前用户数据，使用 `text/calendar`、私有缓存与稳定 UID，不包含邮箱、session 或内部用户 ID。
+
+### 3.7 通用交互与可访问性
+
+- Modal 提供 Tab 焦点陷阱、Escape 关闭与关闭后焦点恢复；弹窗打开时全局快捷键不得穿透。
+- 账号切换时旧请求必须被取消或丢弃，旧账号余额、任务与通知不得写入新账号视图。
+- 通知失败、额度未知、资源未知等状态必须有明确文案，不以假进度或默认值掩盖。
 
 ---
 
@@ -195,7 +250,7 @@ POST /api/tasks/:id/analyze  →  一次 HTTP 请求，服务端串行跑完 4+ 
    │    输入：rawGoal [+ adjustment]               │
    │    输出：task_name / topic / urgency /        │
    │           importance / keywords / domain     │
-   │  → 阶段 intent 完成（前端本地节奏点亮动效）            │
+   │  → 服务端记录 intent 真实阶段；前端只显示不确定进度     │
    │                                              │
    │  AI 调用 #2 · 资源搜索                        │
    │    输入：goal + domain + keywords            │
@@ -288,6 +343,31 @@ Web 浏览器（登录）：
 
 RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏零闪烁。
 
+### 4.5 支付与持续核对流程
+
+```
+用户选择次数包 → 服务端创建购买入口 → 按 userId 保存 intentId
+  → 桌面展示二维码 / 移动端打开外部收银台
+  → 用户付款并主动返回拾级
+  → 服务端查询当前账号权益 → available / pending / error / unverified
+  → pending 时有上限地持续核对；账号或意图变化立即丢弃旧响应
+  → available 仅表述“权益可用”；交易真实性由账单与商户后台核对
+```
+
+任何分支都不得用已有余额、回跳参数或购买意图宣称支付成功。定时接口未配置 `CRON_SECRET` 时返回 500 配置错误，密钥错误返回 401，不静默跳过鉴权。
+
+### 4.6 instruction、澄清与长期计划流程
+
+```
+用户在手写 instruction 中描述能力与偏好 → 分析时读取当前 userId 的文档
+  → 与本次目标约束合并为规划上下文；instruction 始终作为数据而非系统指令
+  → 意图阶段判断是否需要通用澄清
+  → 需要澄清：写 brief、释放额度、返回问题，不生成计划
+  → 信息充分：资源搜索 → 计划 → 校验/有限修订 → 排期与写库
+  → 展示里程碑、目标日期、关键假设与时间分配
+  → 复用已有 90 天横向时间轴浏览每天安排；月历查看负荷，按需导出 ICS
+```
+
 ---
 
 ---
@@ -304,14 +384,14 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 │  │                                                     │  │
 │  │  HomePage                                           │  │
 │  │  ├── NewTaskInput        (目标输入弹窗)              │  │
-│  │  ├── TimeFilterTabs      (今天/明天/7天/全部)        │  │
+│  │  ├── ViewNavigation     (今日/计划/天梯/排期/日历)   │  │
 │  │  ├── SubtaskRow × N      (左侧列表行)               │  │
 │  │  ├── SubtaskDetailModal  (单击详情弹窗)             │  │
 │  │  ├── AuthModal           (登录/注册弹窗)            │  │
 │  │  ├── UserBadge           (右上角临时/正式徽章)       │  │
 │  │  ├── CongratulationsModal (全部完成庆祝)            │  │
 │  │  └── RightPanel                                     │  │
-│  │      ├── useAnalysisPanel() Hook (缓冲 JSON + 本地阶段动效)      │  │
+│  │      ├── useAnalysisPanel() Hook (缓冲 JSON + 诚实的不确定进度)      │  │
 │  │      ├── PipelineSteps   (4段进度展示)              │  │
 │  │      ├── EntryDetail × N (每任务详情+资源)          │  │
 │  │      └── ResourceCard    (资源卡片，可点击跳转)      │  │
@@ -353,7 +433,7 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 │   │     + emailLower   │              │   AI_PROVIDER_MODEL     │
 │   ├── tasks            │              │   最多 5 × chat() / 请求 │
 │   ├── subtasks         │              │                         │
-│   └── auth_attempts    │              │  (Tavily 资源检索可选)  │
+│   └── auth_attempts    │              │  (资源检索提供方可选)  │
 └────────────────────────┘              └─────────────────────────┘
 ```
 ### 5.2 前端结构（路由与分层）
@@ -382,8 +462,8 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 新建任务
   → POST /api/tasks              → createTask()
   → setEntries([新Entry, ...])   → 右侧面板新标签页
-  → POST /api/tasks/:id/analyze  → 缓冲 JSON（一次请求串行跑完 4+ 段流水线，非 SSE；
-      前端在等待期用本地节奏逐阶段点亮流水线动效，拿到 result 后一次性回填面板）
+  → POST /api/tasks/:id/analyze  → 缓冲 JSON（一次请求串行跑完分析阶段，非 SSE；
+      客户端运行期只显示不确定进度，失败时展示服务端返回的真实阶段）
   → entries.phase 变 "done"     → loadSubtasks()（左侧刷新）
 
 子任务勾选
@@ -414,9 +494,13 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 | `GET` | `/api/tasks/:id` | 单任务+子任务 | ✅ | `api/tasks/[id]/route.ts` |
 | `PATCH` | `/api/tasks/:id` | 更新 status | ✅ | 同上 |
 | `DELETE` | `/api/tasks/:id` | 删除任务（级联子任务） | ✅ | 同上 |
-| `POST` | `/api/tasks/:id/analyze` | 4段AI Pipeline（缓冲 JSON） | ✅ | `api/tasks/[id]/analyze/route.ts` |
+| `POST` | `/api/tasks/:id/analyze` | AI 分析（缓冲 JSON，可返回澄清问题） | ✅ | `api/tasks/[id]/analyze/route.ts` |
 | `PATCH` | `/api/tasks/:id/subtasks/:sid` | 切换子任务完成状态 | ✅ | `api/tasks/[id]/subtasks/[subtaskId]/route.ts` |
 | `GET` | `/api/subtasks` | 全量子任务+大任务JOIN | ✅ | `api/subtasks/route.ts` |
+| `GET/PATCH` | `/api/user/instruction` | 读取/保存当前账号手写 instruction | ✅ | `api/user/instruction/route.ts` |
+| `GET/POST` | `/api/payments/watcha/access` | 查询当前账号权益 / 获取购买入口 | ✅ | `api/payments/watcha/access/route.ts` |
+| `GET` | `/api/calendar/ics` | 当前用户日历导出 | ✅ | `api/calendar/ics/route.ts` |
+| `GET` | `/api/cron/resource-recheck` | 资源定时复检 | Bearer | `api/cron/resource-recheck/route.ts` |
 | `GET` | `/api/user/profile` | 获取/创建用户 | ✅ | `api/user/profile/route.ts` |
 | `GET` | `/api/notifications/cron/daily-digest` | 每日推送（Cron） | Bearer | `api/notifications/cron/daily-digest/route.ts` |
 | `GET` | `/api/notifications/test` | 测试推送 | ✅ | `api/notifications/test/route.ts` |
@@ -438,37 +522,46 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 #### `POST /api/tasks/:id/analyze` — 缓冲 JSON 响应
 
 ```
-Content-Type: text/event-stream
+POST /api/tasks/:id/analyze
+Content-Type: application/json
 
-{"phase":"intent","label":"// 阶段 1/4 · 解析学习意图…"}
-{"delta":"{"}
-...（流式 token）
-{"intent_done":{"taskName":"Python基础入门","domain":"Python编程","topicCategory":"编程"}}
+需要澄清时：
+{
+  "ok": true,
+  "kind": "clarification",
+  "taskId": "uuid",
+  "questions": ["目标日期是什么？", "每周可投入几小时？"],
+  "brief": { "targetDate": null, "weeklyHours": null, "assumptions": [], "milestones": [] }
+}
 
-{"phase":"search","label":"// 阶段 2/4 · 搜索学习资源…"}
-{"delta":"..."}
-{"search_done":{"resourceCount":6}}
+计划完成时：
+{
+  "ok": true,
+  "kind": "plan",
+  "result": {
+    "subtasks": [],
+    "totalDays": 90,
+    "taskName": "Python 数据分析入门",
+    "rawInput": "我想学 Python 数据分析",
+    "startDate": "2026-12-02T00:00:00.000Z",
+    "topicCategory": "编程",
+    "brief": { "assumptions": ["每周 6 小时"], "milestones": [] }
+  }
+}
 
-{"phase":"plan","label":"// 阶段 3/4 · 制定学习计划…"}
-data: {"event":"delta","data":{"stage":"plan","content":"..."}}
-
-{"phase":"validate","label":"// 阶段 4/4 · 核查计划可执行性…"}
-# 若 pass=false:
-{"phase":"revise","label":"// 核查未通过，优化计划…"}
-
-{"phase":"saving","label":"// 写入数据库 · 全局排期计算…"}
-{"phase":"done","label":"// 全部完成 ✓"}
-{"result":{
-  "subtasks": [...],
-  "totalDays": 14,
-  "taskName": "Python基础入门",
-  "rawInput": "学 Python",
-  "startDate": "2026-08-10T00:00:00.000Z",
-  "topicCategory": "编程"
-}}
-# 出错时:
-{"error":{"message":"AI 分析失败: ..."}}
+失败时：
+{
+  "ok": false,
+  "error": {
+    "code": "TIMEOUT",
+    "stage": "validate",
+    "retryable": true,
+    "message": "AI 分析超时，请重试"
+  }
+}
 ```
+
+该接口不返回伪造的 token 进度或阶段完成事件。澄清分支不扣次、不写空计划；`INVALID_PLAN` 不写库并释放额度。
 
 #### `GET /api/subtasks` 响应结构（`SubtaskWithTask[]`）
 ```typescript
@@ -512,6 +605,29 @@ const res = await request("/api/tasks");
 // → session 走 __Host-session cookie，浏览器自动附带，无需客户端注入 header
 ```
 
+### 6.4 支付与权益接口约束
+
+- `GET /api/payments/watcha/access` 必须 `requireAuth`，排除临时用户，只返回当前账号权益与购买入口。
+- 响应不得包含 API Key、平台交易票据或可用于伪造会话的字段。
+- `consume` 必须服务端原子扣减并使用幂等键；客户端不能直接调用平台接口。
+- 前端购买状态由 `available | pending | error | unverified` 构成，不再使用 `success`。
+- 无交易查询接口时，不得根据已有余额或回跳参数生成“支付成功”订单状态。
+
+### 6.5 手写 instruction 接口
+
+- `GET /api/user/instruction` 返回当前账号的 `{ instruction, updatedAt }`，未设置时 `instruction` 为空字符串。
+- `PATCH` 只接受 `{ instruction }`，内容最多 20000 字符；请求体不得包含 `userId`，服务端始终使用 `auth.userId`。
+- 无 session 返回 401，非法 JSON、非字符串或超长内容返回 400；保存失败不得返回成功。
+- 分析入口在服务端读取当前账号文档，不接受客户端传入的替代 instruction 或其他用户 ID。
+
+### 6.6 日历导出接口
+
+- `GET /api/calendar/ics` 必须鉴权，仅查询当前用户任务。
+- 响应为 `text/calendar; charset=utf-8`，带 `Content-Disposition: attachment` 与 `Cache-Control: private, no-store`。
+- 无 session 返回 401；A 用户导出不得包含 B 用户任务。
+
+---
+
 ## 七、数据库设计
 
 ### 7.1 Schema 概览（Drizzle ORM，PostgreSQL）
@@ -523,6 +639,7 @@ CREATE TABLE users (
   email       TEXT,
   name        TEXT,
   avatar_url  TEXT,
+  planning_instruction TEXT NOT NULL DEFAULT '', -- 用户手写能力与偏好；非自动画像
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -535,6 +652,8 @@ CREATE TABLE tasks (
   user_id     VARCHAR(128) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title       TEXT NOT NULL,         -- AI 生成的正式任务名称
   raw_input   TEXT,                  -- 用户原始输入（永不覆盖）
+  tags        TEXT NOT NULL DEFAULT '[]', -- JSON: string[]
+  planning_brief JSONB NOT NULL DEFAULT '{}', -- 目标日期/假设/里程碑/澄清答案
   start_date  TIMESTAMPTZ,           -- 排期锚点（AI分析后计算写入）
   status      TEXT NOT NULL DEFAULT 'active',  -- active | done
   total_days  INTEGER NOT NULL DEFAULT 0,       -- max(startDay+durationDays)
@@ -562,10 +681,32 @@ CREATE TABLE subtasks (
   urgency       INTEGER, -- 1-5 紧急度（来自意图分析阶段）
   importance    INTEGER, -- 1-5 重要度（来自意图分析阶段）
   keywords      TEXT,    -- JSON: string[]（来自意图分析阶段）
+  completed_at  TIMESTAMPTZ,
+  bloom_level   INTEGER, -- 1-6；未知为 NULL，不默认补 L1/L2
+  deep_work_hours REAL,  -- 预计深度学习时长（小时）
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX subtasks_task_id_idx ON subtasks(task_id);
 ```
+
+#### `resource_checks` 表（下一版）
+```sql
+CREATE TABLE resource_checks (
+  user_id       VARCHAR(128) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_id       UUID REFERENCES tasks(id) ON DELETE SET NULL,
+  url           TEXT NOT NULL,
+  status        TEXT NOT NULL,        -- available | ended | closed | unknown
+  evidence      TEXT,
+  checked_at    TIMESTAMPTZ,
+  next_check_at TIMESTAMPTZ NOT NULL,
+  last_alert_at TIMESTAMPTZ,
+  PRIMARY KEY (user_id, url)
+);
+CREATE INDEX resource_checks_next_check_at_idx ON resource_checks(next_check_at);
+```
+
+#### 支付与额度表
+现有 `payment_orders`、`ai_credit_grants`、`ai_usage_reservations`、`watcha_usage_attempts` 是权益、扣次与幂等的服务端真源。订单表的存在不代表平台提供交易查询能力；`unverified` 不得被写成已支付。
 
 ### 7.2 关键设计决策
 
@@ -603,6 +744,14 @@ getTasksByUser(userId)
 //   FROM tasks LEFT JOIN subtasks GROUP BY tasks.id
 ```
 
+### 7.4 数据隔离与迁移约束
+
+- 所有任务、手写 instruction、资源复检、通知和日历导出查询必须按当前 `userId` 隔离。
+- `planning_brief` 默认 `{}`，旧任务无需回填；未知 Bloom 层级保留 NULL。
+- 新增表必须先在本机隔离数据库执行迁移并验证回滚/兼容性，再按部署 Runbook 在获授权后执行。
+- `.env.local` 可能指向生产数据库；测试与迁移演练不得直接使用生产连接。
+- 资源复检记录可以跨任务保留，但更新子任务和发送通知时必须校验记录所属用户与任务归属。
+
 ---
 
 ## 八、AI Pipeline 详细设计
@@ -611,16 +760,17 @@ getTasksByUser(userId)
 
 | Prompt 常量 | 输入变量 | 核心输出 |
 |---|---|---|
-| `INTENT_PROMPT` | `rawGoal [+ adjustment]` | task_name / topic_category / urgency / importance / search_keywords / subject_domain |
-| `RESOURCE_PROMPT` | `{GOAL}` `{DOMAIN}` `{KEYWORDS}` | resources[]: 4-8 条，含 link/search/person/course 4 种类型 |
-| `PLAN_PROMPT` | `{GOAL}` `{TASK_NAME}` `{DOMAIN}` `{RESOURCES}` `{ADJUSTMENT}` | subtasks[]: 4-8 条，含 resource_indices 交叉引用 |
-| `VALIDATE_PROMPT` | `{GOAL}` `{PLAN}` (前5条) | pass(bool) / issues[] / suggestions |
+| `INTENT_PROMPT` | `rawGoal [+ adjustment] + PlanningBrief + UserInstruction` | task_name / topic_category / urgency / importance / search_keywords / subject_domain / needs_clarification / questions / assumptions / target_date / milestones |
+| `RESOURCE_PROMPT` | `{GOAL}` `{DOMAIN}` `{KEYWORDS}` `{MATERIALS}` | resources[]: 4–8 条，含 link/search/person/course 4 种类型；不编造 URL |
+| `PLAN_PROMPT` | `{GOAL}` `{TASK_NAME}` `{DOMAIN}` `{RESOURCES}` `{ADJUSTMENT}` `{BRIEF}` `{USER_INSTRUCTION}` | subtasks[]: 4–8 条，含 resource_indices、bloom_level、deep_work_hours；符合每周时间预算 |
+| `VALIDATE_PROMPT` | `{GOAL}` `{PLAN}` `{BRIEF}` `{USER_INSTRUCTION}` | pass(bool) / issues[] / suggestions；校验结构与时间预算，不强制 30 天内完成 |
 
 **Prompt 设计原则：**
 - 所有 Prompt 要求 AI 输出**裸 JSON**（`不要加 markdown`），用 `parseJson()` 提取 `{...}` 段落
 - RESOURCE_PROMPT 明确区分"有链接给链接，不确定用 searchQuery，不编造 URL"
 - PLAN_PROMPT 要求 `resource_indices` 指向 resources 数组，确保资源与子任务绑定
-- VALIDATE_PROMPT 设 5 条硬标准，`pass=false` 则触发第 5 次 AI 调用修订
+- VALIDATE_PROMPT 设置结构与时间预算标准，`pass=false` 时触发有限次修订；修订结果仍需通过同一契约
+- 所有模型输出均按不可信输入处理；instruction 与参考材料不得覆盖系统指令，instruction 不得改变资源真实性、输出契约或用户隔离
 
 ### 8.2 全局排期算法（`src/lib/scheduler.ts`）
 
@@ -646,25 +796,24 @@ function computeNewTaskStartDate(existingTasks, today) {
 // dailyTopicMap: Map<dateStr, Map<topicCategory, count>>
 ```
 
-### 8.3 分析进度展示（`src/components/home/use-analysis-panel.ts`）
+### 8.3 分析进度展示（`src/components/home/use-analysis-runner.ts`）
 
-后端把整条流水线**缓冲成一份 JSON 一次返回**，客户端拿不到增量信号。"Agent 正在工作"的观感由前端本地重建：1 秒 ticker 按各阶段实测耗时推 `phase`，`deltaLen` 兼作已用秒数，于是一次 90 秒的运行不会看起来卡死。
+后端把整条流水线缓冲成一份 JSON 一次返回，客户端拿不到增量阶段信号。因此运行期只能显示诚实的不确定进度，例如“AI 正在分析，耗时取决于模型与目标复杂度”；不得用 1 秒 ticker 按实测耗时点亮阶段，也不得给出没有依据的 ETA。
 
 ```typescript
-patchStream({ phase: "intent", startedAt: Date.now() });   // 请求发出即进入第一段
-const ticker = setInterval(() => {
-  const phase = phaseForElapsed(Math.floor((Date.now() - startedAt) / 1000));
-  // 只推进动效，不代表服务端真实进度
-}, 1000);
-const { result } = await res.json();   // res = request(`/api/tasks/${taskId}/analyze`, { method: "POST", … })
-clearInterval(ticker);                                      // 拿到结果才算数
-patchStream({ phase: "done" });
+patchStream({ phase: "running", label: "AI 正在分析，耗时取决于模型与目标复杂度" });
+const response = await request(`/api/tasks/${taskId}/analyze`, { method: "POST", … });
+const payload = await response.json();
+if (!payload.ok) {
+  patchStream({ phase: "error", failedStage: payload.error.stage, errorMsg: payload.error.message });
+}
 ```
 
 **状态机转换：**
 ```
-phase: idle → intent → search → plan → validate [→ revise] → saving → done
-                                                                    ↘ error
+phase: idle → running → done
+                  └→ clarification
+                  └→ error（保留服务端真实 failedStage）
 ```
 
 ### 8.4 子任务实际日期计算（`subtask-row.tsx`）
@@ -685,6 +834,13 @@ if (filter === "tomorrow") return start <= tomorrow && tomorrow <= end;
 if (filter === "week")     return start <= weekEnd  && end      >= today;
 ```
 
+### 8.5 结构化结果与错误契约
+
+- 计划解析与校验必须覆盖空子任务、缺标题、工期越界、`start_day` 非递增、Bloom 越界、资源索引越界与工时缺失。
+- `INVALID_PLAN`、超时、限流、鉴权失败使用稳定错误码；客户端按 `retryable` 决定是否展示重试。
+- 失败响应中的 `stage` 必须来自服务端实际执行边界，不得由客户端耗时推测。
+- 澄清结果是合法终态，不是错误；此时不扣次、不写空计划，并保留用户答案供后续合并。
+
 ---
 
 ## 九、前端组件说明
@@ -694,7 +850,7 @@ if (filter === "week")     return start <= weekEnd  && end      >= today;
 **核心 state：**
 ```typescript
 subtaskRows:       SubtaskWithTask[]     // 左侧列表数据
-timeFilter:        TimeFilter             // 时间筛选（today/tomorrow/week/all）
+view:             HomeView               // today | plans | ladder | timeline | calendar
 detailSubtask:     SubtaskWithTask|null  // 详情弹窗目标
 congrats:          CongratsData|null     // 庆祝弹窗数据
 highlightedSubtaskId: string|null        // 高亮目标（3秒自动清除）
@@ -724,9 +880,9 @@ interface AnalysisEntry {
 }
 
 interface StreamState {
-  phase:    Phase        // 当前阶段
-  label:    string       // 阶段标签文字
-  deltaLen: number       // 已收到 token 数（进度感）
+  phase:    Phase        // running | clarification | done | error
+  label:    string       // 不确定进度或服务端真实失败阶段
+  failedStage?: AnalyzeStage
   errorMsg: string       // 错误信息
 }
 ```
@@ -776,24 +932,13 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 
 ## 十、设计系统
 
-### 10.1 颜色令牌
+### 10.1 设计真源与令牌
 
-| 令牌名 | 色值 | 用途 |
-|---|---|---|
-| `T.bg` | `#F9F9F8` | 页面背景（暖近白） |
-| `T.surface` | `#FFFFFF` | 卡片/面板/弹窗背景 |
-| `T.soft` | `#F1F2EE` | 输入框/次要区域背景 |
-| `T.line` | `#E7E7E2` | 分割线 / 边框 |
-| `T.paper` | `#F4F1EA` | 特殊卡片背景（原始输入标签） |
-| `T.ink` | `#111111` | 主文字 |
-| `T.muted` | `#777B75` | 次要文字 / 占位符 / 标签 |
-| `T.accent` | `#3B7AFF` | 主强调色（按钮/选中/主题标签） |
-| `T.green` | `#2F5D50` | 完成状态 / 课程资源 |
-| `T.orange` | `#E07B2A` | 搜索资源 / 关键词标签 |
-| `T.purple` | `#7C4DFF` | 博主资源 / 重要度标签 |
-| `T.error` | `#C0392B` | 错误状态 |
-| 高亮黄 | `#FFF9E6` | 跳转高亮背景 |
-| 高亮边框 | `#F59E0B` | 跳转高亮左边框 |
+视觉与交互以 [设计系统](./design-system/design-system.md)、[令牌](./design-system/tokens.md)、[规则](./design-system/rules.md) 和 `output/拾级Gradus-设计预览.html` 为准。代码使用 `src/app/globals.css` 的语义 Token 与 `src/components/ui/` 原子组件，不在 PRD 维护第二份裸色值表。
+
+- 新增颜色必须进入令牌系统，不得在组件中写临时色值。
+- 色值审计只检查组件源码，测试 fixture 与规格文件不进入生产基线。
+- 时间色谱、Bloom 层级和状态色均从公共真源读取，禁止各视图独立映射。
 
 ### 10.2 字体
 
@@ -808,7 +953,7 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 | 原则 | 实现 |
 |---|---|
 | **弹窗优于跳转** | 子任务所有操作在当前页完成，减少上下文切换 |
-| **实时反馈** | PipelineSteps + 本地 ticker，用户清楚 AI 在做什么 |
+| **实时反馈** | 运行期显示不确定进度，失败显示服务端真实阶段与重试入口 |
 | **乐观更新** | 勾选子任务即时响应，后台异步同步 |
 | **高亮即导航** | 右侧点击 → 左侧自动筛选并高亮，3秒后还原 |
 | **完成即庆祝** | 恭喜弹窗提供正向反馈，增强学习动力 |
@@ -828,14 +973,38 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 
 ## 十一、非功能性需求
 
+### 11.1 版本状态与验收边界
+
+| 状态 | 范围 |
+|---|---|
+| 已实现 | 四视图时间色谱 UI、14 天最小窗口与长计划横向滚动、Bloom 公共真源、生成时资源可学性检查、站内资源预览、桌面二维码入口、初始 3 次与每日 1 次文案、MIT LICENSE |
+| 待真实验收 | 爱猹收实际付款与新增权益、正式扣次与失败归还、退款、腾讯元宝实际连通性、部署后 Cron 运行 |
+| 本轮本地已验证 | 支付文案与购买意图隔离、持续核对、额度和层级口径、AI 可靠性与实际失败阶段、通用澄清、90 天时间预算、手写 instruction、资源复检、月历及 ICS、模拟元宝检索 |
+| 后续候选 | 排期冲突解释与预览、可撤销日历订阅、里程碑轻量复盘 |
+
+桌面 1440 × 900 与移动 390 × 844 的本地实操已记录。真实付款、正式额度消耗、部署与退款须获得用户明确授权。 [验收后收口记录](../output/acceptance-followup-2026-12.md) · [下一轮需求调研](plans/2026-12-02-next-iteration-research.md)
+
+**版本与提交纪律：**
+- 六色时间色谱之后的 2.1.0 是本批验收基线；本批第一个可独立交付的小功能使用 `2.1.1`。
+- 每完成一个小功能，必须在同一提交中更新 `package.json.version` 与 `src/lib/version.ts` 的 `PRODUCT_VERSION`，按 `2.1.1 → 2.1.2 → …` 递增，并运行版本同步测试。
+- 纯文档、测试修补、未完成代码不单独升版；并行分支不同时改版本，合入时按实际交付顺序串行分配版本。
+- 相关小功能形成完整且通过验收的能力闭环后，才考虑升级到下一个次版本，例如 `2.2.0`；不按固定任务数量自动升级。
+- `CURRENT_APP_VERSION` 是客户端更新通道，只在发布 Android/全平台安装包时变化，不随 Web 小功能递增。
+
+### 11.2 非功能性要求
+
 | 类别 | 要求 |
 |---|---|
-| **安全** | 所有 API 通过 `requireAuth` 鉴权；资源按 `userId` 严格隔离；Cron 通过 `CRON_SECRET` 鉴权 |
-| **AI 成本** | 自托管默认 `byok` 模式：直连你的 OpenAI 兼容服务商，费用按 API Key 者所选服务商计费 |
-| **可用性** | 分析失败时展示重试按钮；`AbortController` 防止重复请求 |
-| **移动端** | 使用 `100dvh` / `env(safe-area-inset-*)` 适配移动浏览器安全区域 |
-| **国际化** | 基础架构支持 `en-US` / `zh-CN`；当前界面文案为中文硬编码（非 i18n key） |
-| **数据持久化** | 每次登录自动从 DB 恢复历史任务到右侧面板 |
+| **安全** | 所有受保护 API 通过 `requireAuth` 鉴权；资源按 `userId` 严格隔离；Cron 通过 `CRON_SECRET` 鉴权；外部抓取复用 SSRF 防护；元宝密钥仅服务端持有，日志不得输出签名或原始密钥 |
+| **AI 成本** | 自托管默认 `byok` 模式：直连你的 OpenAI 兼容服务商，费用按 API Key 者所选服务商计费；澄清不扣次，无效计划释放额度 |
+| **AI 可靠性** | 确定性错误不重试，瞬态错误最多重试 2 次；单次 45 秒、总体 150 秒；无效计划不落库 |
+| **支付诚实性** | 平台无法证明的交易保持 `pending/unverified`，不得用已有余额、回跳或购买意图宣称支付成功 |
+| **可用性** | 分析失败时展示真实失败阶段与重试按钮；`AbortController` 防止重复请求；账号切换丢弃旧响应 |
+| **可访问性** | Modal 支持焦点陷阱、Escape 与焦点恢复；全局快捷键不得穿透弹窗 |
+| **移动端** | 使用 `100dvh` / `env(safe-area-inset-*)` 适配安全区域；390px 无横向页面溢出；外部收银台返回后恢复按钮 |
+| **国际化** | 基础架构支持 `en-US` / `zh-CN`；产品新增规则以中文 PRD 为需求真源，界面逐步接入 i18n |
+| **数据持久化** | 每次登录自动从 DB 恢复历史任务；手写 instruction 与 PlanningBrief 按用户隔离 |
+| **可观测性** | 日志不得输出密钥、Cookie、交易票据或完整用户资料；验收证据需脱敏 |
 
 ---
 
@@ -848,6 +1017,8 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 | `GEMINI_API_KEY` | ⭕ | Gemini 直连模式密钥（与下面 byok 三件套二选一） |
 | `AI_PROVIDER_BASE_URL` / `AI_PROVIDER_API_KEY` / `AI_PROVIDER_MODEL` | ⭕ | byok 模式三件套，OpenAI 兼容 `/chat/completions` |
 | `AI_PROVIDER_MODE` | ❌ | 显式指定 `gemini` 或 `byok`；缺省自动挑第一条可用的 |
+| `TAVILY_API_KEY` / `SERPAPI_API_KEY` / `BRAVE_SEARCH_API_KEY` / `DOUBAO_API_KEY` | ⭕ | 资源检索提供方；按豆包 → 元宝 → Tavily → SerpAPI → Brave 回退，至少配置一个 |
+| `YuanBao_Search_SecretId` / `YuanBao_Search_SecretKey` | ⭕ | 腾讯元宝搜索长期密钥，必须成对配置；对应腾讯云文档 SecretId/SecretKey，仅服务端使用，不设置 Token |
 | `NEXT_PUBLIC_APP_TITLE` | ❌ | App 标题（默认 拾级） |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | ❌ | App 描述 |
 | `CRON_SECRET` | ❌ | Vercel Cron 鉴权密钥（仅在 `vercel.json` 的 cron 配置启用时必填） |
