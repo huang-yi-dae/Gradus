@@ -1,6 +1,6 @@
 # rules.md — 拾级 Gradus UI 强制规则
 
-> **版本**：v0.2.0 · **日期**：2026-09-26 · **变更摘要**：签字点①②③ 落地——R2 增薄封装豁免（含白名单）、R7 增局部派生变量豁免；accent 归属按方案 A 裁决（见 tokens.md §1 与 design-system.md Button 条）。
+> **版本**：v0.2.1 · **日期**：2026-12-04 · **变更摘要**：R1 增加图标描边与尺寸约束；新增 `ds:ui` 页面采用检查和 `gradus/icon-stroke` Lint 规则。
 >
 > ✅ **状态：基准已确认（签字点 ①，2026-09-26，用户委托按推荐方案执行）。**
 >
@@ -15,7 +15,9 @@
 UI 原语**只能**从 `src/components/ui/` 深路径具名导入（如 `import { Button } from "@/components/ui/button"`）：
 - 导入的标识符必须是目标文件的真实导出（打错名即违规）；
 - `ui/` 下无 barrel，禁止 `from "@/components/ui"`；
-- 图标统一 `lucide-react` 具名导入。
+- 图标统一 `lucide-react` 具名导入，禁止新建通用 `Icon` 封装；
+- UI 图标统一 `strokeWidth={2}`，由 `gradus/icon-stroke` Lint 规则阻断；
+- 图标尺寸使用 12/14/16/20/24/32/48 档位，语义与组件映射见 `icons-and-component-map.md`。
 
 ## R2 禁止页面级私有原语组件 🤖 ds-check-imports
 
@@ -90,12 +92,14 @@ UI 原语**只能**从 `src/components/ui/` 深路径具名导入（如 `import 
 | `scripts/ds-check/ds-check-tokens.mjs` | R3 R4 R5 R6 | `bun run ds:tokens` |
 | `scripts/ds-check/ds-check-imports.mjs` | R1 R2 | `bun run ds:imports` |
 | `scripts/ds-check/ds-check-vars.mjs` | R7 R8(脚本侧) | `bun run ds:vars` |
+| `scripts/ds-check/ds-check-ui-adoption.mjs` | 页面采用与残留检查 | `bun run ds:ui` |
+| `scripts/eslint-rules/icon-stroke.mjs` | R1 图标描边 | `bun run lint` |
 | `scripts/ds-check/ds-report.mjs` | 汇总 + 存档 | `bun run ds:report` |
 | （复用）`bun test` / `audit:tokens` | R9 | 既有命令 |
 
 ## 体检流程（阶段三）
 
-1. 第一层：依次跑 `ds:tokens / ds:imports / ds:vars`，全部 exit 0 才进第二层；非 0 当场修复重跑（存量超基线同违规）。
+1. 第一层：依次跑 `ds:tokens / ds:imports / ds:vars / ds:ui`，全部 exit 0 才进第二层；非 0 当场修复重跑（存量超基线同违规）。
 2. 第二层：独立检查 Agent（与编码者分离，只给 rules.md / tokens.md / design-system.md / 脚本输出 / 截图 / 代码）出报告，严重度两档（阻断/建议），Agent 无权降档。
 3. 阻断 → 修复并复检；建议 → 记 `ui-debt.md`；疑似 → 修复或书面说明，随报告存档。
 4. 每轮报告存档于 `docs/design-system/audits/`。**签字点 ① 未过前，全部结果标注 provisional。**

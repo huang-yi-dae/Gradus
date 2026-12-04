@@ -1,8 +1,8 @@
 # design-system.md — 拾级 Gradus 组件清单
 
-> **版本**：v0.2.1 · **日期**：2026-11-24 · **变更摘要**：FB-19——落地页四段（更新 / 如何使用 / 核心能力 / 额度与价格）与子任务弹窗接入时间色谱；新增 `ChromaticTrack` / `ChromaticTag` 两个原语；暖纸底强调统一朱红（标题句点由黄改朱红）。
+> **版本**：v0.2.2 · **日期**：2026-12-04 · **变更摘要**：新增 Gradus 项目级 UI 采用表、`ds:ui` 残留检查、图标尺寸/描边契约与 `gradus/icon-stroke` Lint 规则；核心完成态改用 Lucide，命令面板复用导航图标真源。
 >
-> 前版：v0.2.0 · 2026-09-26 · 签字点①②③ 落地——Button accent 归属按方案 A 收紧；Input 增 `onDark` 变体；删除 4 个未接线脚手架组件（select/tabs/label/textarea）；UserBadge 增 `compact` 形态。
+> 前版：v0.2.1 · 2026-11-24 · FB-19——落地页四段与子任务弹窗接入时间色谱；新增 `ChromaticTrack` / `ChromaticTag`；暖纸底强调统一朱红。
 >
 > ✅ **状态：基准已确认（签字点 ①，2026-09-26，用户委托按推荐方案执行）。**
 >
@@ -11,7 +11,7 @@
 > - 每个文件只导出一个组件（`card.tsx` 的子件、`input.tsx` 家族、`select.tsx` 家族按既有家族约定豁免）；
 > - 页面/功能目录（home/task/landing/layout…）**禁止**就地定义一次性 UI 原语或重复造已有组件（ds-check-imports 抓）；
 > - 样式一律引用 tokens.md 的 Token（Tailwind 语义类优先），禁止裸值（ds-check-tokens 抓）；
-> - 图标统一 `import { X } from "lucide-react"` 具名导入（无封装层，53 处既成事实）。
+> - 图标统一 `import { X } from "lucide-react"` 具名导入，无封装层；UI 图标描边统一 `strokeWidth={2}`，尺寸与语义见 [图标与组件代码地图](./icons-and-component-map.md)。
 
 ## 1. 组件总览
 

@@ -19,3 +19,7 @@
 ## 设计与验收
 
 通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)
+
+### UI 替换与残留检查
+
+Gradus 的 UI 替换优先修改设计变量和 `src/components/ui/` 原语，不逐页复制样式。页面采用表在 `scripts/ds-check/ui-adoption-map.json`，运行 `bun run ds:ui` 可检查未登记页面、缺失组件、无 UI 原语页面和 Token 债务。图标直接使用 Lucide，描边由 `gradus/icon-stroke` Lint 规则统一约束为 2。完整契约见 [图标与组件代码地图](../design-system/icons-and-component-map.md)。
