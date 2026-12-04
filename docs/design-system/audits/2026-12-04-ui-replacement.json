@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-04",
+  "status": "automated_pass_manual_visual_pending",
+  "baseline": {
+    "dsImports": { "exitCode": 0, "violations": 0 },
+    "dsTokens": { "exitCode": 0, "violations": 885, "files": 76, "regressions": 0 },
+    "dsVars": { "exitCode": 0, "baselineExemptions": 6 },
+    "lint": { "exitCode": 0, "errors": 0, "warnings": 9 }
+  },
+  "final": {
+    "test": { "exitCode": 0, "passed": 312, "skipped": 9, "failed": 0 },
+    "dsImports": { "exitCode": 0, "violations": 0 },
+    "dsTokens": { "exitCode": 0, "violations": 881, "files": 76, "regressions": 0 },
+    "dsVars": { "exitCode": 0, "baselineExemptions": 6 },
+    "dsUi": { "exitCode": 0, "registeredPages": 6, "missingFiles": 0 },
+    "dsReport": { "exitCode": 0 },
+    "lint": { "exitCode": 0, "errors": 0, "warnings": 6 },
+    "build": {
+      "exitCode": 0,
+      "note": "Passed with process-level overrides from .env.local because .env.production.local contains invalid placeholder URLs."
+    }
+  },
+  "browserChecks": [
+    { "name": "landing-desktop", "viewport": "1440x1000", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 12 },
+    { "name": "landing-mobile", "viewport": "390x844", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 12 },
+    { "name": "task-detail-desktop", "viewport": "1440x1000", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 17 },
+    { "name": "task-detail-mobile", "viewport": "390x844", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 17 },
+    { "name": "app-desktop", "viewport": "1440x1000", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 19 },
+    { "name": "app-mobile", "viewport": "390x844", "horizontalOverflow": false, "textGlyphs": 0, "svgCount": 19 }
+  ],
+  "screenshots": [
+    "output/ui-replacement/landing-desktop.png",
+    "output/ui-replacement/landing-mobile.png",
+    "output/ui-replacement/task-detail-desktop.png",
+    "output/ui-replacement/task-detail-mobile.png",
+    "output/ui-replacement/app-desktop.png",
+    "output/ui-replacement/app-mobile.png"
+  ],
+  "onboardingFix": {
+    "status": "passed",
+    "changes": [
+      "tour-card step icon surface now uses bg-error-soft text-error",
+      "tour icon sizes normalized to 20/16/14",
+      "added regression test for legacy yellow tokens and old sizes"
+    ],
+    "reviewAgent": {
+      "blockingFindings": 0,
+      "conclusion": "No blocking issues; color contrast and interaction behavior pass."
+    },
+    "browserChecks": [
+      { "name": "tour-desktop", "viewport": "1440x1000", "tourOpen": true, "hasLegacyYellow": false, "horizontalOverflow": false },
+      { "name": "tour-mobile", "viewport": "390x844", "tourOpen": true, "hasLegacyYellow": false, "horizontalOverflow": false }
+    ]
+  },
+  "limitations": [
+    "Image viewing is disabled in this session, so manual visual review remains pending."
+  ]
+}
