@@ -3,7 +3,7 @@
  * 被 ds-check-tokens / ds-check-imports / ds-check-vars / ds-report 复用。
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const ROOT = process.cwd();

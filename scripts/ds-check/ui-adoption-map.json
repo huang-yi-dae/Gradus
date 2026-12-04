@@ -1,0 +1,102 @@
+{
+  "routes": [
+    {
+      "route": "/",
+      "entry": "src/app/page.tsx",
+      "components": [
+        "src/components/landing/landing-page.tsx",
+        "src/components/landing/nav.tsx",
+        "src/components/landing/hero.tsx",
+        "src/components/landing/whats-new.tsx",
+        "src/components/landing/how-it-works.tsx",
+        "src/components/landing/demo-band.tsx",
+        "src/components/landing/capabilities.tsx",
+        "src/components/landing/quota-band.tsx",
+        "src/components/landing/privacy-band.tsx",
+        "src/components/landing/final-cta.tsx",
+        "src/components/landing/footer.tsx"
+      ],
+      "primitives": ["Button", "Card", "Heading", "Eyebrow", "Badge", "AiPill", "ChromaticTrack", "ChromaticTag"],
+      "checkpoints": ["首屏", "能力卡", "价格区", "页脚"]
+    },
+    {
+      "route": "/app",
+      "entry": "src/app/app/page.tsx",
+      "components": [
+        "src/components/home/index.tsx",
+        "src/components/home/home-page.tsx",
+        "src/components/home/home-workspace.tsx",
+        "src/components/layout/top-nav.tsx",
+        "src/components/layout/mobile-tab-bar.tsx",
+        "src/components/home/home-main-area.tsx",
+        "src/components/home/today-task-list.tsx",
+        "src/components/home/today-route-list.tsx",
+        "src/components/home/all-plans-view.tsx",
+        "src/components/home/plan-history.tsx",
+        "src/components/home/ascending-steps-view.tsx",
+        "src/components/home/timeline-view.tsx",
+        "src/components/home/calendar-view.tsx",
+        "src/components/home/right-panel.tsx",
+        "src/components/home/home-overlays.tsx",
+        "src/components/home/new-task-input.tsx",
+        "src/components/home/command-palette.tsx"
+      ],
+      "primitives": ["Button", "Card", "Badge", "Chip", "Input", "Modal", "IconButton", "CheckBox"],
+      "checkpoints": ["主导航", "移动 Tab", "今日路线", "任务色谱", "拾级天梯", "接续排期", "日历", "空态", "错误态"]
+    },
+    {
+      "route": "/task/[id]",
+      "entry": "src/app/task/[id]/page.tsx",
+      "components": [
+        "src/components/task/task-detail-page-v2.tsx",
+        "src/components/task/task-detail-screen.tsx",
+        "src/components/task/brand-page-shell.tsx",
+        "src/components/task/brand-back-link.tsx",
+        "src/components/task/detail-notice.tsx",
+        "src/components/task/gantt-chart.tsx",
+        "src/components/task/subtask-checklist.tsx",
+        "src/components/task/subtask-inspector.tsx",
+        "src/components/task/tag-editor.tsx",
+        "src/components/task/task-detail-header.tsx",
+        "src/components/task/task-progress-card.tsx"
+      ],
+      "primitives": ["Card", "Badge", "CheckBox", "Button", "Modal", "ChromaticTag", "AiPill"],
+      "checkpoints": ["详情头", "子任务清单", "资源", "甘特"]
+    },
+    {
+      "route": "/task/parity-probe",
+      "entry": "src/app/task/parity-probe/page.tsx",
+      "components": [
+        "src/app/task/parity-probe/probe.tsx",
+        "src/components/task/task-detail-screen.tsx",
+        "src/components/task/ai-generation-ritual-modal.tsx",
+        "src/components/home/congrats-modal.tsx",
+        "src/components/home/delete-plan-modal.tsx",
+        "src/components/home/milestone-unlock-modal.tsx",
+        "src/components/home/subtask-detail-modal.tsx"
+      ],
+      "primitives": ["Card", "Badge", "CheckBox", "Button", "Modal", "ChromaticTag", "AiPill"],
+      "checkpoints": ["任务详情", "生成仪式", "删除确认", "里程碑", "结业", "子任务详情"]
+    },
+    {
+      "route": "/payment/return",
+      "entry": "src/app/payment/return/page.tsx",
+      "components": [
+        "src/components/membership/payment-return-panel.tsx",
+        "src/components/membership/watcha-return-panel.tsx"
+      ],
+      "primitives": ["Card", "Button"],
+      "checkpoints": ["处理中", "成功", "失败"]
+    },
+    {
+      "route": "/admin/providers",
+      "entry": "src/app/admin/providers/page.tsx",
+      "components": [
+        "src/components/admin/provider-settings.tsx",
+        "src/components/admin/provider-order-form.tsx"
+      ],
+      "primitives": ["Button", "Heading", "Tag"],
+      "checkpoints": ["表单", "排序", "管理操作"]
+    }
+  ]
+}

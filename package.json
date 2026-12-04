@@ -18,6 +18,7 @@
     "ds:tokens": "node scripts/ds-check/ds-check-tokens.mjs",
     "ds:imports": "node scripts/ds-check/ds-check-imports.mjs",
     "ds:vars": "node scripts/ds-check/ds-check-vars.mjs",
+    "ds:ui": "node scripts/ds-check/ds-check-ui-adoption.mjs",
     "ds:report": "node scripts/ds-check/ds-report.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/lib/db/migrate.ts",

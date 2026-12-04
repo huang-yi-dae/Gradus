@@ -56,7 +56,7 @@ const spaceToken = (px) => {
 };
 
 export async function runCheck() {
-  const { names: _reg, lightValues } = parseTokenRegistry();
+  const { lightValues } = parseTokenRegistry();
   const violations = [];
   const sizeInfo = [];
 
