@@ -59,8 +59,8 @@ export function TourCard({
           {/* 页头：步骤图标 + 眉题 + 标题 + 关闭 */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-9 flex-none place-items-center rounded-tile bg-accent-soft text-accent-ink">
-                <Icon size={18} />
+              <span className="grid size-9 flex-none place-items-center rounded-tile bg-error-soft text-error">
+                <Icon size={20} />
               </span>
               <div className="min-w-0">
                 <Mono className="block text-2xs text-text-3">{step.badge}</Mono>
@@ -74,7 +74,7 @@ export function TourCard({
               aria-label="关闭引导"
               title="跳过新手引导 (ESC)"
             >
-              <X size={15} />
+              <X size={16} />
             </Button>
           </div>
 
@@ -95,7 +95,7 @@ export function TourCard({
                 <span className="truncate">{step.exampleGoal}</span>
                 <span className="flex flex-none items-center gap-0.5 font-bold">
                   一键拆解
-                  <ChevronRight size={13} />
+                  <ChevronRight size={14} />
                 </span>
               </Button>
             </div>

@@ -175,7 +175,7 @@ export function TourHelpButton() {
       onClick={() => window.dispatchEvent(new CustomEvent("open-gradus-tour"))}
       title="查看功能指引 (Tour)"
     >
-      <HelpCircle size={13} />
+      <HelpCircle size={14} />
       <span>新手指引</span>
     </Button>
   );
