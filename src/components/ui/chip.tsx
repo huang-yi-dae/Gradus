@@ -16,6 +16,7 @@ export function Chip({ className, selected, type, ...props }: ChipProps) {
       aria-pressed={selected}
       className={cn(
         "inline-flex items-center gap-[6px] rounded-pill px-[14px] py-[7px] text-body leading-[1.6]",
+        "[&_svg:not([class*='size-'])]:size-3.5",
         "border bg-cream-light text-text-2",
         "transition-[border-color,color,background,transform] duration-[.16s] ease-out",
         "hover:-translate-y-px hover:border-ink hover:bg-white hover:text-ink",

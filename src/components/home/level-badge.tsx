@@ -42,7 +42,7 @@ export function LevelBadge() {
 
   return (
     <Badge state="plan" className="gap-2">
-      <Icon size={13} aria-hidden="true" style={{ color }} />
+      <Icon size={14} aria-hidden="true" style={{ color }} />
       <span>Lv.{level.name}</span>
       <span aria-hidden="true" className="h-1 w-14 overflow-hidden rounded-full bg-bd-card">
         <span

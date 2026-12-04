@@ -34,6 +34,12 @@ export const NAV_ITEMS: RailNavItem[] = [
   { id: "calendar", label: "日历", shortLabel: "日历", icon: CalendarRange },
 ];
 
+export function navItemForView(view: NavView): RailNavItem {
+  const item = NAV_ITEMS.find((candidate) => candidate.id === view);
+  if (!item) throw new Error(`未知导航视图：${view}`);
+  return item;
+}
+
 export interface NavBadgeCounts {
   todayPending: number;
   totalPlans: number;

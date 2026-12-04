@@ -14,6 +14,7 @@
  */
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
@@ -133,7 +134,7 @@ export function LandingDemoBand() {
                   className="grid size-[22px] flex-none place-items-center border border-ink text-body-sm font-bold text-ink transition-colors hover:bg-ink hover:text-cream"
                   style={isDone ? { background: color, borderColor: color, color: T.bg } : undefined}
                 >
-                  {isDone ? "✓" : ""}
+                  {isDone ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : null}
                 </button>
                 <span className={cn("min-w-0 flex-1 text-body font-bold", isDone ? "text-text-3 line-through" : "text-ink")}>
                   {task.title}

@@ -72,7 +72,7 @@ export function SubtaskChecklist({
                 onToggle={() => onToggle(id, v.subtask.completed)}
               >
                 {v.subtask.completed ? (
-                  <Check size={11} strokeWidth={3.2} />
+                  <Check size={11} strokeWidth={2} />
                 ) : null}
               </SubtaskMark>
 

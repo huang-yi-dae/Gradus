@@ -1,3 +1,5 @@
+import { Check } from "lucide-react";
+
 import { cn } from "@/utils/utils"
 
 /**
@@ -36,7 +38,7 @@ export function CheckBox({
       {...props}
     >
       {state === "done" ? (
-        <span className="text-caption leading-none font-black text-cream">✓</span>
+        <Check size={12} strokeWidth={2} aria-hidden="true" />
       ) : state === "live" ? (
         <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
       ) : null}
@@ -64,7 +66,9 @@ export function CheckMark({
         className
       )}
     >
-      {state === "done" ? "✓" : state === "live" ? "" : n ?? "·"}
+      {state === "done" ? (
+        <Check size={12} strokeWidth={2} aria-hidden="true" />
+      ) : state === "live" ? "" : n ?? "·"}
     </span>
   );
 }

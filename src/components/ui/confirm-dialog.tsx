@@ -53,7 +53,7 @@ export function ConfirmDialog({
               : "grid size-[34px] flex-none place-items-center rounded-field border border-warning/20 bg-warning-soft text-warning"
           }
         >
-          <AlertTriangle size={17} />
+          <AlertTriangle size={16} aria-hidden="true" />
         </span>
       }
       title={title}

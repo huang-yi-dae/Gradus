@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { CalendarDays, Compass, Crown, FolderOpen, Milestone, Moon, Search, Sparkles, Star, Sun, Ticket, Zap } from "lucide-react";
+import { Check, Circle, Compass, Crown, Moon, Search, Sparkles, Sun, Ticket, Zap } from "lucide-react";
+import { navItemForView } from "@/components/layout/nav-items";
 import { motion, AnimatePresence } from "framer-motion";
 import { T } from "@/lib/design-tokens";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
@@ -123,7 +124,7 @@ export function CommandPalette({
       id: "view-today",
       title: "切换至：今日路线 (Today Route)",
       category: "视图导航",
-      icon: Star,
+      icon: navItemForView("today").icon,
       action: () => {
         onClose();
         onSwitchView("today");
@@ -133,7 +134,7 @@ export function CommandPalette({
       id: "view-plans",
       title: "切换至：任务色谱 (Plan Spectrum)",
       category: "视图导航",
-      icon: FolderOpen,
+      icon: navItemForView("plans").icon,
       action: () => {
         onClose();
         onSwitchView("plans");
@@ -143,7 +144,7 @@ export function CommandPalette({
       id: "view-steps",
       title: "切换至：拾级天梯 (Ascending Steps)",
       category: "视图导航",
-      icon: Milestone,
+      icon: navItemForView("steps").icon,
       action: () => {
         onClose();
         onSwitchView("steps");
@@ -153,7 +154,7 @@ export function CommandPalette({
       id: "view-timeline",
       title: "切换至：接续排期 (Timeline)",
       category: "视图导航",
-      icon: CalendarDays,
+      icon: navItemForView("timeline").icon,
       action: () => {
         onClose();
         onSwitchView("timeline");
@@ -200,7 +201,7 @@ export function CommandPalette({
           id: `subtask-${s.id}`,
           title: s.title,
           category: `学习任务 · ${s.taskTitle}`,
-          icon: s.completed ? "✓" : "○",
+          icon: s.completed ? Check : Circle,
           subtask: s,
           action: () => {
             onClose();

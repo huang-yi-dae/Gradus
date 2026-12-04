@@ -6,6 +6,8 @@
  * 已完成：删除线 + 灰字；点击行打开子任务详情。
  */
 
+import { Check } from "lucide-react";
+
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
@@ -55,7 +57,7 @@ export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
         className="grid size-[25px] shrink-0 place-items-center border border-ink text-body-sm font-bold transition-colors duration-[.16s] hover:bg-ink hover:text-cream"
         style={item.completed ? { background: T.ink, color: T.bg } : undefined}
       >
-        {item.completed ? "✓" : null}
+        {item.completed ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : null}
       </button>
 
       <div className="min-w-0">

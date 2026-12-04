@@ -152,13 +152,13 @@ export function NotificationCenter({
   const getIcon = (type: string) => {
     switch (type) {
       case "task":
-        return <Sparkles size={14} className="text-amber-500" />;
+        return <Sparkles size={16} className="text-error" />;
       case "membership":
-        return <Crown size={14} className="text-yellow-500" />;
+        return <Crown size={16} className="text-accent-ink" />;
       case "achievement":
-        return <CheckCircle2 size={14} className="text-emerald-500" />;
+        return <CheckCircle2 size={16} className="text-success" />;
       default:
-        return <Info size={14} className="text-blue-500" />;
+        return <Info size={16} className="text-text-2" />;
     }
   };
 

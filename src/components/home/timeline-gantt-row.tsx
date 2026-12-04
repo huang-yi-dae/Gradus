@@ -6,6 +6,8 @@
  * 色条颜色 = 认知层级（BLOOM_CHROMATIC），长度 = 持续天数；今天所在列淡朱砂底。
  */
 
+import { Check } from "lucide-react";
+
 import { Tag } from "@/components/ui/badge";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import { fmtShortDate } from "@/components/task/task-dates";
@@ -74,7 +76,7 @@ export function TimelineGanttRow({
           className="grid size-[20px] shrink-0 place-items-center border border-ink text-micro font-bold transition-colors duration-[.16s] hover:bg-ink hover:text-cream"
           style={item.completed ? { background: T.ink, color: T.bg } : undefined}
         >
-          {item.completed ? "✓" : null}
+          {item.completed ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : null}
         </button>
 
         <div className="min-w-0">
@@ -121,7 +123,7 @@ export function TimelineGanttRow({
             title={`${item.title} ${dateLabel}`}
             aria-label={known ? undefined : `${item.title} ${dateLabel} · 层级未标注`}
             className={cn(
-              "z-10 mx-1 h-[30px] cursor-pointer self-center overflow-hidden border-0 px-2 text-left text-caption font-bold whitespace-nowrap",
+              "z-10 mx-1 flex h-[30px] cursor-pointer self-center items-center gap-1 overflow-hidden border-0 px-2 text-left text-caption font-bold whitespace-nowrap",
               "transition-[box-shadow,opacity] duration-[.16s]",
               "shadow-[2px_2px_0_var(--bd-check)] hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             )}
@@ -132,7 +134,7 @@ export function TimelineGanttRow({
               color: lightBar ? T.ink : T.bg,
             }}
           >
-            {item.completed ? "✓ " : ""}
+            {item.completed ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : null}
             {item.title}
           </button>
         )}

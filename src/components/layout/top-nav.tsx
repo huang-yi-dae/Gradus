@@ -12,7 +12,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Tag as TagIcon, X } from "lucide-react";
+import { Plus, Search, Tag as TagIcon, X } from "lucide-react";
 import { T } from "@/lib/design-tokens";
 import { Badge } from "@/components/ui/badge";
 import { GradusLogo } from "@/components/ui/gradus-logo";
@@ -154,7 +154,7 @@ export function TopNav({
           className="flex size-[32px] shrink-0 items-center justify-center gap-1.5 text-body-sm font-bold transition-transform duration-[.16s] ease-out hover:-translate-y-px sm:h-[34px] sm:w-auto sm:px-3"
           style={{ background: T.ink, color: T.bg }}
         >
-          <Plus size={13} strokeWidth={2.2} />
+          <Plus size={13} strokeWidth={2} />
           <span className="hidden sm:inline">新建</span>
         </button>
 
@@ -169,20 +169,7 @@ export function TopNav({
           aria-label="打开命令面板"
           className="size-[32px] rounded-none p-0 text-body sm:size-[34px]"
         >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+          <Search size={16} aria-hidden="true" />
         </IconButton>
 
         <ThemeToggle className="size-[32px] rounded-none sm:size-[34px]" />

@@ -62,7 +62,7 @@ export function MobileTabBar({
                 (active ? " relative bg-ink text-cream" : " relative bg-transparent text-text-3")
               }
             >
-              <Icon size={19} strokeWidth={active ? 2.2 : 1.8} />
+              <Icon size={20} strokeWidth={2} />
               {badge !== undefined && (
                 <Mono className="absolute -top-px right-0.5 rounded-pill bg-accent px-1 py-px text-[9px] font-black leading-none text-ink">
                   {badge}
@@ -87,7 +87,7 @@ export function MobileTabBar({
         className={TAB + " text-ink"}
       >
         <span className={PILL + " bg-ink text-accent"}>
-          <Plus size={19} strokeWidth={2.2} />
+          <Plus size={20} strokeWidth={2} />
         </span>
         <span className={INDICATOR + " bg-transparent"} />
         <span className="text-[10.5px] font-bold">新建</span>

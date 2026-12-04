@@ -125,7 +125,7 @@ export function Modal({
               aria-label="关闭"
               className="grid h-[34px] w-[34px] flex-none place-items-center rounded-field text-text-2 transition-colors hover:bg-cream-light hover:text-ink disabled:opacity-50"
             >
-              <X size={15} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         ) : null}

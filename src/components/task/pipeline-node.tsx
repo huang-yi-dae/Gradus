@@ -1,5 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
+
 import { cn } from "@/utils/utils";
 import type { NodeState } from "./ritual-phases";
 
@@ -29,7 +31,7 @@ export function PipelineNode({ index, state, name, eyebrow }: PipelineNodeProps)
             "border-accent bg-accent text-ink shadow-[0_0_0_5px_rgba(245,197,24,.2)]"
         )}
       >
-        {state === "done" ? "✓" : index}
+        {state === "done" ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : index}
       </i>
       <b
         className={cn(

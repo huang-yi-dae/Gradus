@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { Check } from "lucide-react";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
@@ -21,7 +22,7 @@ interface GanttBarProps {
 }
 
 /**
- * 甘特条形 —— 时间色谱：颜色 = 认知层级，完成与否靠条内的 ✓ 区分。
+ * 甘特条形 —— 时间色谱：颜色 = 认知层级，完成与否靠条内的勾选图标区分。
  *
  * 旧版是「灰＝已完成 / 黄＝进行中 / 描边＝计划中」三态，与接续排期视图
  * （色条颜色对应认知层级）对不上；现在两个视图用同一套语义。
@@ -58,7 +59,7 @@ export function GanttBar({
         "hover:scale-y-[1.12] hover:brightness-[1.04]",
       )}
     >
-      {done && <span aria-hidden="true">✓</span>}
+      {done && <Check size={12} strokeWidth={2} aria-hidden="true" />}
     </span>
   );
 }

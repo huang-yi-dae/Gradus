@@ -91,7 +91,7 @@ export function SearchField({
         className
       )}
     >
-      {icon ? <span className="text-body-lg text-text-3">{icon}</span> : null}
+      {icon ? <span className="shrink-0 text-text-3 [&_svg:not([class*='size-'])]:size-4">{icon}</span> : null}
       <input
         data-slot="search-field"
         className="min-w-0 flex-1 border-0 bg-transparent text-body text-ink outline-none placeholder:text-text-3"

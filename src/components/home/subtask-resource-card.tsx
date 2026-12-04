@@ -8,6 +8,7 @@ import { AUTHORITY_LABEL_CONFIG, FRESHNESS_CONFIG, URL_STATUS_CONFIG } from "@/l
 import { openExternalUrl } from "@/lib/safe-url";
 import type { TrustableResource } from "@/lib/tavily";
 import { cn } from "@/utils/utils";
+import { ResourceIcon } from "./resource-icon";
 import { ResourcePreviewPanel } from "./resource-preview-panel";
 
 export type ModalResource = Omit<TrustableResource, "type" | "trust_level"> & {
@@ -66,15 +67,15 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
             )}
             {resource.url_status !== undefined && (
               <Tag className="rounded-chip-sm px-1.5 py-0.5" style={{ color: urlStatus.color, background: urlStatus.bg, borderColor: urlStatus.border }}>
-                {urlStatus.icon} {urlStatus.label}
+                <ResourceIcon name={urlStatus.icon} /> {urlStatus.label}
               </Tag>
             )}
             {resource.url_status !== undefined && resource.authority_score !== undefined && (
-              <Tag className="rounded-chip-sm px-1.5 py-0.5">{authority.label} {resource.authority_score}/10</Tag>
+              <Tag className="rounded-chip-sm px-1.5 py-0.5"><ResourceIcon name={authority.icon} /> {authority.label} {resource.authority_score}/10</Tag>
             )}
             {ended && <Tag className="rounded-chip-sm border-error-soft bg-error-soft px-1.5 py-0.5 text-error">已结束 · 不可学</Tag>}
             {resource.url_status !== undefined && resource.freshness && resource.freshness !== "unknown" && (
-              <Tag className="rounded-chip-sm px-1.5 py-0.5" style={{ color: freshness.color }}>{freshness.label}</Tag>
+              <Tag className="rounded-chip-sm px-1.5 py-0.5" style={{ color: freshness.color }}><ResourceIcon name={freshness.icon} /> {freshness.label}</Tag>
             )}
           </div>
           {(resource.platform || resource.author) && (

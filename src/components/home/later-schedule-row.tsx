@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { T, bloomChromatic } from "@/lib/design-tokens";
@@ -53,7 +54,7 @@ export function LaterScheduleRow({ row, selected, marked, onOpen, onToggle }: Pr
         className="grid size-[22px] shrink-0 place-items-center border border-ink text-micro font-bold transition-colors duration-[.16s] hover:bg-ink hover:text-cream"
         style={row.completed ? { background: T.ink, color: T.bg } : undefined}
       >
-        {row.completed ? "✓" : null}
+        {row.completed ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : null}
       </button>
       <div className="min-w-0">
         <h4 className={cn("truncate text-body font-bold", row.completed ? "text-text-3 line-through decoration-bd-check" : "text-ink group-hover:text-error")}>

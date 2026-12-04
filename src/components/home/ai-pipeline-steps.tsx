@@ -41,7 +41,7 @@ export function AiPipelineSteps({ stream, size = "lg" }: Props) {
             size={size}
             label={stage.label}
             hint={stage.hint}
-            mark={done ? <Check size={14} strokeWidth={3} /> : i + 1}
+            mark={done ? <Check size={14} strokeWidth={2} /> : i + 1}
           />
         );
       })}

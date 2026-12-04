@@ -41,7 +41,7 @@ export function CapabilityCard({
         className="grid size-10 place-items-center rounded-icon border"
         style={{ borderColor: color, background: tint, color }}
       >
-        <Icon size={18} />
+        <Icon size={20} />
       </span>
       <h4 className="mt-4 mb-2 text-title font-bold">{title}</h4>
       <p className="text-body-lg leading-[24px] text-text-2">{body}</p>

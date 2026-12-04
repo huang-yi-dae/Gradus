@@ -15,7 +15,7 @@ export function NotFoundPage() {
     <ErrorPageShell>
       <div className="flex flex-col items-center text-center">
         <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border border-border/80 bg-card shadow-sm">
-          <FileQuestion className="size-8 text-muted-foreground" strokeWidth={1.5} />
+          <FileQuestion className="size-8 text-muted-foreground" strokeWidth={2} />
         </div>
 
         <p className="text-[5rem] font-semibold leading-none tracking-tighter text-foreground/10 select-none">
@@ -36,7 +36,7 @@ export function NotFoundPage() {
             "mt-8 min-w-[10rem] gap-2",
           )}
         >
-          <Home className="size-4" strokeWidth={1.5} />
+          <Home className="size-4" strokeWidth={2} />
           {t("errors.notFound.backHome")}
         </Link>
       </div>

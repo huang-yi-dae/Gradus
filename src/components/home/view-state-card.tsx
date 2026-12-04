@@ -46,7 +46,7 @@ export function ViewStateCard({ kind, onRetry }: Props) {
             : "border-accent-deep bg-accent-soft text-accent-ink"
         )}
       >
-        {isError ? <CircleAlert size={22} /> : <Sprout size={22} />}
+        {isError ? <CircleAlert size={24} /> : <Sprout size={24} />}
       </span>
       <h3 className="text-title-sm font-black text-ink">{copy.title}</h3>
       <p className="mt-1.5 text-body leading-[1.7] text-text-2">{copy.body}</p>

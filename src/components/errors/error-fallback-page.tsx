@@ -30,7 +30,7 @@ export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
         <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border border-destructive/20 bg-destructive/5 shadow-sm">
           <AlertCircle
             className="size-8 text-destructive"
-            strokeWidth={1.5}
+            strokeWidth={2}
           />
         </div>
 
@@ -54,14 +54,14 @@ export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
 
         <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
           <Button size="lg" className="gap-2" onClick={() => reset()}>
-            <RotateCcw className="size-4" strokeWidth={1.5} />
+            <RotateCcw className="size-4" strokeWidth={2} />
             {t("errors.generic.tryAgain")}
           </Button>
           <Link
             href="/app"
             className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gap-2")}
           >
-            <Home className="size-4" strokeWidth={1.5} />
+            <Home className="size-4" strokeWidth={2} />
             {t("errors.generic.backHome")}
           </Link>
         </div>

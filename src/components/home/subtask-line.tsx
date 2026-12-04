@@ -9,7 +9,7 @@
  */
 
 import { useTranslation } from "react-i18next";
-import { CalendarClock, SkipForward } from "lucide-react";
+import { CalendarClock, Check, SkipForward } from "lucide-react";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
@@ -78,7 +78,7 @@ export function SubtaskLine({
         className="grid size-[25px] shrink-0 place-items-center border border-ink text-body-sm font-bold transition-colors duration-[.16s] hover:bg-ink hover:text-cream"
         style={done ? { background: T.ink, color: T.bg } : undefined}
       >
-        {done ? "✓" : state === "live" ? (
+        {done ? <Check size={12} strokeWidth={2} aria-hidden="true" /> : state === "live" ? (
           <span className="size-2 rounded-full" style={{ background: color }} aria-hidden="true" />
         ) : null}
       </button>

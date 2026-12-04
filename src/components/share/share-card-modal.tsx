@@ -12,6 +12,9 @@ import {
   Calendar,
   Clock,
   Award,
+  BarChart3,
+  ScrollText,
+  Moon,
   Zap,
 } from "lucide-react";
 import type { Subtask } from "@/lib/db/schema";
@@ -256,7 +259,9 @@ export function ShareCardModal({
                 transition: "all 0.15s ease",
               }}
             >
-              🏆 结业证书
+              <span className="inline-flex items-center gap-1">
+                <Award size={12} aria-hidden="true" /> 结业证书
+              </span>
             </button>
             <button
               onClick={() => setActiveTab("weekly_report")}
@@ -278,7 +283,9 @@ export function ShareCardModal({
                 transition: "all 0.15s ease",
               }}
             >
-              📊 学习周报
+              <span className="inline-flex items-center gap-1">
+                <BarChart3 size={12} aria-hidden="true" /> 学习周报
+              </span>
             </button>
           </div>
 
@@ -309,7 +316,9 @@ export function ShareCardModal({
                 cursor: "pointer",
               }}
             >
-              📜 典雅象牙
+              <span className="inline-flex items-center gap-1">
+                <ScrollText size={12} aria-hidden="true" /> 典雅象牙
+              </span>
             </button>
             <button
               onClick={() => setTheme("obsidian")}
@@ -328,7 +337,9 @@ export function ShareCardModal({
                 cursor: "pointer",
               }}
             >
-              🌑 黑曜暗金
+              <span className="inline-flex items-center gap-1">
+                <Moon size={12} aria-hidden="true" /> 黑曜暗金
+              </span>
             </button>
           </div>
 
