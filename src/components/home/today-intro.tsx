@@ -5,12 +5,11 @@ import { useChinese } from "@/components/i18n/use-chinese";
 /**
  * 今日路线 · 左栏（对照 `design-demos/time-chromatics/today.html` 的 `.intro`）
  *
- * 结构：眉题 → 衬线大标题（「色」字朱红）→ 导语 → 三格真实统计 → 今日认知色谱。
+ * 结构：衬线大标题（「色」字朱红）→ 导语 → 三格真实统计 → 今日认知色谱。
  * 统计全部来自 /api/user/stats 与今日时间桶，不写占位数字。
  */
 
 import { T } from "@/lib/design-tokens";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
 import { AchievementPanel } from "./achievement-panel";
 import { PlanSpectrum } from "./plan-spectrum";
@@ -31,10 +30,9 @@ export function TodayIntro({ stats, metrics, narrow }: Props) {
       style={{ background: T.bg }}
     >
       <div>
-        {!zh && <Eyebrow>A DAY HAS ITS OWN COLOR</Eyebrow>}
         <h1
           className={cn(
-            "mt-4 font-chromatic leading-[1.12] tracking-[-.03em] text-ink",
+            "font-chromatic leading-[1.12] tracking-[-.03em] text-ink",
             narrow ? "text-display-sm" : "text-display"
           )}
         >

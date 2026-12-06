@@ -19,7 +19,7 @@ import { useState, useEffect } from "react";
 import { Bell, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Eyebrow, Mono } from "@/components/ui/eyebrow";
+import { Mono } from "@/components/ui/eyebrow";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
@@ -183,8 +183,7 @@ export function RightPanel({
         >
           <div className="flex flex-none items-center gap-2.5 border-b border-bd-card px-4 py-3">
             <div className="min-w-0 flex-1">
-              {!zh && <Eyebrow>AI Review</Eyebrow>}
-              <div className="mt-1 font-chromatic text-body-lg font-bold text-ink">
+              <div className="font-chromatic text-body-lg font-bold text-ink">
                 意图 · 资源 · 计划 · 核查
               </div>
             </div>
@@ -219,8 +218,7 @@ export function RightPanel({
       <div className="flex flex-none items-center gap-2 border-b border-bd-card px-3 py-3">
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            {!zh && <Eyebrow>AI Review</Eyebrow>}
-            <div className="mt-1 flex items-center gap-1.5 font-chromatic text-body font-bold text-ink">
+            <div className="flex items-center gap-1.5 font-chromatic text-body font-bold text-ink">
               {runningCount > 0 && <Bell size={13} className="text-error" />}
               {zh ? "智能分析面板" : "AI 分析面板"}
             </div>

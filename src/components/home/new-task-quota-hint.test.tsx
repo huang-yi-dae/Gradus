@@ -6,7 +6,7 @@ import { NewTaskQuotaHint } from "./new-task-quota-hint";
 /** 次数用完：不能只显示「还可生成 0 次」，要给购物车购买入口 */
 test("次数为 0 时切换耗尽态并给出购买资源包入口", () => {
   const markup = renderToStaticMarkup(<NewTaskQuotaHint balance={0} />);
-  expect(markup).toContain("AI 规划次数已用完");
+  expect(markup).toContain(">规划次数已用完<");
   expect(markup).toContain("00:00 重置");
   expect(markup).toContain("购买资源包");
   expect(markup).toContain("<svg");

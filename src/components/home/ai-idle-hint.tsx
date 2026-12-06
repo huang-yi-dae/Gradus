@@ -1,22 +1,20 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
+import { PIPELINE_STAGES } from "./analysis-pipeline";
 
 /**
  * AI 面板空态说明（时间色谱右栏 · 暖纸底；不展示任何编造指标）。
  */
 
 export function AiIdleHint() {
-  const zh = useChinese();
   return (
     <div>
       <p className="text-body leading-[20px] text-text-2">
-        输入一个学习目标，流水线会依次完成意图解析、资源检索、计划生成与核查修订，
-        并给出可跳转的子任务排期与真实检索到的学习资源。
+        输入学习目标，即可生成任务排期和推荐学习资源。
       </p>
-      {!zh && (<p className="mt-2.5 border-t border-bd-card pt-2.5 font-mono text-2xs tracking-[.04em] text-text-3">
-        INTENT → TAVILY → PLAN → VALIDATE
-      </p>)}
+      <p className="mt-2.5 border-t border-bd-card pt-2.5 text-body-sm text-text-3">
+        {PIPELINE_STAGES.map((stage) => stage.label).join(" → ")}
+      </p>
     </div>
   );
 }

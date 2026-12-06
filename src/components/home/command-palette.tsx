@@ -125,7 +125,8 @@ export function CommandPalette({
       : []),
     {
       id: "view-today",
-      title: zh ? "切换至：今日路线" : "切换至：今日路线 (Today Route)",
+      title: "切换至：今日路线",
+      searchAlias: "Today Route",
       category: "视图导航",
       icon: navItemForView("today").icon,
       action: () => {
@@ -135,7 +136,8 @@ export function CommandPalette({
     },
     {
       id: "view-plans",
-      title: zh ? "切换至：任务色谱" : "切换至：任务色谱 (Plan Spectrum)",
+      title: "切换至：任务色谱",
+      searchAlias: "Plan Spectrum",
       category: "视图导航",
       icon: navItemForView("plans").icon,
       action: () => {
@@ -145,7 +147,8 @@ export function CommandPalette({
     },
     {
       id: "view-steps",
-      title: zh ? "切换至：拾级天梯" : "切换至：拾级天梯 (Ascending Steps)",
+      title: "切换至：拾级天梯",
+      searchAlias: "Ascending Steps",
       category: "视图导航",
       icon: navItemForView("steps").icon,
       action: () => {
@@ -155,7 +158,8 @@ export function CommandPalette({
     },
     {
       id: "view-timeline",
-      title: zh ? "切换至：接续排期" : "切换至：接续排期 (Timeline)",
+      title: "切换至：接续排期",
+      searchAlias: "Timeline",
       category: "视图导航",
       icon: navItemForView("timeline").icon,
       action: () => {
@@ -186,8 +190,11 @@ export function CommandPalette({
   ];
 
   // Filter commands
-  const filteredCommands = standardCommands.filter((c) =>
-    c.title.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)
+  const filteredCommands = standardCommands.filter(
+    (c) =>
+      c.title.toLowerCase().includes(q) ||
+      c.category.toLowerCase().includes(q) ||
+      c.searchAlias?.toLowerCase().includes(q)
   );
 
   // Search in subtasks
@@ -405,7 +412,6 @@ export function CommandPalette({
             }}
           >
             <span>↑↓ 导航 · ↵ 确认选择</span>
-            {!zh && <span>Raycast-style Command Bar</span>}
           </div>
         </motion.div>
       </div>

@@ -11,7 +11,7 @@ import { cn } from "@/utils/utils";
 import type { UrlHint } from "./new-task-url";
 
 export function NewTaskUrlHint({ hint }: { hint: UrlHint }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(undefined, { lng: "zh-CN" });
   const Icon = hint.Icon;
 
   return (

@@ -125,7 +125,7 @@ Agent 执行时用 `ask_user` 一次问完一个关卡的问题，不要挤牙�
 ### 3.1 命令
 
 ```bash
-git clone https://github.com/melondy101/Gradus.git
+git clone https://github.com/huang-yi-dae/Gradus.git
 cd Gradus
 git log --oneline -1        # 确认拿到的是最新提交
 ```

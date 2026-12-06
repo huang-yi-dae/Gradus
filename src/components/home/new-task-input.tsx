@@ -1,7 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
 /**
  * 新建学习目标对话框（⌘K / N / 顶栏按钮 / 空输入提交都汇聚到这里）。
  *
@@ -34,8 +32,7 @@ interface Props {
 }
 
 export function NewTaskInput({ onClose, onSubmit }: Props) {
-  const zh = useChinese();
-  const { t } = useTranslation();
+  const { t } = useTranslation(undefined, { lng: "zh-CN" });
   const [goal, setGoal] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showTagEditor, setShowTagEditor] = useState(false);
@@ -73,12 +70,12 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
         </span>
       }
       title={t("newTask.title")}
-      eyebrow="GOAL → TAG → LINK"
+      lang="zh-CN"
       bodyClassName="flex flex-col gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4"
       footer={
         <>
           <Mono className="hidden text-text-3 sm:block">
-            {zh ? "按回车键开始分析 · 按住上档键再按回车键换行" : "Enter 创建 · Shift + Enter 换行"}
+            按回车键开始分析 · 按住上档键再按回车键换行
           </Mono>
           <div className="flex gap-2.5">
             <Button variant="secondary" size="sm" onClick={onClose}>
@@ -88,7 +85,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
               size="sm"
               disabled={!filled || quotaExhausted}
               onClick={handleSubmit}
-              title={quotaExhausted ? (zh ? "规划次数已用完，可购买资源包或等待每日重置" : "AI 规划次数已用完，可购买资源包或等待每日重置") : undefined}
+              title={quotaExhausted ? "规划次数已用完，可购买资源包或等待每日重置" : undefined}
             >
               <Sparkles size={13} />
               <span>

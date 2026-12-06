@@ -26,7 +26,7 @@ import {
 import { deriveReviewHints } from "./ai-review-hints";
 import { CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Eyebrow, Mono } from "@/components/ui/eyebrow";
+import { Mono } from "@/components/ui/eyebrow";
 
 interface Props {
   entries: AnalysisEntry[];
@@ -78,7 +78,6 @@ export function AiInspector({
   return (
     <div className="flex flex-col gap-3">
       <CardHeader className="mb-0">
-        {!zh && <Eyebrow>AI Review</Eyebrow>}
         <Mono className="text-text-3">
           {focused
             ? done
