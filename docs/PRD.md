@@ -1,13 +1,13 @@
 # 拾级（Gradus）· 产品需求文档（PRD）
 
-> 原名 AutoTask，2026-08-09 起品牌名改为「拾级」。线上地址、App ID 等平台标识保持不变。
+> 原名 AutoTask，2026-08-09 起品牌名改为「拾级」。更名时沿用原线上地址和 App ID。
 
 **版本：** v1.2.0
 **日期：** 2026-12-01
-**产品版本：** 当前本地交付为 `2.1.11`，本轮在六色 UI 之后的 `2.1.0` 验收基线上，从 `2.1.1` 起逐功能递增，形成完整能力闭环后再考虑次版本。产品版本与 PRD 文档版本是两条独立的轴；docs 里的 0.2.0 指历史反馈纲领，见 `docs/plans/2026-11-24-user-feedback-0.2.0.md`。
+**产品版本：** 当前本地交付为 `2.1.14`，本轮在六色 UI 之后的 `2.1.0` 验收基线上，从 `2.1.1` 起逐功能递增，形成完整能力闭环后再考虑次版本。产品版本与 PRD 文档版本是两条独立的轴；docs 里的 0.2.0 指历史反馈纲领，见 `docs/plans/2026-11-24-user-feedback-0.2.0.md`。
 **许可证：** MIT（见仓库根目录 [LICENSE](../LICENSE)）
 **App ID：** `ir03ZvSfyvtHG2OH`
-**线上地址：** https://talk-task.vercel.app/
+**线上地址：** https://gradus.dpdns.org/
 **沙盒预览：** https://3000-ilwcstwrli10suhr88349.e2b.app
 **代码仓库路径：** `/home/user/autotask`
 
@@ -92,15 +92,16 @@
 4. 零额度、额度未知、请求中或表单无效时，两种入口都不得创建任务
 5. 弹窗关闭后右侧面板新增标签页；最小化后可继续查看分析状态
 
-#### 3.2.2 AI 分析 Pipeline（`POST /api/tasks/:id/analyze`，缓冲 JSON）
+#### 3.2.2 AI 规划流程（`POST /api/tasks/:id/analyze`）
 
 | 阶段 | 标识 | 描述 | 主要输出 |
 |---|---|---|---|
 | 意图分析 | `intent` | 解析目标并判断信息是否足够 | task_name、topic_category、urgency、importance、search_keywords、subject_domain、needs_clarification、questions、assumptions、target_date |
-| 主动澄清 | `clarification` | 目标模糊时先询问 2–4 个关键问题 | questions、PlanningBrief；不扣次、不搜索、不生成空计划 |
+| 主动澄清 | `clarification` | 缺少必要条件时返回待回答的问题，也可能在计划阶段发现约束不足 | questions、PlanningBrief；不扣次，不生成空计划 |
 | 资源搜索 | `search` | 推荐 4–8 个真实资源并检查当前可学性 | resources[]: type/title/url/searchQuery/author/platform/content_status |
 | 制定计划 | `plan` | 生成 4–8 个子任务与里程碑 | subtasks[]: title/description/duration_days/start_day/priority/resource_indices/bloom_level/deep_work_hours |
 | 核查修订 | `validate` / `revise` | 审核结构、难度、资源与时间预算，不通过则有限次修订 | pass、issues、suggestions |
+| 保存 | `saving` | 持久化通过核查的计划与排期 | 已保存的子任务与计划数据 |
 
 **可靠性与验收规则：**
 1. 每个子任务有明确行动， Bloom 层级必须在 L1–L6 内；缺失层级不静默补值。
@@ -167,6 +168,8 @@
 - 右侧面板移除对应标签页
 - 左侧列表同步过滤
 
+已生成且所有步骤完成的计划可从详情手动归档。归档保留计划和子任务，详情只读，释放并存名额，并从今日排期和智能分析面板移除。恢复受并存容量限制。
+
 #### 3.2.12 通知与定时任务（Cron）
 - 站内通知支持未读筛选、单条已读、全部已读与清空；失败必须显示可恢复错误，不得静默吞掉。
 - Vercel Cron 通过 `CRON_SECRET` Bearer Token 鉴权。
@@ -183,6 +186,8 @@
 ### 3.3 支付与会员
 
 - 会员额度由服务端权益查询、原子扣减与幂等记录决定；浏览器余额只用于展示，不能作为支付凭证。
+- 商业化开启时，落地页与应用顶栏提供「购买次数」。有会话时打开会员中心购买页签，无会话时先登录；临时访客须注册或登录后才能购买。爱猹收提供 10 次包（¥9.90）和 30 次包（¥24.90）。
+- 免费档可同时保留 2 个未归档计划，每日新建和删除合计最多 10 次。商业化开启时，首次规划与重排共用次数，新发试用额度为 3 次，已有试用记录沿用原额度；用完后注册账号每天可用 1 次，北京时间零点刷新。关闭商业化时，免费档每日生成上限为访客 2 次、注册账号 5 次，调整上限为 10 次。
 - 爱猹收当前公开接口只提供 `access` 与 `consume`，没有交易查询、Webhook、购买票据或退款 API。产品不得承诺平台未提供的能力。
 - 购买返回状态只有 `available | pending | error | unverified`：
   - `available`：服务端确认权益可用，不等于“本次支付成功”。
@@ -207,13 +212,13 @@
 
 ### 3.5 资源检索源、可学性与持续复检
 
-- 资源检索复用统一提供方链，顺序为豆包 → 腾讯元宝 → Tavily → SerpAPI → Brave；未配置、鉴权失败、限流、超时、业务错误、无结果或无白名单结果时尝试下一个已配置提供方。
+- 资源检索复用统一提供方链，顺序为豆包 → 腾讯元宝 → 博查 → Tavily → SerpAPI → Brave；未配置、鉴权失败、限流、超时、业务错误、无结果或无白名单结果时尝试下一个已配置提供方。
 - 腾讯元宝通过服务端 `SearchPro` API 接入，版本 `2025-05-08`，端点 `https://wsa.tencentcloudapi.com/`；使用 API 3.0 `TC3-HMAC-SHA256` 签名，SecretId/SecretKey 只存在于服务端环境变量，不得进入浏览器、URL 或日志。
 - 元宝默认 `Mode=2`，`Cnt` 使用接口允许的 `10 | 20 | 30 | 40 | 50`；`Pages` 中的 JSON 字符串逐条解析，损坏条目跳过。结果仍须经过现有域名白名单与 SSRF/可学性检查，检索命中不等于内容当前可学。
 - 单个白名单域名可传为 `Site`；多个域名不使用非法拼接，改为本地过滤。不默认启用需额外权限或旗舰版能力的参数。
-- 生成时同时检查 HTTP 状态与页面正文，区分 `available | ended | closed | unknown`。
-- “链接可打开”不等于“内容还可学”；不确定时显示未知，不误判为已结束。
-- 定时复检更新资源状态、证据摘要与检查时间；可学资源 7 天后复检，失效或未知状态 1 天后复检。
+- 生成计划时通过 GET 验证链接，并在课程详情页识别开放、结课或关闭证据。界面分别显示链接可达、确认开放、结课、关闭、失效或无法确认，搜索词入口单独显示。
+- 旧验证记录的正向开放结论须复检后才可展示，已有的明确结课或失效警示在复检无法确认时保留。
+- 定时复检更新状态、证据和检查时间。状态为 `available` 时 7 天后复检，其余状态 1 天后复检。
 - 状态变化写入站内通知，提供“查找替代资源”入口；替换不自动改写计划，重新生成仍走额度与确认流程。
 - 所有外部抓取必须复用 SSRF 防护、逐跳重定向校验、超时与正文上限。
 
@@ -225,6 +230,7 @@
 
 ### 3.7 通用交互与可访问性
 
+- 中文界面使用中文操作、状态、单位和无障碍名称，省略装饰性眉题与副标题，保留表单约束、操作说明和反馈。浏览器标签页保留英文品牌名，用户输入和资源原文照常显示。
 - Modal 提供 Tab 焦点陷阱、Escape 关闭与关闭后焦点恢复；弹窗打开时全局快捷键不得穿透。
 - 账号切换时旧请求必须被取消或丢弃，旧账号余额、任务与通知不得写入新账号视图。
 - 通知失败、额度未知、资源未知等状态必须有明确文案，不以假进度或默认值掩盖。
@@ -391,8 +397,8 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 │  │  ├── UserBadge           (右上角临时/正式徽章)       │  │
 │  │  ├── CongratulationsModal (全部完成庆祝)            │  │
 │  │  └── RightPanel                                     │  │
-│  │      ├── useAnalysisPanel() Hook (缓冲 JSON + 诚实的不确定进度)      │  │
-│  │      ├── PipelineSteps   (4段进度展示)              │  │
+│  │      ├── useAnalysisPanel() Hook (NDJSON 阶段事件与最终结果)      │  │
+│  │      ├── AiPipelineSteps (服务端阶段展示)              │  │
 │  │      ├── EntryDetail × N (每任务详情+资源)          │  │
 │  │      └── ResourceCard    (资源卡片，可点击跳转)      │  │
 │  └──────────────────┬──────────────────────────────────┘  │
@@ -413,7 +419,7 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 │  │  GET    /api/tasks/:id              单任务+子任务      │  │
 │  │  PATCH  /api/tasks/:id              更新 status       │  │
 │  │  DELETE /api/tasks/:id              删除(级联)        │  │
-│  │  POST   /api/tasks/:id/analyze ◄── 4+段流水线（缓冲 JSON） │  │
+│  │  POST   /api/tasks/:id/analyze ◄── 阶段流（NDJSON）或普通 JSON │  │
 │  │  PATCH  /api/tasks/:id/subtasks/:sid 切换完成状态     │  │
 │  │  GET    /api/subtasks               全量子任务JOIN    │  │
 │  │  GET    /api/user/profile           当前 user          │  │
@@ -462,8 +468,8 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 新建任务
   → POST /api/tasks              → createTask()
   → setEntries([新Entry, ...])   → 右侧面板新标签页
-  → POST /api/tasks/:id/analyze  → 缓冲 JSON（一次请求串行跑完分析阶段，非 SSE；
-      客户端运行期只显示不确定进度，失败时展示服务端返回的真实阶段）
+  → POST /api/tasks/:id/analyze  → 按真实执行阶段接收 NDJSON 事件
+  → 收到澄清问题时，在同一任务提交 answers 后继续
   → entries.phase 变 "done"     → loadSubtasks()（左侧刷新）
 
 子任务勾选
@@ -494,7 +500,8 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 | `GET` | `/api/tasks/:id` | 单任务+子任务 | ✅ | `api/tasks/[id]/route.ts` |
 | `PATCH` | `/api/tasks/:id` | 更新 status | ✅ | 同上 |
 | `DELETE` | `/api/tasks/:id` | 删除任务（级联子任务） | ✅ | 同上 |
-| `POST` | `/api/tasks/:id/analyze` | AI 分析（缓冲 JSON，可返回澄清问题） | ✅ | `api/tasks/[id]/analyze/route.ts` |
+| `PATCH` | `/api/tasks/:id/archive` | 归档已完成计划或恢复归档计划 | ✅ | `api/tasks/[id]/archive/route.ts` |
+| `POST` | `/api/tasks/:id/analyze` | AI 分析，支持 NDJSON 阶段流或 JSON，可返回澄清问题 | ✅ | `api/tasks/[id]/analyze/route.ts` |
 | `PATCH` | `/api/tasks/:id/subtasks/:sid` | 切换子任务完成状态 | ✅ | `api/tasks/[id]/subtasks/[subtaskId]/route.ts` |
 | `GET` | `/api/subtasks` | 全量子任务+大任务JOIN | ✅ | `api/subtasks/route.ts` |
 | `GET/PATCH` | `/api/user/instruction` | 读取/保存当前账号手写 instruction | ✅ | `api/user/instruction/route.ts` |
@@ -519,7 +526,11 @@ RSC 根布局在 `getCurrentUser()` 阶段直接读 cookie 解出 user，首屏�
 ?withSubtasks=1: TaskWithSubtasksFull[] （含 subtasks: Subtask[]）
 ```
 
-#### `POST /api/tasks/:id/analyze` — 缓冲 JSON 响应
+#### `PATCH /api/tasks/:id/archive`
+
+请求体为 `{"archived":true}`（归档）或 `{"archived":false}`（恢复）。成功返回 `archivedAt`（时间戳或 `null`），重复设置同一状态返回当前值。未完成的计划返回 `409 PLAN_INCOMPLETE`，恢复时名额已满返回 `403 TASK_LIMIT_REACHED`，任务不存在或不属于当前会话时返回 `404 PLAN_NOT_FOUND`。
+
+#### `POST /api/tasks/:id/analyze` — JSON 与 NDJSON
 
 ```
 POST /api/tasks/:id/analyze
@@ -545,23 +556,21 @@ Content-Type: application/json
     "rawInput": "我想学 Python 数据分析",
     "startDate": "2026-12-02T00:00:00.000Z",
     "topicCategory": "编程",
-    "brief": { "assumptions": ["每周 6 小时"], "milestones": [] }
+    "planningBrief": { "assumptions": ["每周 6 小时"], "milestones": [] }
   }
 }
 
 失败时：
 {
   "ok": false,
-  "error": {
-    "code": "TIMEOUT",
-    "stage": "validate",
-    "retryable": true,
-    "message": "AI 分析超时，请重试"
-  }
+  "error": "AI 分析超时，请重试",
+  "code": "AI_TIMEOUT",
+  "stage": "validate",
+  "retryable": true
 }
 ```
 
-该接口不返回伪造的 token 进度或阶段完成事件。澄清分支不扣次、不写空计划；`INVALID_PLAN` 不写库并释放额度。
+请求 `Accept: application/x-ndjson` 时，规划执行阶段逐行返回 `{"type":"stage","stage":"intent"}` 等事件，并以 `{"type":"result","data":{...}}` 携带最终结果。前置校验及部分澄清分支可能直接返回 JSON，客户端按响应 `Content-Type` 解析。澄清答案以 `answers` 对象提交到同一任务。澄清不扣次、不写空计划，`INVALID_PLAN` 保留旧计划并释放额度。
 
 #### `GET /api/subtasks` 响应结构（`SubtaskWithTask[]`）
 ```typescript
@@ -656,6 +665,7 @@ CREATE TABLE tasks (
   planning_brief JSONB NOT NULL DEFAULT '{}', -- 目标日期/假设/里程碑/澄清答案
   start_date  TIMESTAMPTZ,           -- 排期锚点（AI分析后计算写入）
   status      TEXT NOT NULL DEFAULT 'active',  -- active | done
+  archived_at TIMESTAMPTZ,           -- 0014：非空表示已归档
   total_days  INTEGER NOT NULL DEFAULT 0,       -- max(startDay+durationDays)
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()

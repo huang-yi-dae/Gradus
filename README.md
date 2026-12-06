@@ -64,7 +64,7 @@
 - **彻底杜绝 LLM 编造 404 假链接**：
   - **Stage 1（意图定义）**：LLM 仅产出标准化的搜索意图与筛选关键词，硬性约束禁止 LLM 直接生成 URL。
   - **Stage 2（实网检索）**：服务层按豆包 → 腾讯元宝 → 博查 → Tavily → SerpAPI → Brave 的顺序检索，再对白名单权威域名（官方文档、Bilibili 精品课、arXiv 论文、GitHub 高星仓库等）进行实网抓取与可学性校验。
-  - **四维可信度校验**：异步对链接进行 HTTP 存活、域名权威、发布时效与内容可学性检测，直观展示可信度标识（Verified / Search Only）。
+  - **资源状态**：用 GET 检查链接，对课程详情页识别开放、结课或关闭的证据。界面分别标注链接可达、确认开放、失效、无法确认和搜索入口。[资源验证与复检](./docs/knowledge/tasks-and-planning.md)
 
 ### 3. 📅 认知负荷与全局接续排期（Smart Cognitive Scheduler）
 - **全局接续算法**：新任务根据历史未完成规划自动计算起跑日期，多任务之间智能衔接、杜绝堆叠。
@@ -296,7 +296,8 @@ bun run ds:ui        # 页面采用表、缺失组件与旧样式残留检查
 | `POST` | `/api/auth/login` | 用户登录 | 公开（限流） |
 | `POST` | `/api/tasks` | 创建新的学习大任务 | 自动 Session |
 | `GET` | `/api/tasks` | 获取当前用户的任务列表与完成度 | 自动 Session |
-| `POST` | `/api/tasks/:id/analyze` | 触发 AI 规划流水线，可返回澄清问题或结构化错误 | 自动 Session |
+| `POST` | `/api/tasks/:id/analyze` | 运行 AI 规划，支持 NDJSON 阶段事件及 JSON，必要时返回澄清问题 | 自动 Session |
+| `PATCH` | `/api/tasks/:id/archive` | 归档已完成计划或恢复归档计划 | 自动 Session |
 | `PATCH` | `/api/tasks/:id/subtasks/:sid` | 切换指定子任务的完成打卡状态 | 自动 Session |
 | `GET` | `/api/user/stats` | 获取用户专注时长、打卡连击与认知分布统计 | 自动 Session |
 

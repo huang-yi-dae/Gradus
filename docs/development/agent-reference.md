@@ -42,13 +42,15 @@ Commerce is disabled by default. The public Gradus deployment uses `GRADUS_PAYME
 
 ## AI planning, resources, and scheduling
 
-The planning entry point is `src/app/api/tasks/[id]/analyze/route.ts`. It returns one buffered JSON response after these stages:
+The planning entry point is `src/app/api/tasks/[id]/analyze/route.ts`. Clients can request `Accept: application/x-ndjson` for stage events and a final result. The route also supports ordinary JSON and may return it directly for preflight errors or clarification. The pipeline runs these steps:
 
 1. Fetch content from an input URL when possible.
-2. Infer intent with `src/lib/ai/prompts.ts`.
+2. Infer intent with `src/lib/ai/prompts.ts`; return 2–4 clarification questions when the goal lacks essential constraints.
 3. Generate resource search intents, resolve real links through `src/lib/tavily.ts` and its registered search providers, then validate them.
-4. Generate 4 to 8 scheduled subtasks.
-5. Validate the plan and regenerate it when the validation or Bloom progression fails.
+4. Generate 4 to 8 scheduled subtasks with Bloom levels, deep-work hours, and milestones.
+5. Validate the plan and regenerate it with a bounded retry policy when structure, resources, or time budget checks fail.
+
+The workspace and planning dialog show only server-reported stages. Submit clarification answers on the same task via `answers`. Clarification preserves the brief without charging a planning credit. See the [analysis API contract](../PRD.md#62-关键接口详解).
 
 `src/lib/scheduler.ts` owns cross-task start dates, daily slot allocation, Bloom sequencing, and review-node suggestions. Keep scheduling user-scoped and do not move AI calls into client components.
 
@@ -59,11 +61,11 @@ The route directory is the source of truth. Current groups are:
 | Group | Routes |
 |---|---|
 | Auth | `auth/register`, `login`, `logout`, `me`, `config`, `send-code`, `reset-password`, `reset-password/code`, and `oauth/watcha` (plus `oauth/watcha/callback`). |
-| Tasks | `tasks`, `tasks/[id]`, `tasks/[id]/analyze`, `tasks/[id]/subtasks/[subtaskId]`, and `subtasks`. |
-| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `membership/codes`, `membership/records`, and `membership/redeem`. |
+| Tasks | `tasks`, `tasks/[id]`, `tasks/[id]/archive`, `tasks/[id]/analyze`, `tasks/[id]/subtasks/[subtaskId]`, and `subtasks`. |
+| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/instruction`, `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `membership/codes`, `membership/records`, and `membership/redeem`. |
 | Payments | `payments/summary`, `payments/watcha/access`, `payments/orders`, `payments/orders/[id]`, and `payments/alipay/notify`; the Watcha routes serve the current public purchase flow. |
 | Resources | `resources/preview` fetches and summarizes a single URL for the in-app resource preview. |
-| Other services | `notifications`, `notifications/cron/daily-digest`, `notifications/test`, `cron/cleanup`, `app/check-update`, and `mcp` (MCP server endpoint). |
+| Other services | `notifications`, `notifications/cron/daily-digest`, `notifications/test`, `cron/cleanup`, `cron/resource-recheck`, `calendar/ics`, `admin/providers`, `app/check-update`, and `mcp` (MCP server endpoint). |
 
 ## Database
 
@@ -80,7 +82,8 @@ Use the design-system documents before changing UI. The useful checks are:
 | `bun run audit:parity -- --live=http://localhost:3000` | Compare the running implementation with the visual reference. |
 | `bun run audit:modals` | A modal or other interactive overlay changes. |
 | `bun run audit:colors` | Component color usage changes. |
-| `bun run ds:tokens`, `ds:imports`, `ds:vars` | UI implementation or token usage changes. |
+| `bun run ds:tokens`, `ds:imports`, `ds:vars`, `ds:ui` | UI implementation, token usage, or page adoption changes. |
+| `bun run lint` | Includes the `gradus/icon-stroke` rule for UI icons. |
 
 Without a local database, use `/task/parity-probe` for task/detail visual checks. The audits measure browser-computed values; do not replace them with subjective visual comparison.
 

@@ -24,6 +24,7 @@
 - 客户端会话使用 `useSessionUser`。副作用依赖 `user?.id`，不要依赖整个 `user` 对象。
 - 页面组件不直接取数；请求逻辑放在 `src/lib/api/`，使用 `@/` 别名。
 - UI 原语只能从 `@/components/ui/<file>` 深路径具名导入；使用语义 Token，不新增裸色值或临时 UI 原语。
+- 中文界面的操作、状态、单位和无障碍名称使用中文。省略装饰性眉题与副标题，保留操作说明、表单约束、反馈和用户内容原文。[界面语言](./docs/knowledge/frontend.md#界面语言)
 - 图标直接从 `lucide-react` 具名导入，统一 `strokeWidth={2}`；新增页面必须登记 `scripts/ds-check/ui-adoption-map.json`。
 - 一文件一组件：页面软/硬上限 30/50 行，功能组件 150/250 行，工具函数 80/150 行。第二个组件应拆文件。
 

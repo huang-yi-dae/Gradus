@@ -4,7 +4,7 @@
 
 ## 从目标到计划
 
-分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送同一份结果信封；普通 JSON 客户端保持原契约。失败事件保留已发生阶段，取消会中止服务端调用。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。
+分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送结果信封。普通请求以及流开始前的校验和部分澄清分支直接返回 JSON，客户端按响应类型解析。失败结果可携带阶段，取消会通知服务端中止流内工作。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。
 
 1. `POST /api/tasks` 校验用户和任务容量，创建目标记录。`GET /api/tasks?withSubtasks=1` 读取当前用户的计划及子任务。[任务 API](../../src/app/api/tasks/route.ts) · [客户端 API](../../src/lib/api/tasks.ts)
 2. `POST /api/tasks/[id]/analyze` 在已有目标上运行规划。服务端解析输入，结合用户手写的规划偏好理解目标。需要补充信息时，保存规划草稿并返回澄清问题，用户回答后在同一任务上继续。[分析路由](../../src/app/api/tasks/[id]/analyze/route.ts) · [规划草稿](../../src/lib/ai/planning-brief.ts) · [偏好 API](../../src/app/api/user/instruction/route.ts)
@@ -20,5 +20,5 @@
 
 - `tasks` 保存目标、开始日期和 `planning_brief`。`subtasks` 保存各步骤的排序、相对起始日、持续天数、完成状态、认知层级和资源。[任务表结构](../../src/lib/db/schema/tasks.ts)
 - 排期器读取当前用户已有的安排，计算新计划的接续位置及子任务时间。今日路线、甘特和日历使用这些计划日期展示任务。日历导出通过当前会话读取用户自己的子任务并生成 ICS。[排期器](../../src/lib/scheduler.ts) · [日历模型](../../src/lib/calendar/calendar-model.ts) · [ICS 接口](../../src/app/api/calendar/ics/route.ts)
-- 已生成且全部步骤完成的计划可手动归档；`archived_at` 非空时不占学习计划名额，仍保留在归档区供查阅，详情页只读且不进入今日排期，恢复后可继续编辑。归档时智能分析面板清除该计划的选中状态并隐藏其条目，服务端确认恢复后可重新选中并重排。恢复与新建共用容量校验，由用户行事务锁保证并发不超额。部署前执行迁移 `0014_task_archive.sql`（`bun run db:migrate`）。
+- 已生成且全部步骤完成的计划可手动归档；`archived_at` 非空时不占学习计划名额，仍保留在归档区供查阅，详情页只读且不进入今日排期，恢复后可继续编辑。归档时智能分析面板清除该计划的选中状态并隐藏其条目，服务端确认恢复后可重新选中并重排。`PATCH /api/tasks/:id/archive` 接收 `archived` 布尔值，返回 `archivedAt`。恢复与新建共用容量校验，由用户行事务锁保证并发不超额。部署前执行迁移 `0014_task_archive.sql`（`bun run db:migrate`）。[归档路由](../../src/app/api/tasks/%5Bid%5D/archive/route.ts) · [接口契约](../PRD.md#62-关键接口详解)
 - 计划详情与子任务操作经任务接口持久化。改动排期或完成状态时，优先复用任务和日期模型，检查受影响视图是否仍一致。[任务查询](../../src/lib/db/queries/tasks.ts) · [任务详情 API](../../src/app/api/tasks/[id]/route.ts) · [子任务 API](../../src/app/api/tasks/[id]/subtasks/[subtaskId]/route.ts)
