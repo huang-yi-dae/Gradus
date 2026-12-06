@@ -49,6 +49,18 @@ test("通用兜底：结课与在开信号同时出现时保持 unknown（不确
   expect(check.status).toBe("unknown");
 });
 
+test("课程站文章与视频里的报名词不代表课程开放", () => {
+  expect(detectEnrollmentStatus("https://www.icourse163.org/article/1", "<p>正在开课，论坛报名中</p>").status).toBe("unknown");
+  expect(detectEnrollmentStatus("https://example.com/blog/1", "<p>课程已结束</p>").status).toBe("unknown");
+  expect(detectEnrollmentStatus("https://www.bilibili.com/video/BV1", "<button>播放</button>").status).toBe("unknown");
+});
+
+test("页面源代码和普通加入按钮不足以确认当前开课", () => {
+  const url = "https://www.icourse163.org/course/NEU-123";
+  expect(detectEnrollmentStatus(url, "<script>const s = '正在开课'</script><!-- 当前开课已结束 --><button>立即加入</button>").status).toBe("unknown");
+  expect(detectEnrollmentStatus(url, "<p>当前开课已结束</p><button>立即加入</button>").status).toBe("ended");
+});
+
 test("没有任何相关文案时保持 unknown", () => {
   expect(detectEnrollmentStatus("https://example.com/a", "<p>一篇普通文章</p>").status).toBe("unknown");
   expect(detectEnrollmentStatus("https://example.com/a", "").status).toBe("unknown");

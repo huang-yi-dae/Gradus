@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 天梯任务行（对照 `steps.html` 的 `.step-task`）：
  * 8px 层级色轨 + 墨框方勾 + 标题/所属计划 + 右侧层级与时长。
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
+  const zh = useChinese();
   const { level, config, known } = bloomOf(item);
   const color = known ? bloomChromatic(level) : T.lineCheck;
   const daily = deepHoursOf(item);
@@ -73,13 +76,13 @@ export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
         </h3>
         <p className="mt-1 overflow-hidden text-ellipsis whitespace-nowrap text-body-sm text-text-2">
           {item.taskTitle}
-          {` · ${item.durationDays} 天 · ${daily.hours}h/天`}
+          {` · ${item.durationDays} 天 · ${daily.hours}${zh ? " 小时/天" : "h/天"}`}
         </p>
       </div>
 
       <div className="text-right">
         <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
-          {known ? `L${level} ${config.name}` : "层级未标注"}
+          {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
         </b>
         <span className="mt-1 block font-mono text-caption whitespace-nowrap text-text-3">
           {item.durationDays} 天

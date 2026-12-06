@@ -1,49 +1,51 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Card } from "@/components/ui/card";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
+import { analysisStageLabel } from "@/components/home/analysis-pipeline";
+import type { Phase } from "@/components/home/analysis-types";
+import { nodeState, RITUAL_STAGES, stageIndexOf } from "./ritual-phases";
 import { ProgressBar } from "./progress-bar";
-import { progressPct, RITUAL_STAGES, stageIndexOf } from "./ritual-phases";
 
 interface RitualStageCardProps {
-  phase: string;
-  elapsedSec: number;
+  phase: Phase;
+  goal: string;
+  failedFrom?: Phase;
 }
 
-/**
- * 屏三「当前阶段卡」：眉题 + 百分比 + 黄色进度条 + 阶段说明 + 三项统计。
- * 统计只放组件真实持有的量（阶段序号、流式增量、剩余阶段），
- * 子任务 / 资源 / 校验计数需要流水线结果，本弹层不持有，故不虚构。
- */
-export function RitualStageCard({ phase, elapsedSec }: RitualStageCardProps) {
-  const index = Math.min(stageIndexOf(phase), RITUAL_STAGES.length - 1);
+/** 当前阶段卡：显示真实阶段，不按耗时伪造百分比。 */
+export function RitualStageCard({ phase, goal, failedFrom }: RitualStageCardProps) {
+  const zh = useChinese();
+  const index = Math.min(stageIndexOf(phase === "error" && failedFrom ? failedFrom : phase), RITUAL_STAGES.length - 1);
   const stage = RITUAL_STAGES[index];
-  const pct = progressPct(phase, elapsedSec);
-  const remaining = Math.max(RITUAL_STAGES.length - index - (phase === "done" ? 0 : 1), 0);
+  const activeIndex = stageIndexOf(phase);
+  const doneCount = RITUAL_STAGES.filter((_, i) => nodeState(i, phase, failedFrom) === "done").length;
+  const remaining = Math.max(RITUAL_STAGES.length - doneCount, 0);
+  const label = phase === "revise" ? "计划修订" : phase === "saving" ? "保存计划"
+    : phase === "error" ? "分析中断" : phase === "clarification" ? "等待补充目标"
+    : phase === "done" ? "规划完成" : phase === "idle" || phase === "running" ? "等待启动" : analysisStageLabel(phase);
 
   const stats: Array<{ value: string; label: string }> = [
-    { value: `${Math.min(index + 1, RITUAL_STAGES.length)} / ${RITUAL_STAGES.length}`, label: "流水线阶段" },
-    { value: `${elapsedSec}`, label: "流式增量" },
-    { value: phase === "done" ? "0" : `${remaining}`, label: "剩余阶段" },
+    { value: `${doneCount} / ${RITUAL_STAGES.length}`, label: "已完成阶段" },
+    { value: phase === "saving" ? "正在落库" : phase === "done" ? "规划完成" : label, label: "真实状态" },
+    { value: phase === "done" || phase === "error" ? "0" : `${remaining}`, label: "剩余阶段" },
   ];
 
   return (
     <Card tone="soft" className="gap-0 px-[18px] py-3.5">
-      <div className="mb-[9px] flex items-baseline justify-between">
-        <Eyebrow>
-          Stage {index + 1} · {stage.name}
-        </Eyebrow>
-        <b className="text-[20px] leading-[32px] font-black">{pct}%</b>
+      <div className="mb-[9px] flex items-baseline justify-between gap-3">
+        <Eyebrow>{zh ? `第 ${Math.min(activeIndex + 1, 4)} 阶段` : `Stage ${Math.min(activeIndex + 1, 4)}`} · {label}</Eyebrow>
+        <Mono className="text-text-3">{phase === "error" ? "已暂停" : phase === "done" ? "4 / 4" : "进行中"}</Mono>
       </div>
-
-      <ProgressBar percent={pct} label="当前阶段进度" />
-
-      <p className="mt-[9px] text-body leading-[20px] text-text-2">{stage.desc}</p>
-
+      <ProgressBar percent={RITUAL_STAGES.length ? (doneCount / RITUAL_STAGES.length) * 100 : 0} label="已完成规划阶段" />
+      <p className="mt-[9px] line-clamp-1 text-body text-ink" title={goal}>{goal}</p>
+      <p className="mt-1 text-body leading-[20px] text-text-2">{zh ? stage.desc.replace("Bloom ", "布鲁姆").replace("URL ", "链接") : stage.desc}</p>
       <div className="mt-[11px] grid grid-cols-3 gap-px overflow-hidden rounded-icon border border-bd-field bg-bd-field">
         {stats.map((s) => (
-          <div key={s.label} className="bg-white p-[7px] text-center">
-            <b className="block text-title leading-[30px] font-black">{s.value}</b>
+          <div key={s.label} className="min-w-0 bg-white p-[7px] text-center">
+            <b className="block truncate text-body font-bold">{s.value}</b>
             <Mono className="mt-[3px] block text-2xs text-text-3">{s.label}</Mono>
           </div>
         ))}

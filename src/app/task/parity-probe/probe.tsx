@@ -68,8 +68,7 @@ export function TaskDetailProbe({
       {ritual && (
         <AiGenerationRitualModal
           goal={PROBE_TASK.rawInput ?? PROBE_TASK.title}
-          phase={ritual}
-          elapsedSec={ritual === "done" ? 0 : 41}
+          phase={ritual as import("@/components/home/analysis-types").Phase}
           onMinimize={() => {}}
           onApply={() => {}}
           onDone={() => {}}

@@ -6,6 +6,7 @@ import {
   useSubtaskRowById,
   useSubtaskRows,
   useTaskList,
+  useArchivedTaskList,
 } from "@/features/tasks/use-tasks";
 import type { NavView } from "@/components/layout/nav-items";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
@@ -22,6 +23,7 @@ import { useHomeFilters } from "./use-home-filters";
 import { useHomeOverlays } from "./use-home-overlays";
 import { useHomeHotkeys } from "./use-home-hotkeys";
 import { useHomeTaskToggle } from "./use-home-task-toggle";
+import { usePlanArchive } from "./use-plan-archive";
 
 /**
  * 首页编排层（审计 §5.4：HomeScreen 只编排，零 fetch、零业务派生）：
@@ -31,13 +33,14 @@ import { useHomeTaskToggle } from "./use-home-task-toggle";
  * 布局 = TopNav（顶部横向导航，时间色谱共用外壳）+ HomeWorkspace（中央列 + 右栏）
  * + MobileTabBar（移动端底部 Tab）。
  */
-export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
+export function HomePage({ initialView = "today", commerceEnabled = false }: { initialView?: NavView; commerceEnabled?: boolean }) {
   const user = useSessionUser((s) => s.auth.user);
   const [calendar, setCalendar] = useState<{ date: string | null; showingDay: boolean }>({ date: null, showingDay: false });
   const [panelRevealRequest, setPanelRevealRequest] = useState(0);
   const [currentView, setCurrentView] = useState<NavView>(initialView);
 
   const tasksList = useTaskList();
+  const archivedTasks = useArchivedTaskList();
   const subtaskRows = useSubtaskRows();
 
   const panel = useAnalysisPanel();
@@ -46,9 +49,10 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
     removeEntry: panel.removeEntry,
     showToast,
   });
-  const overlays = useHomeOverlays(user, tasksList);
+  const { handleArchive, archiveBusyIds } = usePlanArchive(showToast);
+  const overlays = useHomeOverlays(user, tasksList, archivedTasks);
   const detailSubtask = useSubtaskRowById(overlays.detailSubtaskId);
-  const detailTask = tasksList.find((task) => task.id === overlays.detailTaskId) ?? null;
+  const detailTask = overlays.detailTask;
 
   const data = useHomeData({
     userId: user?.id ?? null,
@@ -118,6 +122,7 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
     >
       <TopNav
         currentView={currentView}
+        commerceEnabled={commerceEnabled}
         onSelectView={switchView}
         todayPendingCount={filters.todayPendingCount}
         totalPlansCount={tasksList.length}
@@ -145,6 +150,10 @@ export function HomePage({ initialView = "today" }: { initialView?: NavView }) {
         narrow={isTablet}
         onToggleSubtask={handleToggleSubtask}
         onViewPlan={handleViewPlan}
+        archivedTasks={archivedTasks}
+        onArchiveTask={(id) => { void handleArchive(id, true); }}
+        onRestoreTask={(id) => { void handleArchive(id, false); }}
+        archiveBusyIds={archiveBusyIds}
       />
 
       <MobileTabBar

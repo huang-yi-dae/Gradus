@@ -12,7 +12,7 @@ export function shouldAlertResourceTransition(previous: ResourceCheckStatus, cur
 }
 
 export function classifyResourceCheck(resource: ValidatedResource) {
-  const missing = resource.url_status === "not_found" || resource.http_status === 410;
+  const missing = resource.url_status === "not_found" || resource.http_status === 404 || resource.http_status === 410;
   const reachable = resource.url_status === "ok" || resource.url_status === "redirect";
   const status: ResourceCheckStatus = reachable ? resource.content_status ?? "unknown" : "unknown";
   const evidence = missing ? "资源页面返回未找到或已移除。"

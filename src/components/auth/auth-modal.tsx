@@ -1,5 +1,8 @@
 "use client";
 
+import { displayError } from "@/lib/i18n/display-error";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import {
   useState,
   useEffect,
@@ -36,6 +39,7 @@ export function AuthModal({
   initialMode?: Mode;
   onClose: () => void;
 }) {
+  const zh = useChinese();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [resetOpen, setResetOpen] = useState(false);
   const [name, setName] = useState("");
@@ -90,7 +94,7 @@ export function AuthModal({
       // 业务失败可能藏在 HTTP 错误信封（429 的 waitSeconds）或 2xx 的 ok:false
       const data = (res.ok ? res.data : (res.data ?? {})) as SendCodeResult;
       if (!res.ok || !data.ok) {
-        toast.error(data.error || (!res.ok ? res.message : "") || "发送验证码失败");
+        toast.error(displayError(data.error || (!res.ok ? res.message : ""), "发送验证码失败", zh));
         if (data.waitSeconds) setCountdown(data.waitSeconds);
         return;
       }
@@ -159,14 +163,14 @@ export function AuthModal({
           toast.error("操作过于频繁，请稍后再试");
         } else {
           const data = (res.data ?? {}) as CredentialAuthResult;
-          toast.error(data.error || res.message || failLabel);
+          toast.error(displayError(data.error || res.message, failLabel, zh));
         }
         return;
       }
 
       const data = res.data;
       if (!data.ok) {
-        toast.error(data.error ?? failLabel);
+        toast.error(displayError(data.error, failLabel, zh));
         return;
       }
 
@@ -213,11 +217,11 @@ export function AuthModal({
       title={isRegister ? "创建账号" : "登录"}
       bodyClassName="p-0"
     >
-      <p className="px-6 pt-1 text-sm text-muted-foreground">
+      {(!zh || isRegister) && (<p className="px-6 pt-1 text-sm text-muted-foreground">
         {isRegister
           ? "免费注册账号，把临时状态下的学习任务保留下来"
           : "用邮箱和密码登录，继续你的学习计划"}
-      </p>
+      </p>)}
 
       <div className="mt-4 flex border-b border-border">
         <ModeTab
@@ -263,7 +267,7 @@ export function AuthModal({
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setEmail(e.target.value)
               }
-              placeholder="you@example.com"
+              placeholder={zh ? "请输入邮箱地址" : "you@example.com"}
               autoComplete="email"
               disabled={submitting}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-foreground/40 focus:ring-2 focus:ring-foreground/10 disabled:opacity-60"

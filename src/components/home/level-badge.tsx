@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 等级徽章（成长体系 Lv. 进度条）。
  * 从 achievement-panel.tsx 拆出：一个文件只导出一个组件（AGENTS.md §13）。
@@ -27,6 +29,7 @@ export const LEVEL_ICONS: Array<{ threshold: number; Icon: typeof Sprout }> = [
 ];
 
 export function LevelBadge() {
+  const zh = useChinese();
   const { t } = useTranslation();
   // Phase 3：订阅模块级 stats store，与统计卡行共享同一份数据，不再各自 fetch
   const stats = useUserStats();
@@ -43,7 +46,7 @@ export function LevelBadge() {
   return (
     <Badge state="plan" className="gap-2">
       <Icon size={14} aria-hidden="true" style={{ color }} />
-      <span>Lv.{level.name}</span>
+      <span>{zh ? level.name : `Lv.${level.name}`}</span>
       <span aria-hidden="true" className="h-1 w-14 overflow-hidden rounded-full bg-bd-card">
         <span
           className="block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500"

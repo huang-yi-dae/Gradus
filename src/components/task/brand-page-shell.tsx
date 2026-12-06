@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { Mono } from "@/components/ui/eyebrow";
@@ -29,6 +31,7 @@ export function BrandPageShell({
   railHref,
   children,
 }: BrandPageShellProps) {
+  const zh = useChinese();
   return (
     <div
       data-slot="page-canvas"
@@ -48,10 +51,10 @@ export function BrandPageShell({
         </Link>
         {railHref ? (
           <Link href={railHref}>
-            <Mono className="text-text-3 underline">{railLabel}</Mono>
+            <Mono className="text-text-3 underline">{zh && railLabel === "TASK DETAIL" ? "任务详情" : railLabel}</Mono>
           </Link>
         ) : (
-          <Mono className="text-text-3">{railLabel}</Mono>
+          <Mono className="text-text-3">{zh && railLabel === "TASK DETAIL" ? "任务详情" : railLabel}</Mono>
         )}
       </nav>
 

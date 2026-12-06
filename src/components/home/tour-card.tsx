@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X, Zap } from "lucide-react";
 
@@ -36,6 +38,7 @@ export function TourCard({
   onJumpTo,
   onTryExample,
 }: TourCardProps) {
+  const zh = useChinese();
   const Icon = step.icon;
 
   return (
@@ -63,7 +66,7 @@ export function TourCard({
                 <Icon size={20} />
               </span>
               <div className="min-w-0">
-                <Mono className="block text-2xs text-text-3">{step.badge}</Mono>
+                <Mono className="block text-2xs text-text-3">{zh ? `第 ${currentStepIndex + 1} 步` : step.badge}</Mono>
                 <h3 className="text-title-sm leading-tight font-black">{step.title}</h3>
               </div>
             </div>
@@ -72,14 +75,14 @@ export function TourCard({
               size="icon-sm"
               onClick={onClose}
               aria-label="关闭引导"
-              title="跳过新手引导 (ESC)"
+              title={zh ? "跳过新手引导" : "跳过新手引导 (ESC)"}
             >
               <X size={16} />
             </Button>
           </div>
 
           {/* 正文 */}
-          <p className="text-body leading-relaxed text-text-2">{step.description}</p>
+          <p className="text-body leading-relaxed text-text-2">{zh ? step.descriptionZh : step.description}</p>
 
           {step.exampleGoal && (
             <div className="rounded-field border border-dashed border-bd-check bg-cream-light px-3 py-2.5">
@@ -90,9 +93,9 @@ export function TourCard({
               <Button
                 variant="secondary"
                 className="mt-2 h-auto w-full justify-between gap-2 px-3 py-2 text-caption font-semibold"
-                onClick={() => onTryExample(step.exampleGoal!)}
+                onClick={() => onTryExample(zh ? "学习日语假名，能读写常见词语" : step.exampleGoal!)}
               >
-                <span className="truncate">{step.exampleGoal}</span>
+                <span className="truncate">{zh ? "试试示例目标" : step.exampleGoal}</span>
                 <span className="flex flex-none items-center gap-0.5 font-bold">
                   一键拆解
                   <ChevronRight size={14} />

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 底部快捷键提示条（移动端隐藏）：日期 + 共用 <Kbd> 键帽 + 重新观看引导入口。
  */
@@ -17,7 +19,8 @@ const KEYS: Array<[string, string]> = [
 ];
 
 export function KbdFooter() {
-  const todayStr = new Date().toLocaleDateString(getResolvedLocale(), {
+  const zh = useChinese();
+  const todayStr = new Date().toLocaleDateString(zh ? "zh-CN" : getResolvedLocale(), {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -30,7 +33,7 @@ export function KbdFooter() {
         <TourHelpButton />
         {KEYS.map(([key, label]) => (
           <span key={key} className="flex items-center gap-1.5">
-            <Kbd>{key}</Kbd>
+            <Kbd>{zh ? ({ Space: "空格键", N: "字母键", "⌘K": "组合键" }[key] ?? key) : key}</Kbd>
             <Mono className="text-micro text-text-3">{label}</Mono>
           </span>
         ))}

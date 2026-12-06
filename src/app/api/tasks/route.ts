@@ -8,6 +8,8 @@ import {
 } from "@/lib/db/queries";
 import { checkTaskCreationQuota, checkTaskOpQuota, incrementTaskOpUsage } from "@/lib/membership/quota";
 import { parseTaskTags } from "@/lib/task-tags";
+import { ensureSchema } from "@/lib/db/ensure-schema";
+import { withPlanCapacityLock } from "@/lib/db/queries/plan-capacity";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -31,21 +33,6 @@ export async function POST(request: NextRequest) {
   const limited = enforceRateLimit(`tasks:create:${auth.user.id}`, 30, 60_000);
   if (limited) return limited;
 
-  // 1. 会员等级与任务容量校验（普通用户最多同时拥有 2 个任务）
-  const taskQuota = await checkTaskCreationQuota(auth.user.id);
-  if (!taskQuota.allowed) {
-    return NextResponse.json(
-      {
-        error: taskQuota.reason || "任务创建数量已达当前会员等级上限",
-        code: "TASK_LIMIT_REACHED",
-        current: taskQuota.current,
-        limit: taskQuota.limit,
-        tier: taskQuota.tier,
-      },
-      { status: 403 }
-    );
-  }
-
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
@@ -65,25 +52,23 @@ export async function POST(request: NextRequest) {
 
   const tags = parseTaskTags((body as { tags?: unknown }).tags);
 
-  // 2. 只读校验；创建真正成功后才会递增操作记录。
-  const taskOpQuota = await checkTaskOpQuota(auth.user.id, "create");
-  if (!taskOpQuota.allowed) {
-    return NextResponse.json(
-      {
-        error: taskOpQuota.reason || "今日新建与删除任务操作已达上限",
-        code: "TASK_OP_LIMIT_REACHED",
-        current: taskOpQuota.current,
-        limit: taskOpQuota.limit,
-        tier: taskOpQuota.tier,
-      },
-      { status: 403 }
-    );
-  }
-
   try {
-    const task = await createTask(auth.user.id, title, tags);
-    await incrementTaskOpUsage(auth.user.id);
-    return NextResponse.json(task, { status: 201 });
+    await ensureSchema().catch((err) => console.warn("[tasks] ensureSchema failed:", err));
+    return await withPlanCapacityLock(auth.user.id, async (tx) => {
+      const quota = await checkTaskCreationQuota(auth.user.id, tx);
+      if (!quota.allowed) {
+        return NextResponse.json({ error: quota.reason, code: "TASK_LIMIT_REACHED",
+          current: quota.current, limit: quota.limit, tier: quota.tier }, { status: 403 });
+      }
+      const ops = await checkTaskOpQuota(auth.user.id, "create", tx);
+      if (!ops.allowed) {
+        return NextResponse.json({ error: ops.reason, code: "TASK_OP_LIMIT_REACHED",
+          current: ops.current, limit: ops.limit, tier: ops.tier }, { status: 403 });
+      }
+      const task = await createTask(tx, auth.user.id, title, tags);
+      await incrementTaskOpUsage(auth.user.id, tx);
+      return NextResponse.json(task, { status: 201 });
+    });
   } catch (err) {
     console.error("[api/tasks] createTask failed with DB error:", err);
     return NextResponse.json(

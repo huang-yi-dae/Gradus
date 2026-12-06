@@ -28,7 +28,7 @@ export function TodayListEmpty({ selectedTag, showOnlyPending, onClearTag, onSho
       <p className="mt-1 text-body-sm leading-[1.6] text-text-2">
         {selectedTag
           ? t("home.todayEmptyTag", "当前标签下没有符合条件的任务，可清除筛选查看全部。")
-          : t("home.todayEmptyHint", "切换筛选可查看已完成的任务，或去左侧输入新的学习目标。")}
+          : t("home.todayEmptyHint", "可以查看其他日期，或从顶部新建学习计划。")}
       </p>
       <div className="mt-3 flex justify-center">
         {selectedTag ? (

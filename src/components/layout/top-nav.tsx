@@ -1,5 +1,8 @@
 "use client";
 
+import { PurchaseCreditsButton } from "@/components/membership/purchase-credits-button";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 时间色谱共用外壳 · 顶部横向导航条（design-demos/time-chromatics/time.css 的 .top）。
  *
@@ -26,6 +29,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 interface TopNavProps {
   currentView: NavView;
+  commerceEnabled: boolean;
   onSelectView: (view: NavView) => void;
   todayPendingCount: number;
   totalPlansCount: number;
@@ -40,6 +44,7 @@ const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"] as const;
 
 export function TopNav({
   currentView,
+  commerceEnabled,
   onSelectView,
   todayPendingCount,
   totalPlansCount,
@@ -49,6 +54,7 @@ export function TopNav({
   onNewPlan,
   showLevelBadge,
 }: TopNavProps) {
+  const zh = useChinese();
   // 日期标签依赖客户端当前时间，挂载后再计算，避免 SSR 与客户端不一致
   const [dateLabel, setDateLabel] = useState("");
   useEffect(() => {
@@ -66,7 +72,7 @@ export function TopNav({
       <Link
         href="/app"
         className="flex min-w-0 shrink items-center gap-2 transition-opacity hover:opacity-85 sm:gap-2.5"
-        aria-label="拾级 Gradus 首页"
+        aria-label={zh ? "拾级首页" : "拾级 Gradus 首页"}
       >
         <GradusLogo size={26} />
         <span className="truncate whitespace-nowrap font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink sm:text-title-lg">
@@ -149,7 +155,7 @@ export function TopNav({
           type="button"
           id="nav-btn-new-plan"
           onClick={onNewPlan}
-          title="新建学习任务 (N)"
+          title={zh ? "新建学习任务" : "新建学习任务 (N)"}
           aria-label="新建学习任务"
           className="flex size-[32px] shrink-0 items-center justify-center gap-1.5 text-body-sm font-bold transition-transform duration-[.16s] ease-out hover:-translate-y-px sm:h-[34px] sm:w-auto sm:px-3"
           style={{ background: T.ink, color: T.bg }}
@@ -165,7 +171,7 @@ export function TopNav({
         <IconButton
           id="nav-btn-command-palette"
           onClick={onOpenPalette}
-          title="搜索 / 命令 (⌘K)"
+          title={zh ? "搜索与指令" : "搜索 / 命令 (⌘K)"}
           aria-label="打开命令面板"
           className="size-[32px] rounded-none p-0 text-body sm:size-[34px]"
         >
@@ -174,6 +180,7 @@ export function TopNav({
 
         <ThemeToggle className="size-[32px] rounded-none sm:size-[34px]" />
 
+        {commerceEnabled && <PurchaseCreditsButton compact />}
         <UserBadge compact />
       </div>
     </header>

@@ -16,6 +16,9 @@
 
 export type EnrollmentStatus = "available" | "ended" | "closed" | "unknown";
 
+// 旧版会把未跟随的跳转和泛化页面文案当作正向证据。
+export const RESOURCE_VERIFICATION_VERSION = 1;
+
 export interface EnrollmentCheck {
   status: EnrollmentStatus;
   /** 命中的原文片段（用于给用户解释「为什么说它学不了」） */
@@ -44,9 +47,9 @@ const PLATFORM_RULES: PlatformRule[] = [
   {
     id: "icourse163",
     hosts: ["icourse163.org"],
-    ended: [/当前开课已结束/, /已关闭该学期/, /该学期已关闭/, /课程已下架/],
-    closed: [/无法查看/],
-    available: [/正在开课/, /立即加入/, /报名中/, /选课已开放/],
+    ended: [/当前开课已结束/, /已关闭该学期/, /该学期已关闭/],
+    closed: [/课程已下架/, /无法查看该课程/],
+    available: [/正在开课/, /报名中/, /选课已开放/],
   },
   {
     id: "xuetangx",
@@ -110,7 +113,8 @@ const GENERIC_AVAILABLE: RegExp[] = [
 /** 去标签 + 折叠空白，得到可做文案匹配的纯文本 */
 export function stripHtml(html: string): string {
   return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ")
+    .replace(/<(script|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -141,6 +145,23 @@ export function enrollmentPlatformOf(url: string): string | null {
   return null;
 }
 
+export function isCoursePage(url: string): boolean {
+  try {
+    const { pathname } = new URL(url);
+    if (/\/(?:blog|articles?|news|forum|community|help|support)(?:\/|$)/i.test(pathname)) return false;
+    switch (enrollmentPlatformOf(url)) {
+      case "icourse163": return /^\/(?:course[/-]|learn\/|spoc\/)[^/]+/i.test(pathname);
+      case "coursera": return /^\/learn\/[^/]+/i.test(pathname);
+      case "edx": return /^\/(?:learn|course)\/[^/]+/i.test(pathname);
+      case "imooc": return /^\/(?:learn|class)\/\d+|^\/class\/\d+\.html/i.test(pathname);
+      case "bilibili": return /^\/cheese\/(?:play|season)\//i.test(pathname);
+      default: return /(?:^|\/)courses?\/[^/]+/i.test(pathname);
+    }
+  } catch {
+    return false;
+  }
+}
+
 function matchEvidence(text: string, patterns: RegExp[]): string | undefined {
   for (const re of patterns) {
     const m = text.match(re);
@@ -160,6 +181,7 @@ function matchEvidence(text: string, patterns: RegExp[]): string | undefined {
  * @param bodyText 页面正文（HTML 或纯文本均可，内部会自己去标签）
  */
 export function detectEnrollmentStatus(url: string, bodyText: string): EnrollmentCheck {
+  if (!isCoursePage(url)) return { status: "unknown" };
   const text = stripHtml(bodyText ?? "");
   if (!text) return { status: "unknown" };
 
@@ -168,13 +190,13 @@ export function detectEnrollmentStatus(url: string, bodyText: string): Enrollmen
   const rule = platform ? PLATFORM_RULES.find((r) => r.id === platform) : undefined;
 
   if (rule) {
-    // 平台规则：结课/关闭信号优先（这些文案指向本课程当前学期）
     const closed = matchEvidence(text, rule.closed);
     const ended = matchEvidence(text, rule.ended);
-    if (ended) return { status: "ended", evidence: ended, platform: platformId };
-    if (closed) return { status: "closed", evidence: closed, platform: platformId };
     const available = matchEvidence(text, rule.available);
-    if (available) return { status: "available", evidence: available, platform: platformId };
+    // 中国大学 MOOC 的结课文案明确指向当前学期，可覆盖页面上其他开课提示。
+    if (ended && (platform === "icourse163" || !available)) return { status: "ended", evidence: ended, platform: platformId };
+    if (closed && !available) return { status: "closed", evidence: closed, platform: platformId };
+    if (available && !ended && !closed) return { status: "available", evidence: available, platform: platformId };
     return { status: "unknown", platform: platformId };
   }
 

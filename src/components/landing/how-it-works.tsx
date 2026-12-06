@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 
@@ -37,16 +41,20 @@ const STEPS = [
  * 浅奶油交替带 + 四步流程白卡；1180px 以下两列、卡间箭头收起，680px 以下单列。
  */
 export function LandingHowItWorks() {
+  const zh = useChinese();
   return (
     <Band id="sec-how" tone="light">
       <BandWrap>
-        <Eyebrow>How it works</Eyebrow>
+        {!zh && <Eyebrow>How it works</Eyebrow>}
         <Heading level={2} spec="sec" className={bandHeadingClass}>
           四步，从一句话到一张甘特图
         </Heading>
         <div className="grid grid-cols-1 gap-5 min-[680px]:grid-cols-2 min-[1180px]:grid-cols-4">
           {STEPS.map((step) => (
-            <StepCard key={step.no} {...step} />
+            <StepCard key={step.no} {...step}
+              no={zh ? `第 ${step.level} 步` : step.no}
+              title={zh ? step.title.replace("AI ", "智能") : step.title}
+              body={zh ? step.body.replace("Bloom ", "布鲁姆") : step.body} />
           ))}
         </div>
       </BandWrap>

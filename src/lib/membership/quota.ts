@@ -1,5 +1,7 @@
-import { getUserById, updateUser, getTasksByUser } from "@/lib/db/queries";
-import { type User } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { getUserById, updateUser } from "@/lib/db/queries";
+import { countUnarchivedPlans, type PlanTransaction } from "@/lib/db/queries/plan-capacity";
+import { users, type User } from "@/lib/db/schema";
 import { isAdminUser } from "@/lib/auth/admin";
 import {
   type MembershipTier,
@@ -66,22 +68,25 @@ export interface TaskCreationCheckResult {
   reason?: string;
 }
 
-/**
- * 校验用户当前任务总数（普通用户最多同时拥有 2 个任务）
- */
-export async function checkTaskCreationQuota(userId: string): Promise<TaskCreationCheckResult> {
-  const user = await getUserById(userId);
+async function readQuotaUser(userId: string, tx?: PlanTransaction): Promise<User | undefined> {
+  if (!tx) return getUserById(userId);
+  const [user] = await tx.select().from(users).where(eq(users.id, userId));
+  return user;
+}
+
+/** 新建和恢复按未归档计划数占用同一容量。 */
+export async function checkTaskCreationQuota(userId: string, tx: PlanTransaction): Promise<TaskCreationCheckResult> {
+  const user = await readQuotaUser(userId, tx);
   const tier = getUserEffectiveTier(user);
   const tierConfig = TIER_CONFIGS[tier];
-  const userTasks = await getTasksByUser(userId);
-  const current = userTasks.length;
+  const current = await countUnarchivedPlans(userId, tx);
   const limit = tierConfig.limits.maxTasks;
 
   if (current >= limit) {
     const tierName = tierConfig.name;
     const upgradeTip =
       tier === "free"
-        ? "普通用户最多同时拥有 2 个学习任务。已达上限，请先完成或删除已有任务，或升级专业版解锁更多任务容量！"
+        ? "普通用户最多同时拥有 2 个学习任务。已达上限，请先归档已完成计划或删除已有计划，或升级专业版解锁更多任务容量！"
         : `${tierName}最多同时拥有 ${limit} 个学习任务，当前已达上限。`;
     return {
       allowed: false,
@@ -118,9 +123,10 @@ export interface TaskOpCheckResult {
  */
 export async function checkTaskOpQuota(
   userId: string,
-  opType: "create" | "delete"
+  opType: "create" | "delete",
+  tx?: PlanTransaction,
 ): Promise<TaskOpCheckResult> {
-  const user = await getUserById(userId);
+  const user = await readQuotaUser(userId, tx);
   const tier = getUserEffectiveTier(user);
   const tierConfig = TIER_CONFIGS[tier];
   const limit = tierConfig.limits.dailyTaskOpsLimit;
@@ -166,8 +172,8 @@ export async function checkTaskOpQuota(
 }
 
 /** 任务创建或删除已成功后，正式记录一次当日操作。 */
-export async function incrementTaskOpUsage(userId: string): Promise<void> {
-  const user = await getUserById(userId);
+export async function incrementTaskOpUsage(userId: string, tx?: PlanTransaction): Promise<void> {
+  const user = await readQuotaUser(userId, tx);
   const todayStr = getBeijingDateString();
   let opsCount = user?.taskOpsCount ?? 0;
   let genCount = user?.aiGenerateCount ?? 0;
@@ -179,12 +185,14 @@ export async function incrementTaskOpUsage(userId: string): Promise<void> {
     adjCount = 0;
   }
 
-  await updateUser(userId, {
+  const usage = {
     taskOpsCount: opsCount + 1,
     aiGenerateCount: genCount,
     aiAdjustCount: adjCount,
     lastUsageDate: todayStr,
-  });
+  };
+  if (tx) await tx.update(users).set(usage).where(eq(users.id, userId));
+  else await updateUser(userId, usage);
 }
 
 /** @deprecated 新调用请先检查、在成功后再递增，避免失败操作消耗配额。 */
@@ -391,8 +399,7 @@ export async function getUserQuotaSummary(userId: string): Promise<UserQuotaSumm
   const tierConfig = TIER_CONFIGS[tier];
   const todayStr = getBeijingDateString();
 
-  const userTasks = await getTasksByUser(userId);
-  const taskCount = userTasks.length;
+  const taskCount = await countUnarchivedPlans(userId);
 
   let genCount = user?.aiGenerateCount ?? 0;
   let adjCount = user?.aiAdjustCount ?? 0;

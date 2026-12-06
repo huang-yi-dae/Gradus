@@ -1,3 +1,6 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
@@ -16,11 +19,12 @@ interface DetailNoticeProps {
  * 保持设计稿卡片 + 眉题语言，不引入额外配色。
  */
 export function DetailNotice({ title, text, ctaLabel, onCta }: DetailNoticeProps) {
+  const zh = useChinese();
   return (
     <Card className="items-center gap-0 p-10 text-center">
-      <Eyebrow kind="label" className="mb-0">
+      {!zh && (<Eyebrow kind="label" className="mb-0">
         拾级 · 任务详情
-      </Eyebrow>
+      </Eyebrow>)}
       <Heading level={2} spec="sub" className="mt-1.5">
         {title}
       </Heading>

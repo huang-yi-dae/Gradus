@@ -4,9 +4,13 @@
 
 ## 从目标到计划
 
+分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送同一份结果信封；普通 JSON 客户端保持原契约。失败事件保留已发生阶段，取消会中止服务端调用。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。
+
 1. `POST /api/tasks` 校验用户和任务容量，创建目标记录。`GET /api/tasks?withSubtasks=1` 读取当前用户的计划及子任务。[任务 API](../../src/app/api/tasks/route.ts) · [客户端 API](../../src/lib/api/tasks.ts)
-2. `POST /api/tasks/[id]/analyze` 在已有目标上运行规划。服务端解析输入，结合用户手写的规划偏好理解目标。需要补充信息时，保存规划草稿并返回澄清问题，用户回答后在同一任务上继续。[分析路由](../../src/app/api/tasks/%5Bid%5D/analyze/route.ts) · [规划草稿](../../src/lib/ai/planning-brief.ts) · [偏好 API](../../src/app/api/user/instruction/route.ts)
+2. `POST /api/tasks/[id]/analyze` 在已有目标上运行规划。服务端解析输入，结合用户手写的规划偏好理解目标。需要补充信息时，保存规划草稿并返回澄清问题，用户回答后在同一任务上继续。[分析路由](../../src/app/api/tasks/[id]/analyze/route.ts) · [规划草稿](../../src/lib/ai/planning-brief.ts) · [偏好 API](../../src/app/api/user/instruction/route.ts)
 3. 模型生成检索意图，服务端向已配置的检索源查询实际链接，对候选资源进行校验。计划生成后按约束核查，然后计算日期并写回子任务。[提示词](../../src/lib/ai/prompts.ts) · [资源检索](../../src/lib/tavily.ts) · [计划约束](../../src/lib/ai/plan-contract.ts)
+
+资源可用性由 [resource-availability](../../src/lib/resources/resource-availability.ts) 统一判定：`verification_version=1` 的 GET 验证才支持可达与确认开放；链接可达、确认开放、明确已结束、无法确认分开显示。只有课程详情路径接受开课文案，文章、视频和源代码中的通用词不构成课程状态。旧记录的正向开放结论降级为无法确认，已有结课警示保留；复检无法确认时不清除旧的明确结课或失效警示。分享卡与结业证书的工时复用 `planTotalHours`（每日工时 × 工期），不再只累加每日值；精度仅在展示时取一位。
 
 检索源默认按豆包、腾讯云元宝、博查、Tavily、SerpAPI、Brave 的顺序尝试。博查从服务端读取 `BoCha_API_KEY`，结果经过域名白名单过滤。服务未配置、调用失败或没有合格链接时，尝试下一来源。没有来源返回合格链接时，保留搜索词入口。[检索来源配置](../../src/lib/search-providers.ts) · [博查 Web Search 文档](https://docs.bocha.cn/api/web-search)
 
@@ -16,4 +20,5 @@
 
 - `tasks` 保存目标、开始日期和 `planning_brief`。`subtasks` 保存各步骤的排序、相对起始日、持续天数、完成状态、认知层级和资源。[任务表结构](../../src/lib/db/schema/tasks.ts)
 - 排期器读取当前用户已有的安排，计算新计划的接续位置及子任务时间。今日路线、甘特和日历使用这些计划日期展示任务。日历导出通过当前会话读取用户自己的子任务并生成 ICS。[排期器](../../src/lib/scheduler.ts) · [日历模型](../../src/lib/calendar/calendar-model.ts) · [ICS 接口](../../src/app/api/calendar/ics/route.ts)
-- 计划详情与子任务操作经任务接口持久化。改动排期或完成状态时，优先复用任务和日期模型，检查受影响视图是否仍一致。[任务查询](../../src/lib/db/queries/tasks.ts) · [任务详情 API](../../src/app/api/tasks/%5Bid%5D/route.ts) · [子任务 API](../../src/app/api/tasks/%5Bid%5D/subtasks/%5BsubtaskId%5D/route.ts)
+- 已生成且全部步骤完成的计划可手动归档；`archived_at` 非空时不占学习计划名额，仍保留在归档区供查阅，详情页只读且不进入今日排期，恢复后可继续编辑。归档时智能分析面板清除该计划的选中状态并隐藏其条目，服务端确认恢复后可重新选中并重排。恢复与新建共用容量校验，由用户行事务锁保证并发不超额。部署前执行迁移 `0014_task_archive.sql`（`bun run db:migrate`）。
+- 计划详情与子任务操作经任务接口持久化。改动排期或完成状态时，优先复用任务和日期模型，检查受影响视图是否仍一致。[任务查询](../../src/lib/db/queries/tasks.ts) · [任务详情 API](../../src/app/api/tasks/[id]/route.ts) · [子任务 API](../../src/app/api/tasks/[id]/subtasks/[subtaskId]/route.ts)

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * AI 规划面板主体（时间色谱右栏 ·「AI 沿途提醒」区）。
  *
@@ -38,11 +40,11 @@ interface Props {
   nodeSize?: PipelineSize;
 }
 
-function headline(entry: AnalysisEntry | null, hints: number): string {
-  if (!entry) return "AI 规划流水线";
+function headline(entry: AnalysisEntry | null, hints: number, zh: boolean): string {
+  if (!entry) return zh ? "智能规划流程" : "AI 规划流水线";
   if (entry.stream.phase === "clarification") return "补充学习目标";
   if (entry.stream.phase === "error") return "分析中断";
-  if (isRunningPhase(entry.stream.phase)) return "AI 正在规划";
+  if (isRunningPhase(entry.stream.phase)) return zh ? "正在规划" : "AI 正在规划";
   return hints > 0 ? `修订建议 ${hints} 条` : "计划已核查通过";
 }
 
@@ -56,19 +58,27 @@ export function AiInspector({
   onJumpToSubtask,
   nodeSize = "md",
 }: Props) {
-  const [dismissed, setDismissed] = useState<string[]>([]);
+  const zh = useChinese();
+  const [dismissed, setDismissed] = useState<Record<string, string[]>>({});
   const [adjustment, setAdjustment] = useState("");
 
   const focused = entries.find((e) => e.taskId === focusedId) ?? entries[0] ?? null;
+  const taskId = focused?.taskId;
+  const [adjustmentTaskId, setAdjustmentTaskId] = useState(taskId);
+  if (adjustmentTaskId !== taskId) {
+    setAdjustmentTaskId(taskId);
+    setAdjustment("");
+  }
   const clarification = focused?.stream.phase === "clarification" ? focused.stream.brief?.clarification : undefined;
   const done = focused ? focused.stream.phase === "done" && !!focused.task : false;
-  const allHints = focused && done ? deriveReviewHints(focused) : [];
-  const hints = allHints.filter((h) => !dismissed.includes(h.id));
+  const hints = focused && done
+    ? deriveReviewHints(focused).filter((hint) => !dismissed[focused.taskId]?.includes(hint.id))
+    : [];
 
   return (
     <div className="flex flex-col gap-3">
       <CardHeader className="mb-0">
-        <Eyebrow>AI Review</Eyebrow>
+        {!zh && <Eyebrow>AI Review</Eyebrow>}
         <Mono className="text-text-3">
           {focused
             ? done
@@ -79,7 +89,7 @@ export function AiInspector({
       </CardHeader>
 
       <h3 className="mb-1 font-chromatic text-title-sm leading-snug font-bold text-ink">
-        {headline(focused, hints.length)}
+        {headline(focused, hints.length, zh)}
       </h3>
 
       {entries.length > 1 && (
@@ -99,8 +109,6 @@ export function AiInspector({
         <PlanClarification key={JSON.stringify([focused.taskId, clarification.questions])}
           questions={clarification.questions} initialAnswers={clarification.answers}
           onSubmit={(answers) => regenAnalysis(focused.taskId, answers)} />
-      ) : focused?.stream.phase === "running" ? (
-        <p role="status" className="text-body text-text-2">{focused.stream.label}</p>
       ) : focused && <AiPipelineSteps stream={focused.stream} size={nodeSize} />}
 
       {focused?.stream.errorMsg && (
@@ -126,7 +134,10 @@ export function AiInspector({
               hint={h}
               onJumpToSubtask={onJumpToSubtask}
               onFill={(text) => setAdjustment(text)}
-              onDismiss={() => setDismissed((d) => [...d, h.id])}
+              onDismiss={() => setDismissed((current) => ({
+                ...current,
+                [focused.taskId]: [...(current[focused.taskId] ?? []), h.id],
+              }))}
             />
           ))}
         </ul>
@@ -134,6 +145,7 @@ export function AiInspector({
 
       {done && focused && (
         <AiEntryDetail
+          key={focused.taskId}
           entry={focused}
           adjustment={adjustment}
           onAdjustmentChange={setAdjustment}

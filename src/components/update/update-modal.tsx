@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React from "react";
 import {
   Download,
@@ -25,6 +27,7 @@ export function UpdateModal({
   updateData,
   loading,
 }: UpdateModalProps) {
+  const zh = useChinese();
   const hasUpdate = updateData?.hasUpdate;
   const isDirectApk = updateData?.isApkDirect;
 
@@ -50,7 +53,7 @@ export function UpdateModal({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs text-text-2 hover:text-ink px-2 py-1.5 rounded-lg transition-colors"
             >
-              <span>GitHub Release</span>
+              <span>{zh ? "版本发布页" : "GitHub Release"}</span>
               <ArrowUpRight size={13} />
             </a>
           ) : (
@@ -64,7 +67,7 @@ export function UpdateModal({
               <Button size="sm" onClick={handleDownload}>
                 <Download size={14} />
                 <span>
-                  {isDirectApk ? "下载最新 APK" : "前往 Release 下载"}
+                  {zh ? (isDirectApk ? "下载最新安装包" : "前往发布页下载") : (isDirectApk ? "下载最新 APK" : "前往 Release 下载")}
                 </span>
               </Button>
             )}
@@ -167,7 +170,7 @@ export function UpdateModal({
                     <p className="font-semibold mb-0.5">安卓端更新指南：</p>
                     <p>
                       点击下方按钮将开始下载{" "}
-                      {isDirectApk ? "APK 安装包" : "新版本"}
+                      {isDirectApk ? (zh ? "安装包" : "APK 安装包") : "新版本"}
                       。下载完成后，点击手机下拉通知栏或打开「文件管理」中的安装包，即可直接
                       <strong className="font-bold underline ml-1 mr-1">
                         覆盖安装升级

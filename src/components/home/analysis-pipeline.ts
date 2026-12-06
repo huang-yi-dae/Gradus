@@ -18,13 +18,17 @@ export function runningAnalysisLabel() {
   return "AI 正在分析，耗时取决于模型与目标复杂度";
 }
 
+export function analysisStageLabel(stage: AnalyzeStage): string {
+  return STAGE_LABELS[stage];
+}
+
 export function failedStageLabel(stage?: AnalyzeStage): string {
   return stage ? `${STAGE_LABELS[stage]}未完成` : "分析失败";
 }
 
 export function stageIndexOf(phase: Phase): number {
-  if (phase === "done" || phase === "saving") return PIPELINE_STAGES.length;
-  if (phase === "revise") return PIPELINE_STAGES.length - 1;
+  if (phase === "done") return PIPELINE_STAGES.length;
+  if (phase === "revise" || phase === "saving") return PIPELINE_STAGES.length - 1;
   return PIPELINE_STAGES.findIndex((stage) => stage.phase === phase);
 }
 

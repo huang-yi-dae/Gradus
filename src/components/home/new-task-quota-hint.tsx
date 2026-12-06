@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 新建目标弹窗里的额度提示（FB-03）
  *
@@ -22,6 +24,7 @@ interface NewTaskQuotaHintProps {
 }
 
 export function NewTaskQuotaHint({ balance }: NewTaskQuotaHintProps) {
+  const zh = useChinese();
   // 首次打开会展开一句完整说明，看过之后只保留一行剩余次数
   const [expanded] = useState(() => {
     try {
@@ -40,10 +43,10 @@ export function NewTaskQuotaHint({ balance }: NewTaskQuotaHintProps) {
       <div className="rounded-field border border-error/30 bg-error-soft px-3 py-2.5">
         <div className="flex items-center gap-1.5">
           <ShoppingCart size={13} className="flex-none text-error" />
-          <span className="text-caption font-bold text-error">AI 规划次数已用完</span>
+          <span className="text-caption font-bold text-error">{zh ? "规划次数已用完" : "AI 规划次数已用完"}</span>
         </div>
         <p className="mt-1 text-caption leading-relaxed text-text-2">
-          每天东八区 00:00 重置，赠送 1 次；购买资源包可立即继续规划。
+          注册账号每天可用 1 次免费规划，东八区 00:00 重置。也可登录购买次数。
         </p>
         <Button
           variant="app"
@@ -65,7 +68,7 @@ export function NewTaskQuotaHint({ balance }: NewTaskQuotaHintProps) {
         {expanded && (
           <>
             <br />
-            免费额度先用 3 次，用完后每天再送 1 次；也可在会员中心购买次数包（10 次 ¥9.90 / 30 次
+            首次试用含 3 次。试用用完后，注册账号每天可用 1 次，也可在会员中心购买次数包（10 次 ¥9.90 / 30 次
             ¥24.90）。
           </>
         )}

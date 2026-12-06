@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { BLOOM_CHROMATIC, BLOOM_CONFIG } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
@@ -18,9 +22,10 @@ export function ChromaticTag({
   label?: string;
   className?: string;
 }) {
+  const zh = useChinese();
   const safe = Math.min(6, Math.max(1, Math.round(level)));
   const color = BLOOM_CHROMATIC[safe];
-  const text = label ?? `L${safe} ${BLOOM_CONFIG[safe as keyof typeof BLOOM_CONFIG].name}`;
+  const text = label ?? `${zh ? `第 ${safe} 阶 ·` : `L${safe}`} ${BLOOM_CONFIG[safe as keyof typeof BLOOM_CONFIG].name}`;
 
   return (
     <span

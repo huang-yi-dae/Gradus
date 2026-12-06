@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 今日左栏的三格统计（对照 `today.html` 的 `.stats`）。
  * 数值全部来自 /api/user/stats 与今日时间桶：待完成 / 今日深度工时 / 连续学习。
@@ -14,6 +16,7 @@ interface Props {
 }
 
 export function AchievementPanel({ stats, metrics }: Props) {
+  const zh = useChinese();
   const goal = weekGoalOf(stats);
 
   return (
@@ -26,7 +29,7 @@ export function AchievementPanel({ stats, metrics }: Props) {
       </div>
       <div>
         <strong className="block font-chromatic text-display-sm leading-none text-ink">
-          {metrics.todayHours > 0 ? `${metrics.todayHours}h` : "—"}
+          {metrics.todayHours > 0 ? (zh ? `${metrics.todayHours} 小时` : `${metrics.todayHours}h`) : "—"}
         </strong>
         <span className="mt-2 block text-body-sm text-text-2">今日深度工时</span>
       </div>

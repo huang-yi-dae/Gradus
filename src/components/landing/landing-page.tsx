@@ -17,17 +17,17 @@ import { LandingWhatsNew } from "./whats-new";
  * 横向用 overflow-x:clip 而非 hidden —— hidden 会让本容器成为水平滚动容器，
  * 从而破坏 <LandingNav> 的 sticky（原 `.lp` 的同一条注释）。
  */
-export function LandingPage() {
+export function LandingPage({ commerceEnabled }: { commerceEnabled: boolean }) {
   return (
     <div className="min-h-0 flex-1 h-full overflow-y-auto overflow-x-clip overscroll-contain bg-cream [scrollbar-width:thin]">
-      <LandingNav />
+      <LandingNav commerceEnabled={commerceEnabled} />
       <main>
-        <LandingHero />
+        <LandingHero commerceEnabled={commerceEnabled} />
         <LandingWhatsNew />
         <LandingHowItWorks />
         <LandingDemoBand />
         <LandingCapabilities />
-        <LandingQuotaBand />
+        <LandingQuotaBand commerceEnabled={commerceEnabled} />
         <LandingPrivacyBand />
         <LandingFinalCta />
       </main>

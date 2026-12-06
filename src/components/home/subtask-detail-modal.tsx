@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useState } from "react";
 import { CalendarClock, SkipForward } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -30,6 +32,7 @@ interface Props {
 }
 
 export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostpone, onSkip }: Props) {
+  const zh = useChinese();
   const { t } = useTranslation();
   const dateRange = getSubtaskDateRange(row);
   const { level, known } = bloomOf(row);
@@ -148,7 +151,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         {/* 快捷操作：顺延 / 跳过 —— 与列表入口共用同一 mutation、确认弹窗和撤销 */}
         {!row.completed && (onPostpone || onSkip) && (
           <div className="flex flex-col gap-2 border-t border-bd-card pt-3">
-            <Eyebrow kind="label" className="mb-0">QUICK ACTIONS / 快捷操作</Eyebrow>
+            <Eyebrow kind="label" className="mb-0">{zh ? "快捷操作" : "QUICK ACTIONS / 快捷操作"}</Eyebrow>
             <div className="flex flex-wrap gap-2">
               {onPostpone && (
                 <button
@@ -182,7 +185,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
           border: hasVerified ? `1px solid ${T.line}` : "1px solid var(--warning-soft)",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <span style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "var(--error)", background: "var(--error-soft)", borderRadius: 5, padding: "2px 5px" }}>AI</span>
+            <span style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "var(--error)", background: "var(--error-soft)", borderRadius: 5, padding: "2px 5px" }}>{zh ? "智能" : "AI"}</span>
             <span style={{ color: T.ink, fontSize: 12, fontWeight: 700, letterSpacing: "-0.01em" }}>
               {hasVerified ? t("subtaskDetail.aiTitleWithRes") : t("subtaskDetail.aiTitleNoRes")}
             </span>

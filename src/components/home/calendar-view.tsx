@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +21,7 @@ export function CalendarView({ rows, selectedDate, onSelectDate, onOpen }: {
   onSelectDate: (date: string) => void;
   onOpen: (row: SubtaskWithTask) => void;
 }) {
+  const zh = useChinese();
   const today = calendarDateKey(new Date())!;
   const [month, setMonth] = useState((selectedDate ?? today).slice(0, 7));
   const [downloading, setDownloading] = useState(false);
@@ -45,7 +48,7 @@ export function CalendarView({ rows, selectedDate, onSelectDate, onOpen }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading level={1} spec="page">学习日历</Heading>
         <Button size="sm" variant="outline" disabled={downloading} onClick={exportIcs}>
-          <Download size={14} /> 导出 ICS
+          <Download size={14} /> {zh ? "导出日历" : "导出 ICS"}
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">

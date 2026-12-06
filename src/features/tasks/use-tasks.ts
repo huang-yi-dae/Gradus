@@ -18,13 +18,18 @@ export function useTaskList(): TaskWithSubtasks[] {
   return useTasksSnapshot().taskList;
 }
 
+export function useArchivedTaskList(): TaskWithSubtasks[] {
+  return useTasksSnapshot().archivedTasks;
+}
+
 export function useSubtaskRows(): SubtaskWithTask[] {
   return useTasksSnapshot().subtaskRows;
 }
 
 export function useTaskById(id: string | null | undefined): TaskWithSubtasks | undefined {
   const taskList = useTaskList();
-  return useMemo(() => taskList.find((t) => t.id === id), [taskList, id]);
+  const archivedTasks = useArchivedTaskList();
+  return useMemo(() => taskList.find((t) => t.id === id) ?? archivedTasks.find((t) => t.id === id), [taskList, archivedTasks, id]);
 }
 
 export function useSubtaskById(id: string | null | undefined): Subtask | undefined {

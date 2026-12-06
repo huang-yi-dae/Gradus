@@ -7,6 +7,7 @@
  * 这里把内部错误消息映射成稳定错误码 + 人话文案，纯函数便于单测。
  */
 
+export const ANALYZE_EVENT_CONTENT_TYPE = "application/x-ndjson";
 export const ANALYZE_STAGES = ["intent", "search", "plan", "validate", "revise", "saving"] as const;
 export type AnalyzeStage = typeof ANALYZE_STAGES[number];
 

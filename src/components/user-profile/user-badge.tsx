@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useState } from "react";
 import { UserRound } from "lucide-react";
 import { auth, useSessionUser } from "@/lib/auth-shim";
@@ -11,6 +13,7 @@ import { Avatar } from "@/components/ui/icon-button";
 /** 侧栏账户入口：未登录时打开认证弹层，已登录时进入统一的个人中心。
  *  compact：顶栏等窄容器用的仅图标形态（UI 体检报告 2026-09-26 阻断#1/#2）。 */
 export function UserBadge({ compact = false }: { compact?: boolean }) {
+  const zh = useChinese();
   const user = useSessionUser((state) => state.auth.user);
   const [open, setOpen] = useState(false);
 
@@ -50,7 +53,7 @@ export function UserBadge({ compact = false }: { compact?: boolean }) {
           <Avatar name={name} src={user.avatarUrl} size={24} />
           <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-ink">{name}</span>
           <span className="rounded-pill bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-accent-ink">
-            {isAdmin ? "ADMIN" : tierConfig.badge}
+            {zh ? (isAdmin ? "管理员" : tierConfig.name.split(" ")[0]) : isAdmin ? "ADMIN" : tierConfig.badge}
           </span>
         </button>
       )}

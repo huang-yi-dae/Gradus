@@ -34,6 +34,10 @@ export interface HomeMainAreaProps {
   subtaskActions: SubtaskActions;
   onToggleSubtask: (taskId: string, subtaskId: string, current: boolean) => void;
   onViewPlan: (taskId: string, view: Extract<NavView, "steps" | "timeline">) => void;
+  archivedTasks: import("@/lib/api/tasks").TaskWithSubtasks[];
+  onArchiveTask: (taskId: string) => void;
+  onRestoreTask: (taskId: string) => void;
+  archiveBusyIds: Set<string>;
 }
 
 /** 首页中央工作区：今日聚焦 / 所有计划 / 拾级天梯 / 时间甘特 四视图分发。 */
@@ -79,8 +83,6 @@ export function HomeMainArea(props: HomeMainAreaProps) {
           focusedTaskId={panel.focusedId}
           highlightedSubtaskId={overlays.highlightedSubtaskId}
           scrollRequest={overlays.subtaskScrollRequest}
-          onNewGoal={(goal) => panel.startAnalysis(goal)}
-          onOpenDialog={() => overlays.setShowInput(true)}
           onOpenReport={() => {
             if (props.stats) overlays.handleOpenWeeklyReport(props.stats);
           }}
@@ -123,6 +125,10 @@ export function HomeMainArea(props: HomeMainAreaProps) {
               onDeleteTask={(task) =>
                 subtaskActions.handleRequestDelete(task.id, task.title, task.subtasks?.length)
               }
+              archivedTasks={props.archivedTasks}
+              onArchiveTask={props.onArchiveTask}
+              onRestoreTask={props.onRestoreTask}
+              archiveBusyIds={props.archiveBusyIds}
             />
           )}
         </div>

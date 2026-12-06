@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { BarChart3, CalendarDays, ExternalLink, Sparkles } from "lucide-react";
 import type { NavView } from "@/components/layout/nav-items";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
@@ -27,6 +29,7 @@ export function PlanDetailModal({
   onOpenDetail,
   onViewPlan,
 }: PlanDetailModalProps) {
+  const zh = useChinese();
   const model = getPlanViewModel(task);
   const tags = parseTaskTags(task.tags);
 
@@ -41,9 +44,9 @@ export function PlanDetailModal({
       footerClassName="bg-cream"
       footer={
         <div className="flex w-full flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" className="rounded-none" onClick={onFocusAI}>
-            <Sparkles size={14} />聚焦 AI
-          </Button>
+          {!task.archivedAt && <Button size="sm" variant="outline" className="rounded-none" onClick={onFocusAI}>
+            <Sparkles size={14} />{zh ? "查看规划" : "聚焦 AI"}
+          </Button>}
           <Button size="sm" variant="app" className="rounded-none" onClick={onOpenDetail}>
             进入完整详情<ExternalLink size={14} />
           </Button>
@@ -78,7 +81,7 @@ export function PlanDetailModal({
         <div className="grid grid-cols-3 gap-3 border-y border-bd-card py-4">
           <div><strong className="font-chromatic text-title-lg text-ink">{model.pct}%</strong><span className="mt-1 block text-caption text-text-2">完成进度</span></div>
           <div><strong className="font-chromatic text-title-lg text-ink">{model.completed}/{model.total}</strong><span className="mt-1 block text-caption text-text-2">子任务</span></div>
-          <div><strong className="font-chromatic text-title-lg text-ink">{model.totalHours.toFixed(1)}h</strong><span className="mt-1 block text-caption text-text-2">预计投入</span></div>
+          <div><strong className="font-chromatic text-title-lg text-ink">{model.totalHours.toFixed(1)}{zh ? " 小时" : "h"}</strong><span className="mt-1 block text-caption text-text-2">预计投入</span></div>
         </div>
 
         <PlanSpectrum levels={model.subtasks.map((subtask) => subtask.bloomLevel || 1)} />
@@ -89,7 +92,7 @@ export function PlanDetailModal({
             <span className="text-text-3">下一步：</span>
             {model.nextSubtask
               ? `${model.nextDateLabel} · ${model.nextSubtask.title}`
-              : model.total > 0 ? "全部子任务已完成" : "等待 AI 生成子任务"}
+              : model.total > 0 ? "全部子任务已完成" : (zh ? "等待生成子任务" : "等待 AI 生成子任务")}
           </p>
         </div>
 

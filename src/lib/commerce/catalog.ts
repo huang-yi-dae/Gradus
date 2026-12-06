@@ -1,3 +1,6 @@
+export const TRIAL_CREDITS = 3;
+export const DAILY_CREDITS = 1;
+
 export const COMMERCE_PRODUCTS = {
   pack10: { sku: "pack10", name: "AI 规划 10 次包", amountCents: 990, credits: 10, validityDays: 180 },
   pack30: { sku: "pack30", name: "AI 规划 30 次包", amountCents: 2490, credits: 30, validityDays: 180 },

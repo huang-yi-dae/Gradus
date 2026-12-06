@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
@@ -19,6 +23,7 @@ import { REPO_LABEL, REPO_URL } from "./links";
  * 唯一强调是句点的朱红，主按钮走应用内的墨色按钮。
  */
 export function GithubCard({ className }: { className?: string }) {
+  const zh = useChinese();
   return (
     <Card
       tone="base"
@@ -30,7 +35,7 @@ export function GithubCard({ className }: { className?: string }) {
     >
       <ChromaticTrack />
 
-      <Eyebrow>Open Source</Eyebrow>
+      {!zh && <Eyebrow>Open Source</Eyebrow>}
 
       <Heading level={3} spec="sub" className="mt-0.5 text-[30px] leading-[40px] font-black">
         整个项目
@@ -39,11 +44,11 @@ export function GithubCard({ className }: { className?: string }) {
       </Heading>
 
       <p className="text-body-lg leading-[24px] text-text-2">
-        Next.js + Drizzle + PostgreSQL，一条命令部署到你自己的服务器上。没有平台账号，没有厂商锁定。
+        {zh ? "一条命令部署到你自己的服务器上。没有平台账号，没有厂商锁定。" : "Next.js + Drizzle + PostgreSQL，一条命令部署到你自己的服务器上。没有平台账号，没有厂商锁定。"}
       </p>
 
       <code className="block break-all rounded-tile border border-bd-card bg-cream px-3 py-2.5 text-caption tracking-[.02em] text-ink">
-        {REPO_LABEL}
+        {zh ? "查看源码仓库" : REPO_LABEL}
       </code>
 
       <Link
@@ -52,7 +57,7 @@ export function GithubCard({ className }: { className?: string }) {
         rel="noopener noreferrer"
         className={cn(buttonVariants({ variant: "app" }), "w-full")}
       >
-        在 GitHub 上查看
+        {zh ? "查看项目源代码" : "在 GitHub 上查看"}
       </Link>
       <CopyCommandButton />
     </Card>

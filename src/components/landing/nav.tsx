@@ -1,5 +1,8 @@
 "use client";
 
+import { PurchaseCreditsButton } from "@/components/membership/purchase-credits-button";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -37,7 +40,8 @@ const NAV_LINK_CLASS = cn(
  * ⚠ body 是 overflow:hidden，真正的滚动容器是 LandingPage 的外层而非 window，
  * 因此用 IntersectionObserver 顶部哨兵判断吸顶态，不监听 window scroll。
  */
-export function LandingNav() {
+export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
+  const zh = useChinese();
   const user = useSessionUser((state) => state.auth.user);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -94,7 +98,7 @@ export function LandingNav() {
         >
           <Link
             href="/"
-            aria-label="拾级 Gradus 首页"
+            aria-label={zh ? "拾级首页" : "拾级 Gradus 首页"}
             className="flex items-center justify-self-start gap-2.5 text-title font-black tracking-[.01em]"
           >
             <GradusLogo size={20} />
@@ -117,10 +121,11 @@ export function LandingNav() {
             ))}
           </nav>
 
-          <div className="flex items-center justify-self-end gap-5">
+          <div className="flex items-center justify-self-end gap-2 sm:gap-5">
+            {commerceEnabled && <PurchaseCreditsButton />}
             {user ? (
               <Link href={APP_URL} className="text-body-lg font-medium text-text-2 transition-colors duration-[.16s] hover:text-ink">
-                {user.name || user.email || "进入产品"}
+                {zh ? "进入应用" : user.name || user.email || "进入产品"}
               </Link>
             ) : (
               <button type="button" onClick={() => auth.login().catch(() => {})}
@@ -135,7 +140,7 @@ export function LandingNav() {
                 "hidden min-[680px]:inline-flex"
               )}
             >
-              免费开始 · 试用 3 次
+              免费开始
             </Link>
           </div>
         </div>

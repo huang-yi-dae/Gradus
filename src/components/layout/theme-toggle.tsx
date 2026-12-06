@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React, { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 import { useAppTheme } from "@/components/theme/theme-provider";
@@ -20,6 +22,7 @@ function getServerSnapshot() {
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
+  const zh = useChinese();
   const { themeId, setThemeId } = useAppTheme();
   const isDocDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isDark = themeId === "ink" || isDocDark;
@@ -31,7 +34,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <IconButton
       onClick={toggle}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={isDark ? (zh ? "切换浅色模式" : "Switch to light mode") : (zh ? "切换深色模式" : "Switch to dark mode")}
       title={isDark ? "切换至浅色模式" : "切换至深色模式"}
       className={cn("size-9 rounded-icon border-border bg-secondary text-foreground", className)}
     >

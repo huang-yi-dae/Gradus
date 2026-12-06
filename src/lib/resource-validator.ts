@@ -20,6 +20,9 @@ import type { TrustableResource } from "./tavily";
 import { isSafePublicUrl, safeFetch } from "./ssrf-guard";
 import {
   detectEnrollmentStatus,
+  isCoursePage,
+  RESOURCE_VERIFICATION_VERSION,
+  stripHtml,
   type EnrollmentCheck,
   type EnrollmentStatus,
 } from "./resource-enrollment";
@@ -53,6 +56,7 @@ export interface ResourceValidation {
   last_modified?: string;
   /** 验证耗时（ms） */
   checked_at: number;
+  verification_version?: number;
   /** 内容是否还学得了（FB-05）：链接活着 ≠ 内容可学 */
   content_status?: EnrollmentStatus;
   /** 命中「已结束 / 已关闭」的原文片段，给用户看原因 */
@@ -207,38 +211,36 @@ function calcFreshness(lastModified: string | null): FreshnessLevel {
 
 // ─── 登录墙检测 ───────────────────────────────────────────────────────────
 
-const LOGIN_PATTERNS = [
-  /login/i, /signin/i, /sign-in/i, /auth\//i,
-  /账号登录/i, /请登录/i, /立即登录/i,
-];
-
 function isLoginRedirect(finalUrl: string): boolean {
-  return LOGIN_PATTERNS.some(p => p.test(finalUrl));
+  return /\/(?:login|signin|sign-in|auth|sso)(?:\/|$)/i.test(new URL(finalUrl).pathname);
 }
 
-// ─── 单条 URL 验证 ────────────────────────────────────────────────────────
-
-/** 正文抓取上限（字符），避免超大页面拖慢整轮校验 */
-const MAX_BODY_CHARS = 200_000;
-
-/**
- * 用 HEAD 兜底：部分站点允许 HEAD 但拒绝 GET 正文，
- * 拿到状态码至少能判定「链接是活的」。
- */
-async function probeHead(url: string): Promise<Response | null> {
+/** 只读有限长度的正文，避免下载整个页面、文件或视频。 */
+async function readPagePrefix(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let remaining = 200_000;
+  let text = "";
   try {
-    return await safeFetch(url, {
-      method: "HEAD",
-      redirect: "manual",
-      headers: { "User-Agent": "AutoTask/1.0 (resource-validator)" },
-      signal: AbortSignal.timeout(2500),
-    });
-  } catch {
-    return null;
+    while (remaining > 0) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value.subarray(0, remaining), { stream: true });
+      remaining -= value.byteLength;
+    }
+    return text + decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => {});
   }
 }
 
-async function validateUrl(url: string): Promise<ResourceValidation> {
+function isMissingPage(html: string): boolean {
+  return [...html.matchAll(/<(title|h1)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)].some(([, , heading]) =>
+    /^(?:404(?:\s*[-:–]\s*|\s+))?(?:page not found|not found|页面不存在|找不到页面|视频不存在)(?:\s*[|｜–-].*)?$|^404$/i.test(stripHtml(heading)));
+}
+
+async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<ResourceValidation> {
   const authority = getDomainAuthority(url);
   const start = Date.now();
 
@@ -249,9 +251,9 @@ async function validateUrl(url: string): Promise<ResourceValidation> {
 
   try {
     // 用 GET 而不是 HEAD：只有拿到正文才能判断「课是否还开着」（FB-05）
-    const res = await safeFetch(url, {
+    const res = await fetchUrl(url, {
       method: "GET",
-      redirect: "manual",
+      redirect: "follow",
       headers: {
         "User-Agent": "AutoTask/1.0 (resource-validator)",
         Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
@@ -264,40 +266,36 @@ async function validateUrl(url: string): Promise<ResourceValidation> {
     const lastModifiedHeader = res.headers.get("last-modified");
     const freshness = calcFreshness(lastModifiedHeader);
 
-    let urlStatus: UrlStatus;
-
-    if (httpStatus === 200 || httpStatus === 206) {
-      urlStatus = isLoginRedirect(finalUrl) ? "login_required" : "ok";
-    } else if (httpStatus === 301 || httpStatus === 302 || httpStatus === 307 || httpStatus === 308) {
-      // fetch follow=true 已追踪，若还是 3xx 说明循环
-      urlStatus = "redirect";
-    } else if (httpStatus === 401 || httpStatus === 403) {
-      // 有些站点只对 GET 正文做风控，HEAD 仍可通过 —— 用 HEAD 再确认一次
-      const head = await probeHead(url);
-      if (head && (head.status === 200 || head.status === 206)) {
-        urlStatus = "ok";
-      } else {
-        urlStatus = "login_required";
-      }
-    } else if (httpStatus === 404 || httpStatus === 410) {
-      urlStatus = "not_found";
-    } else if (httpStatus >= 500) {
-      urlStatus = "dead";
-    } else {
-      urlStatus = "ok";
+    const moved = finalUrl !== url;
+    const finalPath = new URL(finalUrl).pathname;
+    let urlStatus: UrlStatus = "unchecked";
+    if (httpStatus === 404 || httpStatus === 410) urlStatus = "not_found";
+    else if (httpStatus === 401 || httpStatus === 403) urlStatus = "login_required";
+    else if (httpStatus === 408 || httpStatus === 429 || httpStatus >= 500) urlStatus = "timeout";
+    else if (httpStatus === 200 || httpStatus === 206) {
+      if (isLoginRedirect(finalUrl)) urlStatus = "login_required";
+      else if (!moved) urlStatus = "ok";
+      else if ((finalPath !== "/" || new URL(url).pathname === "/") && (!isCoursePage(url) || isCoursePage(finalUrl))) urlStatus = "redirect";
     }
 
-    // 内容可学性判定：读正文 → 平台名单 / 通用文案兜底
     let enrollment: EnrollmentCheck = { status: "unknown" };
-    try {
-      const body = await res.text();
-      enrollment = detectEnrollmentStatus(finalUrl, body.slice(0, MAX_BODY_CHARS));
-    } catch { /* 正文读不到就保持 unknown，不影响链接判定 */ }
+    const reachable = urlStatus === "ok" || urlStatus === "redirect";
+    const contentType = res.headers.get("content-type") ?? "";
+    if (reachable && (!contentType || /text\/|application\/xhtml\+xml/i.test(contentType))) {
+      try {
+        const body = await readPagePrefix(res);
+        if (isMissingPage(body)) urlStatus = "not_found";
+        else enrollment = detectEnrollmentStatus(finalUrl, body);
+      } catch { /* 正文读不到时，课程状态保持未知。 */ }
+    } else {
+      await res.body?.cancel().catch(() => {});
+    }
 
     return {
       ...authority,
       url_status: urlStatus,
-      resolved_url: finalUrl !== url ? finalUrl : undefined,
+      resolved_url: urlStatus === "redirect" ? finalUrl : undefined,
+      verification_version: RESOURCE_VERIFICATION_VERSION,
       http_status: httpStatus,
       freshness,
       last_modified: lastModifiedHeader ?? undefined,
@@ -305,14 +303,17 @@ async function validateUrl(url: string): Promise<ResourceValidation> {
       content_status: enrollment.status,
       status_evidence: enrollment.evidence,
     };
-  } catch (err) {
-    const isTimeout = err instanceof Error && (err.name === "TimeoutError" || err.message.includes("timeout"));
+  } catch {
     return {
       ...authority,
-      url_status: isTimeout ? "timeout" : "dead",
+      url_status: "timeout",
+      resolved_url: undefined,
+      http_status: undefined,
       freshness: "unknown",
       checked_at: Date.now() - start,
+      verification_version: RESOURCE_VERIFICATION_VERSION,
       content_status: "unknown",
+      status_evidence: undefined,
     };
   }
 }
@@ -328,13 +329,13 @@ async function validateUrl(url: string): Promise<ResourceValidation> {
  *
  * @param resources  原始资源数组（直接修改，返回同一引用）
  */
-export async function validateResources(resources: TrustableResource[]): Promise<ValidatedResource[]> {
+export async function validateResources(resources: TrustableResource[], fetchUrl = safeFetch): Promise<ValidatedResource[]> {
   const toCheck = resources
     .map((r, i) => ({ r, i, url: r.url }))
     .filter((item): item is { r: TrustableResource; i: number; url: string } => !!item.url);
 
   const results = await Promise.allSettled(
-    toCheck.map(({ url }) => validateUrl(url))
+    toCheck.map(({ url }) => validateUrl(url, fetchUrl))
   );
 
   const validated = resources as ValidatedResource[];

@@ -69,6 +69,7 @@ export async function ensureSchema(): Promise<void> {
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS start_date timestamp with time zone;
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS status text DEFAULT 'active' NOT NULL;
           ALTER TABLE tasks ADD COLUMN IF NOT EXISTS total_days integer DEFAULT 0 NOT NULL;
+          ALTER TABLE tasks ADD COLUMN IF NOT EXISTS archived_at timestamp with time zone;
 
           -- 3. subtasks 表
           CREATE TABLE IF NOT EXISTS subtasks (

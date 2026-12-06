@@ -15,6 +15,7 @@ import { addDays, toDate } from "@/lib/dates";
 export interface TasksSnapshot {
   /** 大任务 + 其子任务（plans / 天梯视图消费） */
   taskList: TaskWithSubtasks[];
+  archivedTasks: TaskWithSubtasks[];
   /** 子任务 + 所属大任务 join 字段（今日步骤列表消费） */
   subtaskRows: SubtaskWithTask[];
 }
@@ -23,7 +24,7 @@ const tasks = new Map<string, Task>();
 const subtasks = new Map<string, Subtask>();
 const listeners = new Set<() => void>();
 
-let snapshot: TasksSnapshot = { taskList: [], subtaskRows: [] };
+let snapshot: TasksSnapshot = { taskList: [], archivedTasks: [], subtaskRows: [] };
 
 /** API JSON 里日期是 ISO 串、直读 DB 时是 Date，两者都归一为 ISO 串（幂等）。 */
 function toIso(v: Date | string): string {
@@ -42,9 +43,14 @@ function recompute(): void {
     else byTask.set(s.taskId, [s]);
   }
   const taskList: TaskWithSubtasks[] = [];
+  const archivedTasks: TaskWithSubtasks[] = [];
   const subtaskRows: SubtaskWithTask[] = [];
   for (const t of sorted) {
     const subs = (byTask.get(t.id) ?? []).sort((a, b) => a.sortOrder - b.sortOrder);
+    if (t.archivedAt) {
+      archivedTasks.push({ ...t, subtasks: subs });
+      continue;
+    }
     taskList.push({ ...t, subtasks: subs });
     const taskStart = t.startDate == null ? null : toIso(t.startDate);
     const base = toDate(taskStart);
@@ -65,7 +71,7 @@ function recompute(): void {
       });
     }
   }
-  snapshot = { taskList, subtaskRows };
+  snapshot = { taskList, archivedTasks, subtaskRows };
 }
 
 function commit(): void {

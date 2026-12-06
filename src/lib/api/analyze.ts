@@ -5,7 +5,7 @@
 // ApiResult，这里原样返回给 runner 的阶段机分支。
 
 import type { PlanningBrief } from "@/lib/ai/planning-brief";
-import { ANALYZE_STAGES, type AnalyzeStage } from "@/lib/ai/analyze-errors";
+import { ANALYZE_EVENT_CONTENT_TYPE, ANALYZE_STAGES, type AnalyzeStage } from "@/lib/ai/analyze-errors";
 import { apiFetch } from "@/lib/api/result";
 import type { Subtask } from "@/lib/db/schema";
 
@@ -38,15 +38,15 @@ export type AnalyzeOutcome =
 
 export async function postAnalyze(
   taskId: string,
-  options: { adjustment?: string; answers?: Record<string, string>; signal?: AbortSignal } = {},
+  options: { adjustment?: string; answers?: Record<string, string>; signal?: AbortSignal; onStage?: (stage: AnalyzeStage) => void } = {},
 ): Promise<AnalyzeOutcome> {
-  const { adjustment, answers, signal } = options;
+  const { adjustment, answers, signal, onStage } = options;
   const res = await apiFetch<AnalyzeEnvelope>(`/api/tasks/${taskId}/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Accept: ANALYZE_EVENT_CONTENT_TYPE },
     body: JSON.stringify({ adjustment, answers }),
     signal,
-  });
+  }, (response) => readAnalyzeResponse(response, onStage));
   if (!res.ok) {
     return res.kind === "aborted"
       ? { ok: false, message: "请求已取消" }
@@ -62,9 +62,37 @@ export async function postAnalyze(
     return { ok: true, kind: "clarification", taskId, questions: res.data.questions, brief: res.data.brief };
   }
   if (!res.data.ok || !res.data.result) {
-    return { ok: false, message: res.data.error || "AI 分析未返回有效结果，请稍后重试" };
+    return { ok: false, message: res.data.error || "AI 分析未返回有效结果，请稍后重试", failure: parseFailure(res.data) };
   }
   return { ok: true, kind: "plan", result: res.data.result };
+}
+
+async function readAnalyzeResponse(response: Response, onStage?: (stage: AnalyzeStage) => void): Promise<AnalyzeEnvelope> {
+  if (!response.headers.get("content-type")?.startsWith(ANALYZE_EVENT_CONTENT_TYPE)) return response.json();
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  try {
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = (pending + value).split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line);
+        if (event?.type === "stage" && ANALYZE_STAGES.includes(event.stage)) onStage?.(event.stage);
+        if (event?.type === "result" && typeof event.data?.ok === "boolean") return event.data;
+      }
+    }
+  } catch {
+    // A broken transfer is handled like an EOF before the final event.
+  } finally {
+    if (reader) {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+  return { ok: false, error: "规划连接已中断，请重试。" };
 }
 
 function parseFailure(data: unknown) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Check } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Mono } from "@/components/ui/eyebrow";
@@ -15,6 +17,7 @@ interface SubtaskChecklistProps {
   onSelect: (id: string) => void;
   /** 第二参数为该子任务当前的 completed 值，由页面层取反后乐观提交 */
   onToggle: (id: string, current: boolean) => void;
+  readOnly?: boolean;
 }
 
 const STATE_LABEL: Record<SubtaskState, string> = {
@@ -32,7 +35,9 @@ export function SubtaskChecklist({
   selectedId,
   onSelect,
   onToggle,
+  readOnly = false,
 }: SubtaskChecklistProps) {
+  const zh = useChinese();
   return (
     <Card className="gap-0">
       <CardHeader className="mb-1">
@@ -67,9 +72,9 @@ export function SubtaskChecklist({
 
               <SubtaskMark
                 state={v.state}
-                ariaLabel={v.subtask.completed ? "标记为未完成" : "标记为已完成"}
-                title={v.subtask.completed ? "撤销完成" : "完成此项"}
-                onToggle={() => onToggle(id, v.subtask.completed)}
+                ariaLabel={readOnly ? undefined : v.subtask.completed ? "标记为未完成" : "标记为已完成"}
+                title={readOnly ? undefined : v.subtask.completed ? "撤销完成" : "完成此项"}
+                onToggle={readOnly ? undefined : () => onToggle(id, v.subtask.completed)}
               >
                 {v.subtask.completed ? (
                   <Check size={11} strokeWidth={2} />
@@ -105,7 +110,7 @@ export function SubtaskChecklist({
                   L{level} {config.name}
                 </b>
                 <Mono className="mt-0.5 block text-micro whitespace-nowrap text-text-3">
-                  {daily.hours}h/天
+                  {daily.hours}{zh ? " 小时/天" : "h/天"}
                 </Mono>
               </div>
             </li>

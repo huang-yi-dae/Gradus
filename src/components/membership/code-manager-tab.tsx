@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -33,6 +35,7 @@ interface Props {
 }
 
 export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
+  const zh = useChinese();
   const [codes, setCodes] = useState<ManagedCodeItem[]>([]);
   const [stats, setStats] = useState({
     totalCodes: 0,
@@ -381,7 +384,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                         type="text"
                         value={prefix}
                         onChange={(e) => setPrefix(e.target.value.toUpperCase())}
-                        placeholder="前缀如 VIP"
+                        placeholder={zh ? "输入兑换码前缀" : "前缀如 VIP"}
                         className="w-1/2 rounded-lg border border-border bg-background px-3 py-1.5 font-mono uppercase text-foreground focus:ring-1 focus:ring-primary"
                       />
                       <select
@@ -403,7 +406,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                       type="text"
                       value={customCodeInput}
                       onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase())}
-                      placeholder="例如：VIP2026-SUPER"
+                      placeholder={zh ? "输入自定义兑换码" : "例如：VIP2026-SUPER"}
                       required
                       className="w-full rounded-lg border border-border bg-background px-3 py-1.5 font-mono uppercase font-semibold text-foreground focus:ring-1 focus:ring-primary"
                     />
@@ -528,8 +531,8 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
               className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground"
             >
               <option value="all">所有等级</option>
-              <option value="pro">Pro 专业版</option>
-              <option value="premium">Premium 尊享版</option>
+              <option value="pro">{zh ? "专业版" : "Pro 专业版"}</option>
+              <option value="premium">{zh ? "尊享版" : "Premium 尊享版"}</option>
             </select>
 
             <select
@@ -577,7 +580,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                           : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                       }`}
                     >
-                      {item.tier === "premium" ? "尊享版 Premium" : "专业版 Pro"}
+                      {item.tier === "premium" ? (zh ? "尊享版" : "尊享版 Premium") : (zh ? "专业版" : "专业版 Pro")}
                     </span>
 
                     <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
@@ -667,7 +670,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
             <strong>独享 vs 公开码</strong>：将“兑换上限”设为 1 时即为一人独享码（兑换后自动作废）；设为 100+ 时可作为群内公开发放的福利码（每位用户限领一次）。
           </li>
           <li>
-            <strong>即时生效</strong>：用户在【兑换码激活】输入后即刻解锁任务容量与每日 AI 配额，无需刷新重登。
+            <strong>即时生效</strong>：用户在【兑换码激活】输入后即刻解锁任务容量与每日{zh ? "规划" : " AI "}配额，无需刷新重登。
           </li>
         </ul>
       </div>

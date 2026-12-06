@@ -61,6 +61,7 @@ export const PROBE_TASK: TaskWithSubtasks = {
   tags: JSON.stringify(["语言", "考试"]),
   startDate: START_DATE,
   status: "active",
+  archivedAt: null,
   totalDays: 34,
   createdAt: START_DATE,
   updatedAt: START_DATE,

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 视图级状态卡（加载失败 / 还没有数据）。两种状态共用一张白卡的形状，
  * 按钮一律走 <Button> 的 default / 主按钮语言，不引入新色板。
@@ -32,12 +34,13 @@ const COPY = {
 } as const;
 
 export function ViewStateCard({ kind, onRetry }: Props) {
+  const zh = useChinese();
   const copy = COPY[kind];
   const isError = kind === "error";
 
   return (
     <Card className="gap-0 px-6 py-[28px] text-center">
-      <Eyebrow className="mb-2.5">{copy.eyebrow}</Eyebrow>
+      {!zh && <Eyebrow className="mb-2.5">{copy.eyebrow}</Eyebrow>}
       <span
         className={cn(
           "mx-auto mb-3 grid size-[46px] place-items-center rounded-field border",
@@ -49,7 +52,7 @@ export function ViewStateCard({ kind, onRetry }: Props) {
         {isError ? <CircleAlert size={24} /> : <Sprout size={24} />}
       </span>
       <h3 className="text-title-sm font-black text-ink">{copy.title}</h3>
-      <p className="mt-1.5 text-body leading-[1.7] text-text-2">{copy.body}</p>
+      <p className="mt-1.5 text-body leading-[1.7] text-text-2">{zh && kind === "empty" ? "在上方输入学习目标以生成计划。" : copy.body}</p>
       {copy.action && onRetry && (
         <Button className="mt-3.5" size="sm" onClick={onRetry}>
           {copy.action}

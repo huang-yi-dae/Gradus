@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TimelineGanttRow } from "./timeline-gantt-row";
+import { SubtaskLine } from "./subtask-line";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { bloomOf } from "@/components/home/subtask-line-model";
 import { levelGroupsOf } from "@/components/home/steps-level-model";
@@ -72,6 +73,26 @@ test("天梯分组层级与卡片标签层级始终一致", () => {
   expect(grouped.map((i) => i.id)).not.toContain("d");
   expect(groups.find((g) => g.level === 2)?.totalCount).toBe(2);
   expect(groups.find((g) => g.level === 3)?.totalCount).toBe(1);
+});
+
+test("今日六任务在行、详情与天梯之间保持 L2/L2/L3/L4/L4/L5", () => {
+  const rows = [2, 2, 3, 4, 4, 5].map((bloomLevel, index) => row({
+    id: `level-${index}`, title: `任务 ${index + 1}`, bloomLevel, urgency: 3, startDay: index,
+  }));
+  const groups = levelGroupsOf(rows);
+  expect(groups.filter((group) => group.totalCount > 0).map((group) => group.level)).toEqual([2, 3, 4, 5]);
+  expect(groups.filter((group) => group.totalCount > 0).map((group) => group.totalCount)).toEqual([2, 1, 2, 1]);
+  for (const item of rows) {
+    const expected = item.bloomLevel!;
+    expect(bloomOf(item).level).toBe(expected);
+    expect(levelGroupsOf(rows).find((group) => group.items.includes(item))?.level).toBe(expected);
+    const line = renderToStaticMarkup(createElement(SubtaskLine, {
+      row: item, state: "todo", onOpen() {}, onSelect() {}, onToggle() {},
+    }));
+    expect(line).toContain(`L${expected} `);
+    // 详情弹窗同样直接调用 bloomOf，不再维护第二套 urgency 兜底。
+    expect(bloomOf(item).config.name).toBe(groups.find((group) => group.items.includes(item))?.config.name);
+  }
 });
 
 test("无认知层级的排期行显示未标注并提供可访问的提示", () => {

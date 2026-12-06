@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 天梯的一级台阶（对照 `steps.html` 的 `.level-card`）：
  * 顶部 8px 层级色、等宽层级编号、衬线台阶名、完成数与细进度条。
@@ -30,6 +32,7 @@ export function StepLevelTile({
   selected,
   onToggleSelect,
 }: Props) {
+  const zh = useChinese();
   const color = bloomChromatic(level);
 
   return (
@@ -49,7 +52,7 @@ export function StepLevelTile({
       )}
     >
       <span className="font-mono text-micro tracking-[.16em] text-text-3">
-        L{level} / {nameEn.toUpperCase()}
+        {zh ? `第 ${level} 阶` : `L${level} / ${nameEn.toUpperCase()}`}
       </span>
       <h3 className="mt-2 font-chromatic text-title-sm leading-none text-ink">{name}</h3>
       <span className="mt-3 block text-body-sm text-text-2">

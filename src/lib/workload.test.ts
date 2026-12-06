@@ -30,6 +30,13 @@ test("工期缺失或非法时按 1 天处理", () => {
   expect(totalHoursOf({ durationDays: null, deepWorkHours: 2 })).toBe(2);
 });
 
+test("按原始每日工时汇总后再取整", () => {
+  const rows = [{ durationDays: 5, deepWorkHours: 1.25 }, { durationDays: 1, deepWorkHours: 0.75 }];
+  expect(totalHoursOf(rows[0])).toBe(6.3);
+  expect(planTotalHours(rows)).toBe(7);
+  expect(dailyHoursTotal(rows)).toBe(2);
+});
+
 test("计划总工时 = Σ 子任务总工时，当日工时 = Σ 每日工时", () => {
   const rows = [
     { durationDays: 2, deepWorkHours: 1.5 },

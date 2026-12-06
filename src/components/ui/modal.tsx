@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -66,6 +68,7 @@ export function Modal({
   busy = false,
   ...props
 }: ModalProps) {
+  const zh = useChinese();
   const panelRef = React.useRef<HTMLDivElement>(null);
   const isBottom = placement === "bottom";
 
@@ -112,7 +115,7 @@ export function Modal({
             {icon}
             <div className="min-w-0 flex-1">
               <h3 className="text-title-sm leading-tight font-black">{title}</h3>
-              {eyebrow ? (
+              {!zh && eyebrow ? (
                 <span className="mt-0.5 block font-mono text-2xs text-text-3">
                   {eyebrow}
                 </span>

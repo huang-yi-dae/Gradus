@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Card } from "@/components/ui/card";
 import { CheckBox } from "@/components/ui/check-box";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
@@ -40,6 +44,7 @@ const TODAY_COL = 6;
  * 视觉与产品内四个视图（时间色谱）对齐：认知色轨 + 彩色 L 标签 + 层级色甘特条。
  */
 export function HeroMock({ className }: { className?: string }) {
+  const zh = useChinese();
   return (
     <Card
       className={cn(
@@ -51,14 +56,14 @@ export function HeroMock({ className }: { className?: string }) {
         <i className="size-[9px] rounded-full bg-bd-check" />
         <i className="size-[9px] rounded-full bg-bd-check" />
         <i className="size-[9px] rounded-full bg-bd-check" />
-        <Mono className="ml-3 text-micro text-text-3">gradus / 今日面板</Mono>
+        <Mono className="ml-3 text-micro text-text-3">{zh ? "今日面板" : "gradus / 今日面板"}</Mono>
       </div>
 
       <div className="p-[22px]">
-        <Eyebrow kind="label">NEW GOAL</Eyebrow>
+        <Eyebrow kind="label">{zh ? "新目标" : "NEW GOAL"}</Eyebrow>
 
         <div className="flex h-[52px] items-center justify-between gap-3 rounded-field border border-bd-field bg-cream-light pr-1.5 pl-4 text-body-lg">
-          三个月内通过日语 N3 考试
+          {zh ? "三个月内通过日语三级考试" : "三个月内通过日语 N3 考试"}
           <span className="rounded-[9px] bg-ink px-4 py-2.5 text-body font-bold whitespace-nowrap text-cream">
             开始规划
           </span>
@@ -70,7 +75,7 @@ export function HeroMock({ className }: { className?: string }) {
             const color = bloomChromatic(row.level);
             return (
               <li
-                key={row.title}
+                key={zh ? row.title.replace("N3", "三级") : row.title}
                 className="grid grid-cols-[8px_18px_minmax(0,1fr)_auto] items-center gap-[11px] border-b border-bd-card py-2.5 last:border-0"
               >
                 <span className="h-9 w-2" style={{ background: color }} aria-hidden="true" />
@@ -87,13 +92,13 @@ export function HeroMock({ className }: { className?: string }) {
                       "text-text-3 line-through decoration-bd-check",
                   )}
                 >
-                  {row.title}
+                  {zh ? row.title.replace("N3", "三级") : row.title}
                 </span>
                 <span className="flex flex-none items-baseline gap-2">
                   <b className="text-micro font-bold whitespace-nowrap" style={{ color }}>
-                    L{row.level} {config.name}
+                    {zh ? `第 ${row.level} 阶` : `L${row.level}`} {config.name}
                   </b>
-                  <Mono className="text-micro whitespace-nowrap text-text-3">{row.hours}</Mono>
+                  <Mono className="text-micro whitespace-nowrap text-text-3">{zh ? row.hours.replace("h", " 小时") : row.hours}</Mono>
                 </span>
               </li>
             );

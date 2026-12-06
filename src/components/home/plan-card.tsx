@@ -12,15 +12,20 @@ import { cn } from "@/utils/utils";
 import { PlanPlanningSummary } from "./plan-planning-summary";
 import { PlanSpectrum } from "./plan-spectrum";
 import { getPlanViewModel } from "./plan-view-model";
+import { useChinese } from "@/components/i18n/use-chinese";
+import { planArchiveLabels } from "@/i18n/plan-archive";
 
 interface Props {
   task: TaskWithSubtasks;
   onOpen: (taskId: string) => void;
   onViewPlan: (taskId: string, view: Extract<NavView, "steps" | "timeline">) => void;
   onDelete?: (task: TaskWithSubtasks) => void;
+  onArchive?: (taskId: string) => void;
+  archiveBusy?: boolean;
 }
 
-export function PlanCard({ task, onOpen, onViewPlan, onDelete }: Props) {
+export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, archiveBusy }: Props) {
+  const labels = planArchiveLabels(useChinese());
   const model = getPlanViewModel(task);
   const taskTags = parseTaskTags(task.tags);
   const goal = task.rawInput?.trim();
@@ -116,6 +121,14 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete }: Props) {
             event.stopPropagation(); onViewPlan(task.id, "timeline");
           }}>查看排期</Button>
         </span>
+        {onArchive && model.isDone && (
+          <Button
+            size="xs" variant="ghost" aria-label={`${labels.archive} ${task.title}`}
+            className="h-auto px-1 text-body-sm text-text-3 hover:bg-error-soft hover:text-error"
+            disabled={archiveBusy}
+            onClick={(event) => { event.stopPropagation(); onArchive(task.id); }}
+          >{labels.archive}</Button>
+        )}
         {onDelete && (
           <Button
             size="xs" variant="ghost" aria-label={`删除计划 ${task.title}`}

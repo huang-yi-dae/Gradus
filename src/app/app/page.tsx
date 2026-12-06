@@ -1,4 +1,5 @@
 import { HomePage } from "@/components/home";
+import { commerceEnabled } from "@/lib/commerce/catalog";
 import { NAV_ITEMS, type NavView } from "@/components/layout/nav-items";
 
 /**
@@ -19,7 +20,7 @@ export default async function AppPage({ searchParams }: AppPageProps) {
   const { view } = await searchParams;
   return (
     <main style={{ height: "100%", overflow: "hidden" }}>
-      <HomePage initialView={getInitialView(view)} />
+      <HomePage initialView={getInitialView(view)} commerceEnabled={commerceEnabled()} />
     </main>
   );
 }

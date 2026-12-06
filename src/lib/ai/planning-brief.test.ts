@@ -17,6 +17,20 @@ test("只有目标仍欠具体时才提两到四个澄清问题", () => {
   expect(requestedPlanDays("想学编程", answered)).toBe(90);
 });
 
+test("一个月的总截止日按日历月计算，跨月和单项日期不重置它", () => {
+  const goal = "一个月内完成四个大作业";
+  const draft = buildPlanningBrief(goal, {}, {}, undefined, "2027-01-31");
+  expect(draft.targetDate).toBe("2027-02-28");
+  const [delivery, availability] = unansweredQuestions(draft);
+  const partial = buildPlanningBrief(goal, draft, {}, { [delivery]: "统计报告须于 2027-02-10 提交" }, "2027-02-01");
+  expect(unansweredQuestions(partial)).toEqual([availability]);
+  const brief = buildPlanningBrief(goal, partial, { target_date: "2027-03-01" }, { [availability]: "每周 6 小时" }, "2027-02-02");
+  expect(brief.targetDate).toBe("2027-02-28");
+  expect(brief.weeklyHours).toBe(6);
+  expect(unansweredQuestions(brief)).toEqual([]);
+  expect(needsClarification("一个月内完成四个统计作业，交付四份回归报告，每周 6 小时")).toBe(false);
+});
+
 test("90 天计划符合时间预算并产出可以核对的里程碑", () => {
   const brief = buildPlanningBrief("90 天计划，每周 6 小时。2027-03-01", {}, {});
   expect(brief.targetDate).toBe("2027-03-01");

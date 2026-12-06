@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 import { useEffect } from "react";
 import { AlertCircle, Home, RotateCcw } from "lucide-react";
@@ -15,6 +17,7 @@ type ErrorFallbackPageProps = {
 };
 
 export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
+  const zh = useChinese();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -22,7 +25,7 @@ export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
   }, [error]);
 
   const showDetails =
-    process.env.NODE_ENV === "development" && Boolean(error.message);
+    !zh && process.env.NODE_ENV === "development" && Boolean(error.message);
 
   return (
     <ErrorPageShell>

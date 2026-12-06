@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useEffect } from "react";
 import { useCurrentUser, updateCurrentUser } from "@/lib/auth/user-provider";
 import { auth } from "@/lib/auth-shim";
@@ -9,6 +11,7 @@ import { toast } from "sonner";
  * 同步用户状态与处理 OAuth 回调通知
  */
 export function UserSyncEffect() {
+  const zh = useChinese();
   const user = useCurrentUser();
   useEffect(() => {
     if (user) updateCurrentUser(user);
@@ -32,7 +35,7 @@ export function UserSyncEffect() {
         authError === "state_mismatch"
           ? "授权状态校验失败，请重试"
           : authError === "watcha_oauth_not_configured"
-          ? "观猹 OAuth 尚未配置"
+          ? (zh ? "观猹授权登录尚未配置" : "观猹 OAuth 尚未配置")
           : authError === "watcha_account_already_bound"
           ? "该观猹账号已绑定到其他拾级账户"
           : decodeURIComponent(authError);
@@ -40,7 +43,7 @@ export function UserSyncEffect() {
       url.searchParams.delete("auth_error");
       window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
     }
-  }, []);
+  }, [zh]);
 
   return null;
 }

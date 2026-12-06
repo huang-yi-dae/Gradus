@@ -1,4 +1,6 @@
 import { openExternalUrl } from "@/lib/safe-url";
+import { resourceAvailability } from "@/lib/resources/resource-availability";
+import type { ResourceValidation } from "@/lib/resource-validator";
 
 /**
  * 子任务资源视图 —— 解析 subtasks.resources（JSON: TrustableResource[]）。
@@ -20,6 +22,8 @@ export interface ResourceView {
   dead: boolean;
   /** 内容是否还学得了（FB-05）：链接活着但课已结课的情况 */
   contentStatus: "available" | "ended" | "closed" | "unknown";
+  statusLabel: string;
+  course: boolean;
   /** 命中「已结束 / 已关闭」的原文片段 */
   statusEvidence: string | null;
   lastCheckedAt?: string | null;
@@ -27,7 +31,7 @@ export interface ResourceView {
   kind: string;
 }
 
-interface RawResource {
+interface RawResource extends Partial<ResourceValidation> {
   title?: string;
   type?: string;
   url?: string;
@@ -35,11 +39,6 @@ interface RawResource {
   searchQuery?: string;
   platform?: string;
   author?: string;
-  trust_level?: string;
-  authority_score?: number;
-  url_status?: string;
-  content_status?: "available" | "ended" | "closed" | "unknown";
-  status_evidence?: string;
   last_checked_at?: string;
 }
 
@@ -53,11 +52,9 @@ function hostOf(url: string | null): string {
 }
 
 function toResource(r: RawResource): ResourceView {
-  const verified = (r.trust_level ?? (r.url ? "verified" : "search_only")) === "verified";
-  const url = r.resolved_url || r.url || null;
+  const { url, usable: verified, dead, open, ended, course, label } = resourceAvailability(r);
   const searchQuery = r.searchQuery || null;
-  const dead = r.url_status === "not_found" || r.url_status === "dead";
-  const contentStatus = r.content_status ?? "unknown";
+  const contentStatus = open ? "available" : ended && r.content_status ? r.content_status : "unknown";
   return {
     title: r.title || url || searchQuery || "未命名资源",
     source: r.platform || hostOf(url) || r.author || "未知来源",
@@ -67,9 +64,11 @@ function toResource(r: RawResource): ResourceView {
     authority: typeof r.authority_score === "number" ? r.authority_score : null,
     dead,
     contentStatus,
-    statusEvidence: r.status_evidence ?? null,
+    course,
+    statusLabel: label,
+    statusEvidence: dead || ended ? r.status_evidence ?? null : null,
     lastCheckedAt: r.last_checked_at && Number.isFinite(Date.parse(r.last_checked_at)) ? r.last_checked_at : null,
-    clickable: Boolean(url || searchQuery) && !dead,
+    clickable: Boolean(url || searchQuery) && verified,
     kind: r.type || "link",
   };
 }

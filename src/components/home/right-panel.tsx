@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * AI 检查面板外壳（§3 屏一右列 / §4.4 面板语言）。
  *
@@ -81,6 +83,7 @@ export function RightPanel({
   rows = [],
   stats = null,
 }: RightPanelProps) {
+  const zh = useChinese();
   const { isMobile } = useResponsive();
   const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -153,7 +156,7 @@ export function RightPanel({
         <Button
           variant="default"
           onClick={() => setSheetOpen(true)}
-          aria-label="打开 AI 分析面板"
+          aria-label={zh ? "打开分析面板" : "打开 AI 分析面板"}
           aria-expanded={sheetOpen}
           className={cn(
             // 抬到 TabBar（56px+safe-area）之上，避免整体被盖（体检报告 2026-09-26 阻断#4）
@@ -162,7 +165,7 @@ export function RightPanel({
           )}
         >
           <Sparkles size={15} className="text-accent" />
-          <span>AI 规划面板</span>
+          <span>{zh ? "智能规划面板" : "AI 规划面板"}</span>
           {runningCount > 0 && (
             <Mono className="text-accent">{runningCount} 进行中</Mono>
           )}
@@ -180,7 +183,7 @@ export function RightPanel({
         >
           <div className="flex flex-none items-center gap-2.5 border-b border-bd-card px-4 py-3">
             <div className="min-w-0 flex-1">
-              <Eyebrow>AI Review</Eyebrow>
+              {!zh && <Eyebrow>AI Review</Eyebrow>}
               <div className="mt-1 font-chromatic text-body-lg font-bold text-ink">
                 意图 · 资源 · 计划 · 核查
               </div>
@@ -216,10 +219,10 @@ export function RightPanel({
       <div className="flex flex-none items-center gap-2 border-b border-bd-card px-3 py-3">
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <Eyebrow>AI Review</Eyebrow>
+            {!zh && <Eyebrow>AI Review</Eyebrow>}
             <div className="mt-1 flex items-center gap-1.5 font-chromatic text-body font-bold text-ink">
               {runningCount > 0 && <Bell size={13} className="text-error" />}
-              AI 分析面板
+              {zh ? "智能分析面板" : "AI 分析面板"}
             </div>
             {onResumeGeneration && (
               <Button variant="outline" size="xs" className="mt-2" onClick={onResumeGeneration}>继续查看生成进度</Button>
@@ -231,7 +234,7 @@ export function RightPanel({
           onClick={() => setManualCollapsed(!collapsed)}
           title={collapsed ? "展开面板" : "收起面板"}
           aria-expanded={!collapsed}
-          aria-label={collapsed ? "展开 AI 分析面板" : "收起 AI 分析面板"}
+          aria-label={collapsed ? (zh ? "展开分析面板" : "展开 AI 分析面板") : (zh ? "收起分析面板" : "收起 AI 分析面板")}
           className="size-[26px] flex-none rounded-field p-0"
         >
           {collapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}

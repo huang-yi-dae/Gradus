@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 接续排期的一行（对照 `timeline.html` 的 `.gantt-label` / `.day-cell` / `.gantt-bar`）：
  * 左侧固定列（勾选 + 子任务名 + 所属计划），右侧按日对齐的网格与色条。
@@ -41,6 +43,7 @@ export function TimelineGanttRow({
   onSelectSubtask,
   onToggleSubtask,
 }: TimelineGanttRowProps) {
+  const zh = useChinese();
   const { level, known, config } = bloomOf(item);
   const color = known ? bloomChromatic(level) : "var(--bd-card)";
   /** 金 / 赭两级底色偏亮，用墨字才读得清 */
@@ -89,7 +92,7 @@ export function TimelineGanttRow({
             {item.title}
           </b>
           <span className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-caption text-text-2">
-            {item.taskTitle}{known ? ` · L${level} ${config.name}` : null}
+            {item.taskTitle}{known ? (zh ? ` · 第 ${level} 阶 ${config.name}` : ` · L${level} ${config.name}`) : null}
             {!known && <Tag className="ml-1">层级未标注</Tag>}
           </span>
         </div>

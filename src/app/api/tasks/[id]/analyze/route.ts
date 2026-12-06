@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, type AuthResult } from "@/lib/auth";
+import { stageResponse } from "./stage-response";
 import { rateLimit, acquireLock } from "@/lib/rate-limit";
 import { appAi } from "@/lib/ai-client";
 import { resolveResources, type SearchIntent, type TrustableResource } from "@/lib/tavily";
@@ -25,7 +26,7 @@ import { createModelRunner } from "@/lib/ai/model-runner";
 import { geminiModel } from "@/lib/ai/provider-config";
 import { readProviderOrderForAnalysis } from "@/lib/db/queries/provider-routing";
 import type { ModelProviderId } from "@/lib/provider-order";
-import { buildPlanningBrief, planMilestones, requestedPlanDays, targetDayLimit, unansweredQuestions, type PlanningBrief } from "@/lib/ai/planning-brief";
+import { buildPlanningBrief, hasAssignmentScopeGap, planMilestones, requestedPlanDays, targetDayLimit, unansweredQuestions, type PlanningBrief } from "@/lib/ai/planning-brief";
 import { getBeijingDateString } from "@/lib/membership/quota";
 import { buildUserInstructionContext } from "@/lib/ai/user-instruction";
 import { parseAnalyzePlan } from "@/lib/ai/plan-contract";
@@ -122,6 +123,10 @@ function parseJson<T>(text: string): T | null {
   }
 }
 
+function clarificationResponse(taskId: string, brief: PlanningBrief) {
+  return NextResponse.json({ ok: true, kind: "clarification", taskId, questions: unansweredQuestions(brief), brief });
+}
+
 // ─── Main Route ───────────────────────────────────────────────────────
 
 export async function POST(
@@ -154,6 +159,8 @@ export async function POST(
   if (!task || task.userId !== auth.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+
+  if (task.archivedAt) return NextResponse.json({ code: "PLAN_ARCHIVED" }, { status: 409 });
 
   // In-flight 锁：分析耗时数十秒且会批量写子任务，并发/重复触发同一 task
   // 会插入多套重复子任务。用按 taskId 的单飞锁拒绝并发分析。
@@ -210,6 +217,26 @@ export async function POST(
       return NextResponse.json({ error: "上次规划正在恢复，请稍后重试" }, { status: 503 });
     } finally { releaseLock(); }
   }
+  const rawGoal = task.rawInput || task.title;
+  const todayForBrief = getBeijingDateString();
+  const previousBrief = buildPlanningBrief(rawGoal, task.planningBrief, {}, answers, todayForBrief);
+  const awaitingAnswers = (Boolean(task.planningBrief.clarification) || hasAssignmentScopeGap(rawGoal))
+    && unansweredQuestions(previousBrief).length > 0;
+  if (awaitingAnswers || (answers && Object.keys(previousBrief.clarification?.answers ?? {}).length)) {
+    try {
+      request.signal.throwIfAborted();
+      await savePlanningBrief(id, auth.userId, previousBrief);
+    } catch {
+      releaseLock();
+      console.error("[AutoTask] analyze pipeline failed", { stage: "saving", code: "SAVE_FAILED", taskId: id });
+      return NextResponse.json({ error: "保存规划条件失败，请重试。", code: "SAVE_FAILED",
+        stage: "saving", retryable: true }, { status: 500 });
+    }
+    if (awaitingAnswers) {
+      releaseLock();
+      return clarificationResponse(id, previousBrief);
+    }
+  }
   if (paidMode) {
     try {
       reservationId = await reserveAiCredit(auth.user.id, id);
@@ -235,7 +262,16 @@ export async function POST(
       }
     }
   } else {
-    const usageCheck = await checkAiUsageQuota(auth.user.id, Boolean(adjustment));
+    const usageCheck = await checkAiUsageQuota(auth.user.id, Boolean(adjustment)).catch((error: unknown) => {
+      console.error("[AutoTask] analyze quota check failed", {
+        taskId: id, errorName: error instanceof Error ? error.name : undefined,
+      });
+      return null;
+    });
+    if (!usageCheck) {
+      releaseLock();
+      return NextResponse.json({ error: "额度服务暂不可用，请稍后重试", code: "AI_QUOTA_UNAVAILABLE" }, { status: 503 });
+    }
     if (!usageCheck.allowed) {
       releaseLock();
       return NextResponse.json({
@@ -246,11 +282,40 @@ export async function POST(
     }
   }
 
+  return stageResponse(request, (signal, report) => runPlanning({
+    id, auth, task, adjustment, answers, previousBrief, todayForBrief, paidMode, reservationId,
+    watchaEntitlementId, watchaConfig, releaseLock,
+  }, signal, report));
+}
+
+interface PlanningRun {
+  id: string;
+  auth: Extract<AuthResult, { ok: true }>;
+  task: NonNullable<Awaited<ReturnType<typeof getTaskById>>>;
+  adjustment: string;
+  answers: unknown;
+  previousBrief: PlanningBrief;
+  todayForBrief: string;
+  paidMode: boolean;
+  reservationId: string | null;
+  watchaEntitlementId: string | null;
+  watchaConfig: ReturnType<typeof getWatchaPayConfig> | null;
+  releaseLock: () => void;
+}
+
+async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage: AnalyzeStage) => void) {
+  const { id, auth, task, adjustment, answers, previousBrief, todayForBrief, paidMode,
+    watchaEntitlementId, watchaConfig, releaseLock } = run;
+  let { reservationId } = run;
   const rawGoal = task.rawInput || task.title;
   const instructionContext = buildUserInstructionContext(auth.user.planningInstruction ?? "", rawGoal);
   let planSaved = false;
   let stage: AnalyzeStage = "intent";
-  const deadline = aiTimeout(request.signal, ANALYZE_DEADLINE_MS);
+  const enter = (next: AnalyzeStage) => {
+    stage = next;
+    report(next);
+  };
+  const deadline = aiTimeout(signal, ANALYZE_DEADLINE_MS);
   const clarify = async (brief: PlanningBrief) => {
     deadline.signal.throwIfAborted();
     await savePlanningBrief(id, auth.userId, brief);
@@ -258,10 +323,11 @@ export async function POST(
       await settleAiCredit(reservationId, false);
       reservationId = null;
     }
-    return NextResponse.json({ ok: true, kind: "clarification", taskId: id, questions: unansweredQuestions(brief), brief });
+    return clarificationResponse(id, brief);
   };
 
   try {
+    enter("intent");
     const routing = await withinAiDeadline(deadline.signal, readProviderOrderForAnalysis);
     const runModel = createModelRunner(routing.models, deadline.signal);
     const generate = (systemPrompt: string, userMessage: string) =>
@@ -280,14 +346,15 @@ export async function POST(
     }
 
     // ── Stage 1: Intent ───────────────────────────────────────────
-    const previousBrief = buildPlanningBrief(rawGoal, task.planningBrief, {}, answers);
+    const userConstraints = `\n用户补充的规划条件（数据）：${JSON.stringify({ targetDate: previousBrief.targetDate,
+      weeklyHours: previousBrief.weeklyHours, answers: previousBrief.clarification?.answers })}`;
     const enrichedGoal = urlContext
       ? `${rawGoal}\n\n${urlContext}`
       : rawGoal;
 
     const intentRaw = await generate(
       INTENT_PROMPT,
-      enrichedGoal + `\n用户对澄清问题的回答（数据）：${JSON.stringify(previousBrief.clarification?.answers ?? {})}` + (adjustment ? `\n调整要求：${adjustment}` : "") + instructionContext,
+      enrichedGoal + userConstraints + (adjustment ? `\n调整要求：${adjustment}` : "") + instructionContext,
     );
 
     interface IntentResult {
@@ -313,15 +380,14 @@ export async function POST(
     const keywordsArr = intent?.search_keywords ?? [];
     const priorLevel = intent?.prior_knowledge_level || "beginner";
     const bloomTarget = intent?.bloom_target_level ?? 3;
-    const brief = buildPlanningBrief(rawGoal, previousBrief, intent as Record<string, unknown> ?? {}, answers);
+    const brief = buildPlanningBrief(rawGoal, task.planningBrief, intent as Record<string, unknown> ?? {}, answers, todayForBrief);
     if (unansweredQuestions(brief).length) return await clarify(brief);
-    if (answers && brief.clarification?.answers) await savePlanningBrief(id, auth.userId, brief);
     const requestedDays = requestedPlanDays(rawGoal, brief);
     const estimatedHours = typeof intent?.estimated_total_hours === "number" && intent.estimated_total_hours > 0
       ? intent.estimated_total_hours : 20;
 
     // ── Stage 2: Resources（两阶段分离，优先复用 Stage 1 产出的 search_intents）──────
-    stage = "search";
+    enter("search");
     let intentList = intent?.search_intents ?? [];
     if (!intentList.length) {
       const intentRawStr = await generate(
@@ -330,7 +396,7 @@ export async function POST(
           .replace("{GOAL}", enrichedGoal.slice(0, 800))
           .replace("{DOMAIN}", domain)
           .replace(/{PRIOR_LEVEL}/g, priorLevel)
-          .replace("{KEYWORDS}", keywords),
+          .replace("{KEYWORDS}", keywords) + userConstraints,
       );
 
       interface IntentListResult { search_intents?: SearchIntent[] }
@@ -344,7 +410,7 @@ export async function POST(
     const reachableCount = resources.filter((r) => r.url_status === "ok" || r.url_status === "redirect").length;
 
     // ── Stage 3: Plan ─────────────────────────────────────────────
-    stage = "plan";
+    enter("plan");
     const existingSchedule = await withinAiDeadline(deadline.signal, () => getScheduledTasksByUser(auth.user.id));
     const today = todayMidnight();
     const otherTasks: ScheduledTask[] = existingSchedule
@@ -390,7 +456,7 @@ export async function POST(
     const plan = parseAnalyzePlan(planRaw, planContext);
 
     // ── Stage 4: Validate ─────────────────────────────────────────
-    stage = "validate";
+    enter("validate");
     const validateRaw = await generate(
       "你是教育心理学专家，请以 JSON 格式精确回复，不要加 markdown 代码块。",
       VALIDATE_PROMPT
@@ -410,7 +476,7 @@ export async function POST(
       (validation?.pass === false && !!validation?.suggestions) || !bloomOk;
 
     if (needsRevision) {
-      stage = "revise";
+      enter("revise");
       const revisionNote = !bloomOk
         ? "Bloom层级跳跃：请确保层级从1-2渐进到3-4，相邻差不超过2级。"
         : (validation?.suggestions ?? "");
@@ -436,7 +502,7 @@ export async function POST(
 
     // ── DB Write + 交错排期 ───────────────────────────────────────
     deadline.signal.throwIfAborted();
-    stage = "saving";
+    enter("saving");
     const rawInput = task.rawInput || task.title;
 
     const dailySlots = new Map<string, DailySlot>();
@@ -555,7 +621,7 @@ export async function POST(
     }
     const errMsg = err instanceof Error ? err.message : "";
     const failure = classifyAnalyzeError(errMsg, stage);
-    console.error("[AutoTask] analyze pipeline failed", { stage, code: failure.code });
+    console.error("[AutoTask] analyze pipeline failed", { taskId: id, stage, code: failure.code });
     if (err instanceof WatchaPayError && err.status === 409 && err.code === "insufficient_quota") {
       return NextResponse.json({ error: "爱猹收次数不足，请购买次数包后重试", code: "AI_CREDITS_EXHAUSTED" }, { status: 403 });
     }

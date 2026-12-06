@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fetchProviderOrder, saveProviderOrder } from "@/lib/api/provider-order";
@@ -12,6 +14,7 @@ const searchLabels = {
 const modelLabels = { gemini: "Gemini", byok: "OpenAI 兼容端点" };
 
 export function ProviderSettings() {
+  const zh = useChinese();
   const [settings, setSettings] = useState<ProviderOrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [requestId, setRequestId] = useState(0);
@@ -41,14 +44,14 @@ export function ProviderSettings() {
       <ProviderOrderForm
         title="检索来源"
         description="由上至下尝试，直到有来源返回符合域名白名单的结果。"
-        labels={searchLabels}
+        labels={zh ? { ...searchLabels, tavily: "海外网页检索" } : searchLabels}
         initial={settings.search}
         save={async order => (await saveProviderOrder({ scope: "search", order })).search}
       />
       <ProviderOrderForm
-        title="模型 API"
+        title={zh ? "模型接口" : "模型 API"}
         description="保存自定义顺序后会按列表使用已配置的模型。首选失败时，这次分析的后续调用会继续使用备用模型。"
-        labels={modelLabels}
+        labels={zh ? { gemini: "谷歌模型", byok: "自定义兼容接口" } : modelLabels}
         initial={settings.models}
         save={async order => (await saveProviderOrder({ scope: "models", order })).models}
       />

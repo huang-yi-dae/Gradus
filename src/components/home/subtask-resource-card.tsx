@@ -6,6 +6,7 @@ import { Tag } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AUTHORITY_LABEL_CONFIG, FRESHNESS_CONFIG, URL_STATUS_CONFIG } from "@/lib/resource-display";
 import { openExternalUrl } from "@/lib/safe-url";
+import { resourceAvailability } from "@/lib/resources/resource-availability";
 import type { TrustableResource } from "@/lib/tavily";
 import { cn } from "@/utils/utils";
 import { ResourceIcon } from "./resource-icon";
@@ -26,15 +27,16 @@ const TYPE_MARKS = new Map([["course", "课"], ["search", "搜"], ["person", "�
 
 export function SubtaskResourceCard({ resource, accent, tint }: Props) {
   const { t } = useTranslation();
-  const url = resource.resolved_url ?? resource.url;
+  const availability = resourceAvailability(resource);
+  const url = availability.url;
   const searchQuery = resource.searchQuery;
-  const verified = (resource.trust_level ?? (resource.url ? "verified" : "search_only")) === "verified";
+  const verified = availability.usable;
   const urlStatus = URL_STATUS_CONFIG[resource.url_status ?? "unchecked"] ?? URL_STATUS_CONFIG.unchecked;
   const freshness = FRESHNESS_CONFIG[resource.freshness ?? "unknown"] ?? FRESHNESS_CONFIG.unknown;
   const authority = AUTHORITY_LABEL_CONFIG[resource.authority_label ?? "unknown"] ?? AUTHORITY_LABEL_CONFIG.unknown;
   const dead = urlStatus.warn;
-  const ended = resource.content_status === "ended" || resource.content_status === "closed";
-  const openable = !dead && Boolean(url || searchQuery);
+  const ended = availability.ended;
+  const openable = verified && Boolean(url || searchQuery);
 
   return (
     <article className="min-w-0 rounded-field border border-l-4 border-bd-card bg-cream-light p-3" style={{ borderInlineStartColor: accent }}>
@@ -62,7 +64,7 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
           <div className="mt-1 flex flex-wrap items-center gap-1">
             {!dead && !ended && (
               <Tag className={cn("rounded-chip-sm px-1.5 py-0.5", verified && "border-success-soft bg-success-soft text-success")}>
-                {t(verified ? "subtaskDetail.trustVerified" : "subtaskDetail.trustSearch")}
+                {availability.label}
               </Tag>
             )}
             {resource.url_status !== undefined && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Card } from "@/components/ui/card";
 import { AiPill } from "@/components/ui/ai-pill";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
@@ -53,6 +55,8 @@ export function TaskDetailScreen({
   onReopen,
   onUpdateTags,
 }: TaskDetailScreenProps) {
+  const zh = useChinese();
+  const readOnly = Boolean(task.archivedAt);
   const states = countStates(views);
   const completedCount = task.subtasks.filter((s) => s.completed).length;
   const totalCount = task.subtasks.length;
@@ -78,6 +82,17 @@ export function TaskDetailScreen({
     <BrandPageShell railLabel="学习计划库" railHref="/app?view=plans">
       <BrandBackLink href="/app?view=plans">返回我的任务</BrandBackLink>
 
+      {readOnly && (
+        <Card tone="soft" className="mb-3.5 gap-1 rounded-none border-dashed px-4 py-3">
+          <p className="text-body font-bold text-ink">
+            {zh ? "归档计划 · 只读" : "Archived plan · Read only"}
+          </p>
+          <p className="text-body-sm text-text-2">
+            {zh ? "此计划已归档，仅供查阅。恢复后可继续编辑与排期。" : "This plan is archived. Restore it to edit or reschedule."}
+          </p>
+        </Card>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-3.5 pb-[58px] max-lg:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-3.5">
           <TaskDetailHeader
@@ -86,6 +101,7 @@ export function TaskDetailScreen({
             meta={meta}
             onMarkDone={onMarkDone}
             onReopen={onReopen}
+            readOnly={readOnly}
           />
 
           <TaskProgressCard
@@ -108,7 +124,7 @@ export function TaskDetailScreen({
           {totalCount === 0 ? (
             <DetailNotice
               title="还没有子任务"
-              text="回到今日面板让 AI 把这个目标拆成带排期的子任务"
+              text={zh ? "回到今日路线生成带排期的子任务" : "回到今日面板让 AI 把这个目标拆成带排期的子任务"}
             />
           ) : (
             <SubtaskChecklist
@@ -116,6 +132,7 @@ export function TaskDetailScreen({
               selectedId={selectedId}
               onSelect={onSelect}
               onToggle={onToggle}
+              readOnly={readOnly}
             />
           )}
 
@@ -124,11 +141,12 @@ export function TaskDetailScreen({
               tags={parseTaskTags(task.tags)}
               onChange={onUpdateTags}
               label="任务分类标签"
+              readOnly={readOnly}
             />
           </Card>
         </div>
 
-        <SubtaskInspector view={selectedView} onToggle={onToggle} onClear={onClear} />
+        <SubtaskInspector view={selectedView} onToggle={onToggle} onClear={onClear} readOnly={readOnly} />
       </div>
 
       {resTotals.total > 0 && (
@@ -140,8 +158,8 @@ export function TaskDetailScreen({
           live={resTotals.ok < resTotals.total}
           label={
             resTotals.ok === resTotals.total
-              ? "AI 已核查排期与资源"
-              : "AI 建议复核未核验资源"
+              ? (zh ? "已核查排期与资源" : "AI 已核查排期与资源")
+              : (zh ? "建议复核未核验资源" : "AI 建议复核未核验资源")
           }
           stage={`${resTotals.ok} / ${resTotals.total}`}
         />

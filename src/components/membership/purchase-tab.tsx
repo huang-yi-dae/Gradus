@@ -1,5 +1,8 @@
 "use client";
 
+import { displayError } from "@/lib/i18n/display-error";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,6 +23,7 @@ const details: Record<ProductSku, string> = {
 };
 
 export function PurchaseTab({ balance, paymentReady, canPurchase }: Props) {
+  const zh = useChinese();
   const [orders, setOrders] = useState<PaymentOrderView[]>([]);
   const [busySku, setBusySku] = useState<ProductSku | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -36,7 +40,7 @@ export function PurchaseTab({ balance, paymentReady, canPurchase }: Props) {
       if (!result.ok || !result.paymentUrl) throw new Error(result.error || "无法创建订单");
       window.location.assign(result.paymentUrl);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "购买暂不可用");
+      toast.error(displayError(error instanceof Error ? error.message : undefined, "购买暂不可用", zh));
       setBusySku(null);
     }
   }
@@ -44,7 +48,7 @@ export function PurchaseTab({ balance, paymentReady, canPurchase }: Props) {
   return (
     <div className="space-y-5">
       <Card size="sm" tone="soft">
-        <p className="text-body text-text-2">当前可用 AI 规划次数</p>
+        <p className="text-body text-text-2">{zh ? "当前可用规划次数" : "当前可用 AI 规划次数"}</p>
         <p className="text-title-lg font-bold text-ink">{balance} 次</p>
         <p className="text-body-sm text-text-2">完整生成与重生成各计 1 次；生成失败会归还预留次数。</p>
       </Card>
@@ -53,9 +57,9 @@ export function PurchaseTab({ balance, paymentReady, canPurchase }: Props) {
           const product = COMMERCE_PRODUCTS[sku];
           return <Card key={sku} size="sm" className="justify-between">
             <div className="space-y-2">
-              <h3 className="text-body-lg font-bold text-ink">{product.name}</h3>
+              <h3 className="text-body-lg font-bold text-ink">{zh ? product.name.replace(/ [A-Za-z]+/g, "") : product.name}</h3>
               <p className="text-title-md font-bold text-ink">¥{(product.amountCents / 100).toFixed(2)}</p>
-              <p className="text-body-sm text-text-2">{details[sku]}</p>
+              <p className="text-body-sm text-text-2">{zh ? details[sku].replace("AI ", "") : details[sku]}</p>
             </div>
             <Button variant="app" size="sm" disabled={!paymentReady || !canPurchase || busySku !== null}
               onClick={() => purchase(sku)}>
@@ -70,7 +74,7 @@ export function PurchaseTab({ balance, paymentReady, canPurchase }: Props) {
         {loadingOrders ? <p className="text-body-sm text-text-2">正在加载…</p> : orders.length === 0
           ? <p className="text-body-sm text-text-2">暂无订单</p>
           : orders.map((order) => <div key={order.id} className="flex items-center justify-between rounded-field border border-bd-card px-3 py-2 text-body-sm text-text-2">
-            <span>{COMMERCE_PRODUCTS[order.sku as ProductSku]?.name ?? order.sku} · ¥{(order.amountCents / 100).toFixed(2)}</span>
+            <span>{zh ? COMMERCE_PRODUCTS[order.sku as ProductSku]?.name.replace(/ [A-Za-z]+/g, "") ?? "规划资源包" : COMMERCE_PRODUCTS[order.sku as ProductSku]?.name ?? order.sku} · ¥{(order.amountCents / 100).toFixed(2)}</span>
             <span>{order.status === "paid" ? "已支付" : order.status === "pending" ? "待支付" : "已关闭"}</span>
           </div>)}
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { Subtask } from "@/lib/db/schema";
@@ -46,6 +48,7 @@ export function GanttChart({
   defaultOpen = true,
   startDate,
 }: GanttChartProps) {
+  const zh = useChinese();
   const [open, setOpen] = useState(defaultOpen);
   if (subtasks.length === 0) return null;
 
@@ -74,7 +77,7 @@ export function GanttChart({
                 className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-micro font-medium tracking-[.05em] text-text-2"
               >
                 <GanttKey level={level} />
-                L{level} {BLOOM_CONFIG[level].name}
+                {zh ? `第 ${level} 阶` : `L${level}`} {BLOOM_CONFIG[level].name}
               </span>
             ))}
             {collapsible && (
@@ -108,7 +111,7 @@ export function GanttChart({
                     c.isToday && "bg-error-soft font-bold text-error"
                   )}
                 >
-                  {c.label}
+                  {zh ? c.label.replace(/^D(\d+)$/, "第 $1 天") : c.label}
                 </span>
               ))}
             </div>

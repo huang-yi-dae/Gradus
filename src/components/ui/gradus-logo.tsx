@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { T } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
@@ -35,6 +39,7 @@ export function GradusLogo({
   textClassName,
   onDark = false,
 }: GradusLogoProps) {
+  const zh = useChinese();
   const scale = size / BASE_HEIGHT;
   const width = Math.max(3, Math.round(BASE_WIDTH * scale));
   const base = onDark ? T.onDark : T.ink;
@@ -66,9 +71,9 @@ export function GradusLogo({
       {showText ? (
         <span className={cn("flex items-baseline gap-[10px]", textClassName)}>
           <b className="font-chromatic text-title-sm font-extrabold tracking-[-.01em]">拾级</b>
-          <span className="font-mono text-micro font-medium tracking-[.24em] opacity-60">
-            GRADUS
-          </span>
+          {!zh && (
+            <span className="font-mono text-micro font-medium tracking-[.24em] opacity-60">GRADUS</span>
+          )}
         </span>
       ) : null}
     </span>

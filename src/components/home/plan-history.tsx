@@ -5,10 +5,11 @@ import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/utils/utils";
 import { PlanCard } from "./plan-card";
 
-type PlanCardActions = Pick<ComponentProps<typeof PlanCard>, "onOpen" | "onViewPlan" | "onDelete">;
+type PlanCardActions = Pick<ComponentProps<typeof PlanCard>, "onOpen" | "onViewPlan" | "onDelete" | "onArchive">;
 
 interface Props extends PlanCardActions {
   tasks: ComponentProps<typeof PlanCard>["task"][];
+  archiveBusy?: Set<string>;
   children: ReactNode;
 }
 
@@ -20,7 +21,7 @@ function subscribeToColumns(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-export function PlanHistory({ tasks, children, ...actions }: Props) {
+export function PlanHistory({ tasks, children, archiveBusy, ...actions }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const [focusedRow, setFocusedRow] = useState<{ index: number; key: string } | null>(null);
   const columns = useSyncExternalStore(
@@ -79,7 +80,12 @@ export function PlanHistory({ tasks, children, ...actions }: Props) {
               style={{ transform: `translateY(${row.start}px)` }}
             >
               {tasks.slice(start, end).map((task) => (
-                <PlanCard key={task.id} task={task} {...actions} />
+                <PlanCard
+                  key={task.id}
+                  task={task}
+                  {...actions}
+                  archiveBusy={archiveBusy?.has(task.id)}
+                />
               ))}
               {tasks.length >= start && tasks.length < end && children}
             </div>

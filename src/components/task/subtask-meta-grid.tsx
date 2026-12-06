@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { totalHoursOf } from "@/lib/workload";
 import type { SubtaskView } from "./subtask-view-model";
@@ -17,9 +19,10 @@ interface SubtaskMetaGridProps {
  * 这里同时给出每日值与该子任务的总计，避免被读成两种不同的数。
  */
 export function SubtaskMetaGrid({ view }: SubtaskMetaGridProps) {
+  const zh = useChinese();
   const daily = view.deepWorkHours;
   const cells: { label: string; value: string }[] = [
-    { label: "认知层级", value: view.bloom ? `Bloom ${view.bloom}` : "未标注" },
+    { label: "认知层级", value: view.bloom ? (zh ? view.bloom.replace(/^L(\d+) /, "第 $1 阶 · ") : `Bloom ${view.bloom}`) : "未标注" },
     {
       label: "每日深工时",
       value: daily

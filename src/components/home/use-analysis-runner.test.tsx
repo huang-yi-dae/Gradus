@@ -53,7 +53,24 @@ test("超时显示真实失败阶段，用户重试复用原任务 ID", async ()
     expect(panel?.entries[0].stream).toMatchObject({ phase: "error", failedFrom: "validate", retryable: true });
     expect(panel?.entries[0].rawInput).toBe(goal);
     await act(async () => { panel?.regenAnalysis(id, ""); });
-    await act(async () => { waiting[1](Response.json({ ok: true, result: { taskName: goal } })); });
+    let events!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({ start(controller) { events = controller; } });
+    const encoder = new TextEncoder();
+    await act(async () => {
+      waiting[1](new Response(body, { headers: { "content-type": "application/x-ndjson" } }));
+      events.enqueue(encoder.encode('{"type":"stage","stage":"intent"}\n{"type":"stage","stage":"sea'));
+    });
+    expect(panel?.entries[0].stream.phase).toBe("intent");
+    await act(async () => { events.enqueue(encoder.encode('rch"}\n')); });
+    expect(panel?.entries[0].stream.phase).toBe("search");
+    for (const stage of ["plan", "validate", "revise", "saving"]) {
+      await act(async () => { events.enqueue(encoder.encode(JSON.stringify({ type: "stage", stage }) + "\n")); });
+      expect(panel?.entries[0].stream.phase).toBe(stage);
+    }
+    await act(async () => {
+      events.enqueue(encoder.encode(JSON.stringify({ type: "result", data: { ok: true, result: { taskName: goal } } }) + "\n"));
+      events.close();
+    });
 
     expect(created.map((body) => JSON.parse(body))).toEqual([{ title: goal, tags: ["编程"] }]);
     expect(analyzed).toEqual([`/api/tasks/${id}/analyze`, `/api/tasks/${id}/analyze`]);

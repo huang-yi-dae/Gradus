@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * AI 右栏顶部的「本周路线」卡（对照 `today.html` 的 `.side > .week`）。
  *
@@ -27,6 +29,7 @@ function startOfDay(date: Date): Date {
 }
 
 export function WeekRouteCard({ rows, stats }: Props) {
+  const zh = useChinese();
   const today = startOfDay(new Date());
   const monday = addDays(today, -((today.getDay() + 6) % 7));
   const sunday = addDays(monday, 6);
@@ -65,7 +68,7 @@ export function WeekRouteCard({ rows, stats }: Props) {
   return (
     <section className="border border-ink px-4 py-3" style={{ background: T.soft }}>
       <div className="flex items-baseline justify-between gap-2 border-b border-ink pb-2">
-        <Eyebrow className="mb-0">WEEK ROUTE</Eyebrow>
+        {!zh && <Eyebrow className="mb-0">WEEK ROUTE</Eyebrow>}
         <span className="font-mono text-micro tracking-[.08em] text-text-2">
           {fmt(monday)} — {fmt(sunday)}
         </span>

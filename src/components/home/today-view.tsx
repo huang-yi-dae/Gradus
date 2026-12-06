@@ -3,7 +3,7 @@
 /**
  * 今日路线（时间色谱 · 视图一，对照 `design-demos/time-chromatics/today.html`）
  *
- * 布局：左栏（叙事 + 真实统计 + 色谱 + 新目标）/ 主列（今日路线 + 接续排期）/ 底部本周色带。
+ * 布局：左栏（叙事 + 真实统计 + 色谱）/ 主列（今日路线 + 接续排期）/ 底部本周色带。
  * 原「今日面板」的全部能力都还在：筛选、勾选、顺延、跳过、打开详情、聚焦 AI、周报。
  *   #today-task-area 是新手引导 step 3 的兜底锚点（onboarding-tour fallbackSelector）。
  */
@@ -45,8 +45,6 @@ interface Props {
   focusedTaskId: string | null;
   highlightedSubtaskId: string | null;
   scrollRequest: SubtaskScrollRequest | null;
-  onNewGoal: (goal: string) => void;
-  onOpenDialog: (goal: string) => void;
   onOpenReport: () => void;
 }
 
@@ -57,7 +55,7 @@ export function TodayView(props: Props) {
     todaySection, laterSections, totalRowCount, showOnlyPending, selectedTag,
     onToggleFilterPending, onClearTag, onOpen, onSelect, onToggle, onSkip, onPostpone,
     activeSubtaskId, focusedTaskId, highlightedSubtaskId, scrollRequest,
-    onNewGoal, onOpenDialog, onOpenReport,
+    onOpenReport,
   } = props;
 
   const rowHandlers = { onOpen, onSelect, onToggle, onSkip, onPostpone };
@@ -78,8 +76,6 @@ export function TodayView(props: Props) {
             stats={stats}
             metrics={metrics}
             narrow={narrow}
-            onNewGoal={onNewGoal}
-            onOpenDialog={onOpenDialog}
           />
 
           <div className="flex min-h-0 min-w-0 flex-col px-5 py-6 sm:px-8">

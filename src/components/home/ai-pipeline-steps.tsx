@@ -29,32 +29,33 @@ export function AiPipelineSteps({ stream, size = "lg" }: Props) {
   const failedIdx = isError && stream.failedFrom ? stageIndexOf(stream.failedFrom) : -1;
 
   return (
-    <div className="mb-3 flex items-center gap-0">
-      {PIPELINE_STAGES.map((stage, i) => {
-        const done = isError ? i < failedIdx : stageIdx > i || finished;
-        const live = !isError && !finished && stageIdx === i;
-        const state: PipelineState = done ? "done" : live ? "live" : "idle";
-        return (
-          <AiPipelineNode
-            key={stage.key}
-            state={state}
-            size={size}
-            label={stage.label}
-            hint={stage.hint}
-            mark={done ? <Check size={14} strokeWidth={2} /> : i + 1}
-          />
-        );
-      })}
-
-      {isError ? (
-        <Mono className="flex flex-none items-center gap-1 text-error">
-          <X size={12} /> {failedStageLabel(stream.failedFrom)}
-        </Mono>
-      ) : finished ? (
-        <Mono className="flex flex-none text-error">
-          <Check size={12} className="inline align-[-2px]" /> 4 / 4
-        </Mono>
-      ) : null}
+    <div className="mb-3 flex flex-col gap-2">
+      <div className="flex items-start">
+        {PIPELINE_STAGES.map((stage, i) => {
+          const done = isError ? i < failedIdx : stageIdx > i || finished;
+          const live = !isError && !finished && stageIdx === i;
+          const failed = isError && i === failedIdx;
+          const state: PipelineState = done ? "done" : live ? "live" : failed ? "failed" : "idle";
+          return (
+            <AiPipelineNode
+              key={stage.key}
+              state={state}
+              size={size}
+              label={stage.label}
+              hint={stage.hint}
+              hasLine={i < PIPELINE_STAGES.length - 1}
+              mark={done ? <Check size={14} strokeWidth={2} aria-hidden /> : failed ? <X size={14} strokeWidth={2} aria-hidden /> : i + 1}
+            />
+          );
+        })}
+      </div>
+      <div role="status">
+        {isError ? (
+          <Mono className="text-error">{failedStageLabel(stream.failedFrom)}</Mono>
+        ) : finished ? (
+          <Mono className="text-text-2">{PIPELINE_STAGES.length} / {PIPELINE_STAGES.length} 已完成</Mono>
+        ) : stream.label && <p className="text-body text-text-2">{stream.label}</p>}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { Mono } from "@/components/ui/eyebrow";
 import { PRODUCT_VERSION } from "@/lib/version";
@@ -56,23 +60,24 @@ const LEGAL_LINK_CLASS =
  * 不再是重构前的「深色带 + 黄字」。
  */
 export function LandingFooter() {
+  const zh = useChinese();
   return (
     <footer className="border-t-2 border-ink bg-cream-light pt-20 text-ink">
       <BandWrap layout="foot">
         <div>
-          <GradusLogo size={22} />
-          <p className="mt-4 flex items-baseline gap-2.5">
+          <GradusLogo size={22} showText={zh} />
+          {!zh && (<p className="mt-4 flex items-baseline gap-2.5">
             <b className="font-chromatic text-[22px] font-extrabold tracking-[-.01em]">拾级</b>
             <Mono className="text-micro tracking-[.24em] text-text-3">GRADUS</Mono>
-          </p>
-          <p className="mt-3 max-w-[340px] text-[14px] leading-[24px] text-text-2">
+          </p>)}
+          {!zh && (<p className="mt-3 max-w-[340px] text-[14px] leading-[24px] text-text-2">
             面向自主学习者的 AI 学习任务规划器。一步一步，走到你想去的地方。
-          </p>
+          </p>)}
         </div>
 
         <div className="grid grid-cols-3 gap-8 pt-1.5">
           {COLUMNS.map((column) => (
-            <FootCol key={column.label} {...column} />
+            <FootCol key={column.label} {...column} links={zh ? column.links.map((link) => ({ ...link, text: link.text === "README" ? "项目说明" : link.text })) : column.links} />
           ))}
         </div>
       </BandWrap>
@@ -84,7 +89,7 @@ export function LandingFooter() {
           "min-[680px]:flex-row min-[680px]:items-center min-[680px]:justify-between min-[680px]:gap-6"
         )}
       >
-        <Mono className="text-text-3">Copyright 2026 Gradus · 拾级 · v{PRODUCT_VERSION}</Mono>
+        <Mono className="text-text-3">{zh ? `版权 © 2026 拾级 · 版本 ${PRODUCT_VERSION}` : `Copyright 2026 Gradus · 拾级 · v${PRODUCT_VERSION}`}</Mono>
         <nav className="flex gap-[22px]">
           <a href="#sec-privacy" className={LEGAL_LINK_CLASS}>
             隐私政策

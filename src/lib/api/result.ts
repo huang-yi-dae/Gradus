@@ -63,6 +63,7 @@ export async function extractErrorMessage(res: Response): Promise<string> {
 export async function apiFetch<T = unknown>(
   input: RequestInfo | URL,
   init: RequestInit = {},
+  decode: (response: Response) => Promise<T> = (response) => response.json(),
 ): Promise<ApiResult<T>> {
   const send = transport ?? defaultTransport;
   let res: Response;
@@ -92,7 +93,7 @@ export async function apiFetch<T = unknown>(
   }
   let data: T;
   try {
-    data = (await res.json()) as T;
+    data = await decode(res);
   } catch {
     return { ok: false, kind: "http", status: res.status, message: "响应不是有效 JSON", response: res };
   }

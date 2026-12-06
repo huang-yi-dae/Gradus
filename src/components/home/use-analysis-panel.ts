@@ -1,5 +1,7 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { getTaskRecord } from "@/features/tasks/store";
+import { useArchivedTaskList } from "@/features/tasks/use-tasks";
 import { auth } from "@/lib/auth-shim";
 import { createTask } from "@/lib/api/tasks";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
@@ -10,8 +12,13 @@ export type { AnalysisEntry, Phase, Resource, StreamState } from "./analysis-typ
 export { isRunningPhase, PIPELINE_STAGES, stageIndexOf } from "./analysis-pipeline";
 
 export function useAnalysisPanel() {
-  const [entries, setEntries] = useState<AnalysisEntry[]>([]);
-  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [cachedEntries, setEntries] = useState<AnalysisEntry[]>([]);
+  const [selectedId, setFocusedId] = useState<string | null>(null);
+  const archivedTasks = useArchivedTaskList();
+  const archivedIds = useMemo(() => new Set(archivedTasks.map((task) => task.id)), [archivedTasks]);
+  const entries = useMemo(() => cachedEntries.filter((entry) => !archivedIds.has(entry.taskId)), [cachedEntries, archivedIds]);
+  const focusedId = selectedId && archivedIds.has(selectedId) ? null : selectedId;
+  if (focusedId !== selectedId) setFocusedId(focusedId);
   const { abort, run } = useAnalysisRunner(setEntries);
   const startAnalysis = useCallback(async (goal: string, tags: string[] = []) => {
     if (!goal.trim()) return;
@@ -31,12 +38,28 @@ export function useAnalysisPanel() {
   }, [abort, run]);
   const regenAnalysis = useCallback((taskId: string, adjustment: string | Record<string, string>) => {
     const entry = entries.find((item) => item.taskId === taskId);
-    if (!entry) return;
+    if (!entry || getTaskRecord(taskId)?.archivedAt) return;
 
     const retry = getAnalysisRetry(entry, typeof adjustment === "string" ? adjustment : "");
     if (retry.kind === "create") {
-      setEntries((items) => items.filter((item) => item.taskId !== taskId));
-      void startAnalysis(retry.goal, retry.tags);
+      setEntries((items) => items.map((item) => item.taskId === taskId
+        ? { ...item, stream: { ...INIT_STREAM, phase: "running", label: "正在创建学习目标" } } : item));
+      void (async () => {
+        const userId = auth.user?.id;
+        if (!userId) return;
+        try {
+          const task = await createTask(retry.goal, retry.tags);
+          if (auth.user?.id !== userId) return;
+          setEntries((items) => items.map((item) => item.taskId === taskId
+            ? { ...item, taskId: task.id, task: { ...task, subtasks: [] } } : item));
+          setFocusedId(task.id);
+          await run(task.id, retry.goal, "");
+        } catch {
+          if (auth.user?.id !== userId) return;
+          setEntries((items) => items.map((item) => item.taskId === taskId
+            ? { ...item, stream: { phase: "error", label: "创建失败", errorMsg: "任务创建失败，请稍后重试。" } } : item));
+        }
+      })();
       return;
     }
 
@@ -46,7 +69,7 @@ export function useAnalysisPanel() {
       : item));
     setFocusedId(taskId);
     return run(retry.taskId, entry.rawInput, retry.adjustment, typeof adjustment === "object" ? adjustment : undefined);
-  }, [abort, entries, run, startAnalysis]);
+  }, [abort, entries, run]);
   const removeEntry = useCallback((taskId: string) => { setEntries((items) => items.filter((item) => item.taskId !== taskId)); setFocusedId((current) => current === taskId ? null : current); }, []);
   const hydrateFromDB = useCallback((tasks: TaskWithSubtasks[]) => setEntries((items) => {
     const ids = new Set(items.map((item) => item.taskId));

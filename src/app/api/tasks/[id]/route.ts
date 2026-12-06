@@ -5,8 +5,7 @@ import {
   getTaskById,
   getSubtasksByTask,
   deleteTask,
-  updateTaskStatus,
-  updateTaskTags,
+  updateUnarchivedPlan,
 } from "@/lib/db/queries";
 import { checkTaskOpQuota, incrementTaskOpUsage } from "@/lib/membership/quota";
 import { parseTaskTags } from "@/lib/task-tags";
@@ -55,17 +54,18 @@ export async function PATCH(
     if (!ALLOWED_STATUS.includes(body.status as (typeof ALLOWED_STATUS)[number])) {
       return NextResponse.json({ error: "invalid status" }, { status: 400 });
     }
-    await updateTaskStatus(id, body.status);
   }
 
-  // 支持更新任务标签
-  if ("tags" in body) {
-    const updatedTags = parseTaskTags(body.tags);
-    await updateTaskTags(id, updatedTags);
-    return NextResponse.json({ ok: true, tags: updatedTags });
-  }
+  const status = typeof body.status === "string" ? body.status : undefined;
+  const tags = "tags" in body ? parseTaskTags(body.tags) : undefined;
+  if (status === undefined && tags === undefined) return NextResponse.json({ ok: true });
 
-  return NextResponse.json({ ok: true });
+  const updated = await updateUnarchivedPlan(id, auth.user.id, {
+    status,
+    tags: tags === undefined ? undefined : JSON.stringify(tags),
+  });
+  if (!updated) return NextResponse.json({ code: "PLAN_UNAVAILABLE_FOR_EDIT" }, { status: 409 });
+  return NextResponse.json({ ok: true, tags });
 }
 
 export async function DELETE(

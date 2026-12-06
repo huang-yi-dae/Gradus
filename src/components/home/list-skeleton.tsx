@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 列表骨架屏 —— 与 <SubtaskLine> 同一套行几何（22px 复选框列 + 标题 + 两列元信息），
  * 品牌口径：白卡 + 细描边、无阴影、animate-pulse。
@@ -12,6 +14,7 @@ import { Mono } from "@/components/ui/eyebrow";
 const TITLE_WIDTH = ["w-[68%]", "w-[61%]", "w-[54%]", "w-[47%]"];
 
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  const zh = useChinese();
   return (
     <div aria-hidden className="flex flex-col py-1">
       {Array.from({ length: rows }).map((_, i) => (
@@ -26,8 +29,8 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
             />
             <span className="mt-0.5 block h-[10px] w-[38%] rounded-chip-sm bg-cream-light" />
           </div>
-          <Tag>L—</Tag>
-          <Mono className="text-micro whitespace-nowrap text-text-3">—h</Mono>
+          <Tag>{zh ? "第 — 阶" : "L—"}</Tag>
+          <Mono className="text-micro whitespace-nowrap text-text-3">{zh ? "— 小时" : "—h"}</Mono>
         </div>
       ))}
     </div>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+import { displayError } from "@/lib/i18n/display-error";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { auth, useSessionUser } from "@/lib/auth-shim";
@@ -32,6 +35,7 @@ interface TaskDetailPageProps {
  * 这里不出现任何视觉决策——所以同一块版面可以被固定样例直接实测。
  */
 export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
+  const zh = useChinese();
   const { t } = useTranslation();
   const user = useSessionUser((s) => s.auth.user);
   const task = useTaskById(taskId);
@@ -130,7 +134,7 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
   if (fetching) {
     return (
       <BrandPageShell>
-        <DetailNotice title={t("taskDetail.loading", "加载中…")} text="正在读取任务与排期" />
+        <DetailNotice title={t("taskDetail.loading", "加载中…")} text={zh ? undefined : "正在读取任务与排期"} />
       </BrandPageShell>
     );
   }
@@ -153,7 +157,7 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
       <BrandPageShell>
         <DetailNotice
           title={t("taskDetail.notFound", "任务未找到")}
-          text={error ?? "这个任务可能已被删除"}
+          text={displayError(error ?? undefined, zh ? "这个任务可能已被删除或你没有查看权限。" : "这个任务可能已被删除", zh)}
         />
       </BrandPageShell>
     );

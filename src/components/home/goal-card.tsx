@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 新目标表单（对照 today 视图的 goal 行）：标签 + 描边一体式输入，
  * 回车或「开始规划」直接进 AI 流水线；空输入时打开完整新建对话框。
@@ -27,6 +29,7 @@ interface Props {
 }
 
 export function GoalCard({ onSubmit, onOpenDialog }: Props) {
+  const zh = useChinese();
   const [goal, setGoal] = useState("");
   const trimmed = goal.trim();
 
@@ -54,7 +57,7 @@ export function GoalCard({ onSubmit, onOpenDialog }: Props) {
           id="goal-input"
           value={goal}
           onChange={(event) => setGoal(event.target.value)}
-          placeholder="三个月内通过日语 N3 考试"
+          placeholder={zh ? "三个月内通过日语三级考试" : "三个月内通过日语 N3 考试"}
           aria-label="新学习目标"
           className="h-12 flex-1 rounded-none border-0 bg-transparent px-3 text-body outline-none placeholder:text-text-3 focus:border-0 focus:bg-transparent focus:shadow-none"
         />
@@ -73,10 +76,10 @@ export function GoalCard({ onSubmit, onOpenDialog }: Props) {
           <Chip
             key={example.chip}
             type="button"
-            onClick={() => setGoal(example.goal)}
+            onClick={() => setGoal(zh ? example.goal.replace("Python", "脚本编程") : example.goal)}
             className="rounded-tag border-bd-check bg-transparent px-2 py-1 text-micro"
           >
-            {example.chip}
+            {zh ? example.chip.replace("从零开始学 Python", "从零开始学脚本编程") : example.chip}
           </Chip>
         ))}
       </ChipRow>

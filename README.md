@@ -19,7 +19,7 @@
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL_+_Drizzle-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://orm.drizzle.team/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=flat-square)](./LICENSE)
 
-[🌐 在线体验](https://talk-task.vercel.app/) · [📖 产品设计 (PRD)](./docs/PRD.md) · [项目 Wiki](./docs/knowledge/README.md) · [🛠️ 开发者指南 (AGENTS)](./AGENTS.md) · [🚀 自托管部署 (DEPLOY)](./DEPLOY.md)
+[🌐 在线体验](https://gradus.dpdns.org/) · [📖 产品设计 (PRD)](./docs/PRD.md) · [项目 Wiki](./docs/knowledge/README.md) · [🛠️ 开发者指南 (AGENTS)](./AGENTS.md) · [🚀 自托管部署 (DEPLOY)](./DEPLOY.md)
 
 </div>
 
@@ -46,7 +46,7 @@
 │                   拾级 AI 认知规划流水线                     │
 ├─────────────────────────────────────────────────────────────┤
 │ 1. 意图解析 (Intent)      ➔ 领域、先验水平、工时估算、认知靶向    │
-│ 2. 两阶段资源检索 (Search) ➔ AI 产出意图 + Tavily 检索权威真链接  │
+│ 2. 多源资源检索 (Search)   ➔ AI 产出意图 + 白名单检索与可学性校验   │
 │ 3. 认知阶梯计划 (Plan)    ➔ 基于 Bloom 分类法拆解 4~8 个子任务    │
 │ 4. 可行性核查 (Validate)  ➔ 规则自检，异常自动触发修订自愈       │
 │ 5. 全局排期引擎 (Schedule) ➔ 每日认知负荷槽位分配 + 间隔复习节点  │
@@ -63,8 +63,8 @@
 ### 2. 🔍 两阶段真实资源检索（Anti-Hallucination Engine）
 - **彻底杜绝 LLM 编造 404 假链接**：
   - **Stage 1（意图定义）**：LLM 仅产出标准化的搜索意图与筛选关键词，硬性约束禁止 LLM 直接生成 URL。
-  - **Stage 2（实网检索）**：服务层调用 **Tavily Search API** 对白名单权威域名（官方文档、Bilibili 精品课、arXiv 论文、GitHub 高星仓库等）进行实网抓取。
-  - **三维可信度校验**：异步对链接进行 HTTP 存活校验、域名权重评分与发布时效检测，直观展示可信度标识（Verified / Search Only）。
+  - **Stage 2（实网检索）**：服务层按豆包 → 腾讯元宝 → 博查 → Tavily → SerpAPI → Brave 的顺序检索，再对白名单权威域名（官方文档、Bilibili 精品课、arXiv 论文、GitHub 高星仓库等）进行实网抓取与可学性校验。
+  - **四维可信度校验**：异步对链接进行 HTTP 存活、域名权威、发布时效与内容可学性检测，直观展示可信度标识（Verified / Search Only）。
 
 ### 3. 📅 认知负荷与全局接续排期（Smart Cognitive Scheduler）
 - **全局接续算法**：新任务根据历史未完成规划自动计算起跑日期，多任务之间智能衔接、杜绝堆叠。
@@ -88,8 +88,8 @@
 | **动画引擎** | Framer Motion (`framer-motion`) | 丝滑的阶梯与甘特图交互过渡动效 |
 | **数据库 & ORM** | PostgreSQL + Drizzle ORM | 强类型数据建模，Serverless 连接池优化 |
 | **AI 客户端** | 自托管 `appAi`（OpenAI 兼容 / BYOK） | 零平台锁定，支持 DeepSeek、Moonshot、GPT-4o 等 |
-| **资源检索引擎** | Tavily Search API + 自研抓取器 | 权威技术域名白名单过滤与实时可信度验证 |
-| **定时任务** | Vercel Cron | 每日学习进度与复习节点自动推送 |
+| **资源检索引擎** | 豆包 / 腾讯元宝 / 博查 / Tavily / SerpAPI / Brave + 自研抓取器 | 多源回退、权威域名白名单过滤与实时可学性验证 |
+| **定时任务** | Vercel Cron | 站内每日摘要与资源复检提醒 |
 
 ---
 
@@ -131,12 +131,12 @@
 - [Bun](https://bun.sh/) 1.3+（强烈推荐）或 Node.js 20.9+（Next.js 16 的下限）
 - [PostgreSQL](https://www.postgresql.org/) 数据库（可免费使用 [Neon](https://neon.tech/) 或 [Supabase](https://supabase.com/)）
 - OpenAI 兼容的 LLM API 密钥（如 [DeepSeek](https://platform.deepseek.com/)、Moonshot、OpenAI、本地 Ollama/vLLM）
-- *(可选)* 至少一个资源搜索 API Key（Tavily、SerpAPI、Brave Search 或豆包）；按配置顺序自动回退
+- *(可选)* 至少一个资源搜索来源（豆包、腾讯元宝、博查、Tavily、SerpAPI 或 Brave）；按配置顺序自动回退
 
 ### 2. 克隆与安装
 
 ```bash
-git clone https://github.com/melondy101/Gradus.git
+git clone https://github.com/huang-yi-dae/Gradus.git
 cd Gradus
 bun install
 ```
@@ -177,7 +177,7 @@ AI_PROVIDER_MODEL="deepseek-chat"
 # ==========================================
 # 可选项 (Optional Enhancements)
 # ==========================================
-# 资源搜索：按豆包 → Tavily → SerpAPI → Brave 顺序回退。
+# 资源搜索：按豆包 → 腾讯元宝 → 博查 → Tavily → SerpAPI → Brave 顺序回退。
 # 全部留空或均不可用时，资源会降级为搜索词跳转。
 TAVILY_API_KEY="tvly-xxxxxxxxxxxxxxxxxxxx"
 SERPAPI_API_KEY=""
@@ -188,7 +188,7 @@ DOUBAO_API_KEY=""
 # 正式站 2026-10-25 起使用爱猹收 10/30 次包；真实付款交付仍待验收。
 # GRADUS_COMMERCE_ENABLED="true"
 # GRADUS_PAYMENT_PROVIDER="watcha"
-# GRADUS_PUBLIC_ORIGIN="https://talk-task.vercel.app"
+# GRADUS_PUBLIC_ORIGIN="https://gradus.dpdns.org"
 # WATCHA_PAY_API_KEY=""                 # 仅服务端私密变量
 # WATCHA_PAY_PACK10_ENTITLEMENT_ID=""
 # WATCHA_PAY_PACK30_ENTITLEMENT_ID=""
@@ -273,9 +273,15 @@ bun run check:env     # 环境变量自检（-- --connect 实测数据库，-- -
 
 # 设计保真闸门（对着 output/拾级Gradus-设计预览.html 量浏览器 computed 值，非肉眼比对）
 bun run audit:tokens  # 设计稿 :root 21 条令牌 vs 实现同名属性
-bun run audit:design  # 4 路由 × 桌面/移动 × 四视图：溢出 / WCAG 对比度 / 字体 / 落地页结构
+bun run audit:design  # 路由 × 桌面/移动 × 工作区视图：溢出 / WCAG 对比度 / 字体 / 落地页结构
 bun run audit:parity  # 设计稿元素与实现元素逐件对表
 bun run audit:modals  # 10 组需交互才出现的浮层（需 dev server 起着）
+
+# UI 实现与页面采用检查
+bun run ds:tokens    # Token、字号、间距、圆角与默认色基线
+bun run ds:imports   # UI 原语来源与私有原语检查
+bun run ds:vars      # CSS 变量注册检查
+bun run ds:ui        # 页面采用表、缺失组件与旧样式残留检查
 ```
 
 ---
@@ -290,19 +296,20 @@ bun run audit:modals  # 10 组需交互才出现的浮层（需 dev server 起�
 | `POST` | `/api/auth/login` | 用户登录 | 公开（限流） |
 | `POST` | `/api/tasks` | 创建新的学习大任务 | 自动 Session |
 | `GET` | `/api/tasks` | 获取当前用户的任务列表与完成度 | 自动 Session |
-| `POST` | `/api/tasks/:id/analyze` | 触发 4 阶段 AI 规划流水线 | 自动 Session |
+| `POST` | `/api/tasks/:id/analyze` | 触发 AI 规划流水线，可返回澄清问题或结构化错误 | 自动 Session |
 | `PATCH` | `/api/tasks/:id/subtasks/:sid` | 切换指定子任务的完成打卡状态 | 自动 Session |
 | `GET` | `/api/user/stats` | 获取用户专注时长、打卡连击与认知分布统计 | 自动 Session |
 
 ## 🗺️ 演进路线（Roadmap）
 
-- [x] 完整的 4 阶段 AI 任务规划与自愈修复流水线
+- [x] 完整的 AI 规划、澄清、核查与有限修订流水线
 - [x] 基于 Bloom 认知分类学的任务阶梯排序
-- [x] Tavily 两阶段防编造真实资源检索与可信度评级
+- [x] 多源真实资源检索、白名单过滤与可学性评级
 - [x] 全局认知负荷排期与动态甘特图
 - [x] 访客即时体验与注册事务级合并
 - [x] 暗色模式深度适配与多套主题切换
-- [ ] 导出到系统日历（iCal / Google Calendar / 飞书日历）
+- [x] 当前用户 ICS 日历导出
+- [ ] Google Calendar / 飞书日历等直接订阅集成
 - [ ] 基于艾宾浩斯复习曲线的主动桌面通知与微信机器人推送
 - [ ] 社区精选优质学习规划模板一键复用（Plan Hub）
 

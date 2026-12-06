@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { getTasksSnapshot, loadTasks, patchSubtask, resetTasks } from "./store";
+import { getTasksSnapshot, loadTasks, patchSubtask, patchTask, resetTasks } from "./store";
 import { diffDays } from "@/lib/dates";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 
@@ -79,4 +79,17 @@ describe("tasks store absolute 日期派生", () => {
     const a = getTasksSnapshot().subtaskRows.find((r) => r.id === "sa1")!;
     expect(diffDays(localDay(2026, 9, 10), new Date(a.absoluteStart!))).toBe(6);
   });
+});
+
+it("保留归档计划与步骤，恢复后重新显示在学习视图", () => {
+  const plan = fixtureTask({ id: "archived-plan", startDate: null,
+    subtasks: [{ id: "completed-step", taskId: "archived-plan", completed: true, sortOrder: 0 } as never] });
+  loadTasks([plan]);
+  patchTask(plan.id, { archivedAt: new Date() });
+  expect(getTasksSnapshot().taskList).toEqual([]);
+  expect(getTasksSnapshot().subtaskRows).toEqual([]);
+  expect(getTasksSnapshot().archivedTasks[0]?.subtasks[0]?.completed).toBe(true);
+  patchTask(plan.id, { archivedAt: null });
+  expect(getTasksSnapshot().archivedTasks).toEqual([]);
+  expect(getTasksSnapshot().subtaskRows[0]?.id).toBe("completed-step");
 });

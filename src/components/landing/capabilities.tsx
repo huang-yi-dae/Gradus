@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import {
   CalendarRange,
   ChartGantt,
@@ -68,16 +72,19 @@ const CAPABILITIES: readonly Capability[] = [
  * 显式 2 行 × 3 列白卡网格；1180px 以下两列、680px 以下单列。
  */
 export function LandingCapabilities() {
+  const zh = useChinese();
   return (
     <Band id="sec-cap">
       <BandWrap>
-        <Eyebrow>Core Capabilities</Eyebrow>
+        {!zh && <Eyebrow>Core Capabilities</Eyebrow>}
         <Heading level={2} spec="sec" className={bandHeadingClass}>
           六件事，它做得比通用待办更认真
         </Heading>
         <div className="grid grid-cols-1 gap-5 min-[680px]:grid-cols-2 min-[1180px]:grid-cols-[repeat(3,minmax(0,1fr))]">
           {CAPABILITIES.map((item) => (
-            <CapabilityCard key={item.title} {...item} />
+            <CapabilityCard key={item.title} {...item}
+              title={zh ? item.title.replace("AI ", "智能").replace("Bloom ", "布鲁姆") : item.title}
+              body={zh ? item.body.replace("AI ", "模型") : item.body} />
           ))}
         </div>
       </BandWrap>

@@ -251,7 +251,7 @@ async function fetchWebPage(url: string, urlType: UrlType): Promise<FetchedConte
     // safeFetch：手动跟随重定向并逐跳校验，防止 302 跳转到内网绕过 SSRF 防护
     const res = await safeFetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; AutoTask/1.0; +https://talk-task.vercel.app)",
+        "User-Agent": "Mozilla/5.0 (compatible; AutoTask/1.0; +https://gradus.dpdns.org)",
         Accept: "text/html,application/xhtml+xml",
       },
       signal: AbortSignal.timeout(8000),

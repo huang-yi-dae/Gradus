@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -8,6 +10,7 @@ import { fetchUserInstruction, saveUserInstruction } from "@/lib/api/user-instru
 import { MAX_USER_INSTRUCTION_LENGTH } from "@/lib/ai/user-instruction";
 
 export function UserInstructionForm({ userId }: { userId: string }) {
+  const zh = useChinese();
   const heading = useId();
   const editor = useId();
   const [loaded, setLoaded] = useState(false);
@@ -28,13 +31,13 @@ export function UserInstructionForm({ userId }: { userId: string }) {
       setLoaded(true);
     }).catch(() => {
       if (!controller.signal.aborted && auth.user?.id === userId)
-        setError("读取规划 instruction 失败，请重试。");
+        setError((zh ? "读取规划说明失败，请重试。" : "读取规划 instruction 失败，请重试。"));
     });
     return () => {
       controller.abort();
       saveRequest.current?.abort();
     };
-  }, [userId, loadingAttempt]);
+  }, [userId, loadingAttempt, zh]);
 
   async function submit() {
     if (!loaded || saveRequest.current || value === saved || auth.user?.id !== userId) return;
@@ -48,7 +51,7 @@ export function UserInstructionForm({ userId }: { userId: string }) {
       if (controller.signal.aborted || auth.user?.id !== userId) return;
       setValue(data.instruction);
       setSaved(data.instruction);
-      setMessage(data.instruction ? "规划 instruction 已保存。" : "规划 instruction 已清空。");
+      setMessage(data.instruction ? (zh ? "规划说明已保存。" : "规划 instruction 已保存。") : (zh ? "规划说明已清空。" : "规划 instruction 已清空。"));
     } catch {
       if (!controller.signal.aborted && auth.user?.id === userId)
         setError("保存失败，编辑内容已保留。请重试。");
@@ -60,13 +63,13 @@ export function UserInstructionForm({ userId }: { userId: string }) {
 
   return (
     <section aria-labelledby={heading} className="space-y-2">
-      <h3 id={heading} className="text-body-lg font-bold text-ink">规划 instruction</h3>
+      <h3 id={heading} className="text-body-lg font-bold text-ink">{zh ? "规划说明" : "规划 instruction"}</h3>
       <p className="text-body-sm text-text-2">
-        这份手写内容会用于之后的 AI 规划。可以记录学习偏好、可用时间和希望避免的安排，支持 Markdown 和纯文本。系统不会自动生成或推断用户画像。
+        {zh ? "这份说明会用于之后的智能规划。可以记录学习偏好、可用时间和希望避免的安排，支持轻量标记格式和纯文本。系统不会自动生成或推断用户画像。" : "这份手写内容会用于之后的 AI 规划。可以记录学习偏好、可用时间和希望避免的安排，支持 Markdown 和纯文本。系统不会自动生成或推断用户画像。"}
       </p>
       {loaded ? (
         <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-          <label htmlFor={editor} className="sr-only">编辑规划 instruction</label>
+          <label htmlFor={editor} className="sr-only">{zh ? "编辑规划说明" : "编辑规划 instruction"}</label>
           <Textarea id={editor} rows={5} value={value} maxLength={MAX_USER_INSTRUCTION_LENGTH} disabled={saving}
             onChange={(event) => { setValue(event.target.value); setMessage(""); }} />
           <div className="flex flex-wrap items-center gap-2">

@@ -43,7 +43,7 @@ const SITE_DESCRIPTION =
 export const metadata: Metadata = {
   ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
   title: {
-    default: SITE_TITLE,
+    default: "Gradus",
     template: "%s | Gradus",
   },
   description: SITE_DESCRIPTION,
@@ -110,7 +110,7 @@ export default async function RootLayout({
       className={cn("h-full antialiased", notoSansSC.variable, jetbrainsMono.variable)}
     >
       <body className="h-full flex flex-col overflow-hidden">
-        <I18nProvider>
+        <I18nProvider initialLocale={locale}>
           <ThemeProvider>
             <UserProvider user={user}>
               <LocaleSyncEffect />

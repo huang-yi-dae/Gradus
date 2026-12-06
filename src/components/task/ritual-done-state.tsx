@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { Mono } from "@/components/ui/eyebrow";
@@ -17,6 +19,7 @@ interface RitualDoneStateProps {
  * 汇总行只写本组件真实持有的信息（目标原文与阶段链），不编造子任务与资源计数。
  */
 export function RitualDoneState({ goal, actionLabel, onAction }: RitualDoneStateProps) {
+  const zh = useChinese();
   return (
     <div className="flex flex-col items-center gap-3.5 text-center">
       <span className="grid size-[78px] place-items-center rounded-full border border-accent-deep bg-[rgba(245,197,24,.16)]">
@@ -27,7 +30,7 @@ export function RitualDoneState({ goal, actionLabel, onAction }: RitualDoneState
         四个阶段跑完，子任务已按 Bloom 层级递进排入日程；回到今日面板即可查看排期与资源。
       </p>
       <Mono className="text-micro text-text-3">
-        目标「{goal}」 · INTENT → RESOURCE → PLAN → VALIDATE
+        目标「{goal}」{!zh && " · INTENT → RESOURCE → PLAN → VALIDATE"}
       </Mono>
       {onAction ? (
         <Button className="mt-2" onClick={onAction}>

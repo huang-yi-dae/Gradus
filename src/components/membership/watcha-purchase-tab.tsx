@@ -1,5 +1,8 @@
 "use client";
 
+import { displayError } from "@/lib/i18n/display-error";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,7 @@ const packs = [
  */
 export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
   canPurchase, availableSkus }: Props) {
+  const zh = useChinese();
   const userId = useSessionUser((s) => s.auth.user?.id);
   const [busySku, setBusySku] = useState<ProductSku | null>(null);
   const [payEntry, setPayEntry] = useState<{ name: string; price: string; url: string; qrUrl: string | null } | null>(null);
@@ -59,7 +63,7 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
       setPayEntry({ name, price, url: entry.url, qrUrl: entry.qrUrl });
       setBusySku(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "暂时无法获取购买入口");
+      toast.error(displayError(error instanceof Error ? error.message : undefined, "暂时无法获取购买入口", zh));
       setBusySku(null);
     }
   }
@@ -79,7 +83,7 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
           <Card key={pack.sku} size="sm" className="justify-between">
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-body-lg font-bold text-ink">{pack.name}</h3>
+                <h3 className="text-body-lg font-bold text-ink">{zh ? pack.name.replace("AI ", "") : pack.name}</h3>
                 <p className="text-title-md font-bold text-ink">{price}</p>
               </div>
               <p className="text-body-sm text-text-2">

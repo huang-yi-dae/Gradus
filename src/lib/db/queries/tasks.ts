@@ -1,9 +1,9 @@
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { tasks, subtasks } from "@/lib/db/schema";
 import type { Task, Subtask } from "@/lib/db/schema";
 import { memStore } from "../memory-store";
-import { ensureSchema } from "../ensure-schema";
+import type { PlanTransaction } from "./plan-capacity";
 
 // ── Task with progress counts ─────────────────────────────────────────
 export type TaskWithProgress = Task & {
@@ -54,6 +54,7 @@ export async function getTasksByUser(userId: string): Promise<TaskWithProgress[]
         tags: tasks.tags,
         startDate: tasks.startDate,
         status: tasks.status,
+        archivedAt: tasks.archivedAt,
         totalDays: tasks.totalDays,
         createdAt: tasks.createdAt,
         updatedAt: tasks.updatedAt,
@@ -164,6 +165,7 @@ export async function getTaskById(id: string): Promise<Task | null> {
       memStore.tasks.set(rows[0].id, rows[0]);
       return rows[0];
     }
+    return null;
   } catch (err) {
     console.error("[db] getTaskById DB query failed:", { id, error: err });
   }
@@ -171,49 +173,14 @@ export async function getTaskById(id: string): Promise<Task | null> {
 }
 
 export async function createTask(
+  tx: PlanTransaction,
   userId: string,
   title: string,
-  tags: string[] = []
+  tags: string[],
 ): Promise<Task> {
-  await ensureSchema().catch((err) => {
-    console.warn("[tasks] ensureSchema check returned error:", err);
-  });
-
-  const newTask: Task = {
-    id: crypto.randomUUID(),
-    userId,
-    title,
-    rawInput: null,
-    planningBrief: {},
-    tags: JSON.stringify(tags || []),
-    startDate: null,
-    status: "active",
-    totalDays: 0,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-
-  try {
-    const rows = await withDbRetry(() =>
-      db
-        .insert(tasks)
-        .values(newTask)
-        .returning()
-    );
-    if (rows[0]) {
-      memStore.tasks.set(rows[0].id, rows[0]);
-      return rows[0];
-    }
-    throw new Error(`createTask returning empty rows for id=${newTask.id}`);
-  } catch (err) {
-    console.error("[tasks] createTask FATAL DB ERROR:", {
-      userId,
-      title,
-      error: err instanceof Error ? err.message : err,
-      stack: err instanceof Error ? err.stack : undefined,
-    });
-    throw err;
-  }
+  const [task] = await tx.insert(tasks).values({ userId, title, tags: JSON.stringify(tags) }).returning();
+  if (!task) throw new Error("Creating a plan returned no row");
+  return task;
 }
 
 export async function updateTaskTitleAndRawInput(
@@ -284,49 +251,16 @@ export async function updateTaskTotalDays(
   }
 }
 
-export async function updateTaskStatus(
+export async function updateUnarchivedPlan(
   id: string,
-  status: string
-): Promise<void> {
-  try {
-    await withDbRetry(() =>
-      db
-        .update(tasks)
-        .set({ status, updatedAt: new Date() })
-        .where(eq(tasks.id, id))
-    );
-    const existing = memStore.tasks.get(id);
-    if (existing) {
-      existing.status = status;
-      existing.updatedAt = new Date();
-    }
-  } catch (err) {
-    console.error("[tasks] updateTaskStatus FATAL DB ERROR:", { id, status, error: err });
-    throw err;
-  }
-}
-
-export async function updateTaskTags(
-  id: string,
-  tagsList: string[]
-): Promise<void> {
-  const serialized = JSON.stringify(tagsList || []);
-  try {
-    await withDbRetry(() =>
-      db
-        .update(tasks)
-        .set({ tags: serialized, updatedAt: new Date() })
-        .where(eq(tasks.id, id))
-    );
-    const existing = memStore.tasks.get(id);
-    if (existing) {
-      existing.tags = serialized;
-      existing.updatedAt = new Date();
-    }
-  } catch (err) {
-    console.error("[tasks] updateTaskTags FATAL DB ERROR:", { id, tagsList, error: err });
-    throw err;
-  }
+  userId: string,
+  patch: { status?: string; tags?: string },
+): Promise<boolean> {
+  const [task] = await db.update(tasks).set({ ...patch, updatedAt: new Date() })
+    .where(and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.archivedAt))).returning();
+  if (!task) return false;
+  memStore.tasks.set(task.id, task);
+  return true;
 }
 
 export async function deleteTask(id: string): Promise<void> {
@@ -449,7 +383,7 @@ export async function savePlanningBrief(taskId: string, userId: string, planning
     planningBrief,
     status: sql`CASE WHEN ${tasks.totalDays} = 0 THEN 'draft' ELSE ${tasks.status} END`,
     updatedAt: new Date(),
-  }).where(and(eq(tasks.id, taskId), eq(tasks.userId, userId))).returning();
+  }).where(and(eq(tasks.id, taskId), eq(tasks.userId, userId), isNull(tasks.archivedAt))).returning();
   if (!task) throw new Error("保存计划草稿失败");
   memStore.tasks.set(taskId, task);
 }
@@ -493,7 +427,7 @@ export async function replaceSubtasks(
       const [task] = await tx.update(tasks)
         .set({ title: plan.title, rawInput: plan.rawInput, startDate: plan.startDate,
           status: "done", totalDays, planningBrief: plan.planningBrief, updatedAt: new Date() })
-        .where(and(eq(tasks.id, taskId), eq(tasks.userId, plan.userId)))
+        .where(and(eq(tasks.id, taskId), eq(tasks.userId, plan.userId), isNull(tasks.archivedAt)))
         .returning();
       if (!task) throw new Error("保存计划失败");
       await tx.delete(subtasks).where(eq(subtasks.taskId, taskId));
@@ -519,58 +453,19 @@ export async function replaceSubtasks(
   return result.saved;
 }
 
-export async function toggleSubtask(
-  id: string,
-  completed: boolean,
-  taskId: string
-): Promise<void> {
-  try {
-    await withDbRetry(() =>
-      db.update(subtasks)
-        .set({
-          completed,
-          completedAt: completed ? new Date() : null,
-        })
-        .where(and(eq(subtasks.id, id), eq(subtasks.taskId, taskId)))
-    );
-    const existing = memStore.subtasks.get(id);
-    if (existing && existing.taskId === taskId) {
-      existing.completed = completed;
-      existing.completedAt = completed ? new Date() : null;
-    }
-  } catch (err) {
-    console.error("[tasks] toggleSubtask FATAL DB ERROR:", { id, taskId, error: err });
-    throw err;
-  }
-}
-
-/**
- * 将单个子任务往后延迟一天：startDay += 1。
- */
-export async function postponeSubtask(id: string, taskId: string, delta = 1): Promise<number | null> {
-  try {
-    const rows = await db
-      .select({ startDay: subtasks.startDay })
-      .from(subtasks)
-      .where(and(eq(subtasks.id, id), eq(subtasks.taskId, taskId)))
-      .limit(1);
-    if (rows.length > 0) {
-      const current = rows[0].startDay ?? 0;
-      const next = Math.max(0, current + delta);
-      await withDbRetry(() =>
-        db.update(subtasks)
-          .set({ startDay: next })
-          .where(and(eq(subtasks.id, id), eq(subtasks.taskId, taskId)))
-      );
-      const mem = memStore.subtasks.get(id);
-      if (mem) mem.startDay = next;
-      return next;
-    }
-    return null;
-  } catch (err) {
-    console.error("[tasks] postponeSubtask FATAL DB ERROR:", { id, taskId, error: err });
-    throw err;
-  }
+/** The caller holds the owning plan's row lock while editing a step. */
+export async function updatePlanStep(
+  tx: PlanTransaction,
+  taskId: string,
+  stepId: string,
+  change: { completed: boolean } | { delta: number },
+): Promise<Subtask | undefined> {
+  const patch = "delta" in change
+    ? { startDay: sql<number>`greatest(0, ${subtasks.startDay} + ${change.delta})` }
+    : { completed: change.completed, completedAt: change.completed ? new Date() : null };
+  const [step] = await tx.update(subtasks).set(patch)
+    .where(and(eq(subtasks.id, stepId), eq(subtasks.taskId, taskId))).returning();
+  return step;
 }
 
 /** 返回该用户所有任务的排期摘要（用于全局接续计算） */
@@ -591,7 +486,7 @@ export async function getScheduledTasksByUser(userId: string): Promise<Array<{
         status: tasks.status,
       })
       .from(tasks)
-      .where(eq(tasks.userId, userId))
+      .where(and(eq(tasks.userId, userId), isNull(tasks.archivedAt)))
       .orderBy(tasks.createdAt);
     if (rows) return rows;
   } catch (err) {
@@ -599,7 +494,7 @@ export async function getScheduledTasksByUser(userId: string): Promise<Array<{
   }
 
   return Array.from(memStore.tasks.values())
-    .filter((t) => t.userId === userId)
+    .filter((t) => t.userId === userId && !t.archivedAt)
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((t) => ({
       taskId: t.id,

@@ -69,9 +69,13 @@ async function applyCheck(check: ResourceCheck, resource: ValidatedResource, lea
       if (!link || row.taskId === record.taskId) link = `/task/${row.taskId}`;
       const updated = items.map((item) => item?.url !== check.url ? item : {
         ...item,
-        url_status: missing ? "not_found" : resource.http_status === 429 || (resource.http_status ?? 0) >= 500
-          ? "timeout" : resource.url_status ?? "unchecked",
-        content_status: status, status_evidence: evidence, last_checked_at: now.toISOString(),
+        url_status: confirmed || !check.missing ? resource.url_status ?? "unchecked" : "not_found",
+        http_status: resource.http_status,
+        resolved_url: resource.resolved_url,
+        verification_version: resource.verification_version,
+        content_status: confirmed ? status : check.status === "available" ? "unknown" : check.status,
+        status_evidence: confirmed ? resource.status_evidence ?? evidence : check.status === "available" ? undefined : check.evidence,
+        last_checked_at: now.toISOString(),
       });
       await tx.update(subtasks).set({ resources: JSON.stringify(updated) }).where(eq(subtasks.id, row.id));
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 今日路线的一行（对照 `today.html` 的 `.task`）：
  * 8px 认知色轨 + 墨框方勾 + 标题/状态 + 右侧层级与工时。
@@ -36,6 +38,7 @@ export function SubtaskLine({
   row, state, isSelected, isActive, isHighlighted,
   onOpen, onSelect, onToggle, onSkip, onPostpone,
 }: Props) {
+  const zh = useChinese();
   const { t } = useTranslation();
   const { level, config, known } = bloomOf(row);
   const color = known ? bloomChromatic(level) : T.lineCheck;
@@ -118,10 +121,10 @@ export function SubtaskLine({
 
         <div className="text-right">
           <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
-            {known ? `L${level} ${config.name}` : "层级未标注"}
+            {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
           </b>
           <span className="mt-1 block font-mono text-caption whitespace-nowrap text-text-3">
-            {daily.hours}h/天
+            {daily.hours}{zh ? " 小时/天" : "h/天"}
           </span>
         </div>
       </div>

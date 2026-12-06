@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useChinese } from "@/components/i18n/use-chinese";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +17,7 @@ interface SubtaskInspectorProps {
   /** 第二参数为该子任务当前的 completed 值，由页面层取反后乐观提交 */
   onToggle: (id: string, current: boolean) => void;
   onClear: () => void;
+  readOnly?: boolean;
 }
 
 const STATE_LABEL: Record<SubtaskState, string> = {
@@ -29,7 +31,8 @@ const STATE_LABEL: Record<SubtaskState, string> = {
  * 徽章 → 标题 → 2×2 元信息 → 描述 → 学习资源 → 行动项 → 底部「完成此项 / 稍后」，
  * 顺序与设计稿一致，内容全部来自选中子任务。
  */
-export function SubtaskInspector({ view, onToggle, onClear }: SubtaskInspectorProps) {
+export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: SubtaskInspectorProps) {
+  const zh = useChinese();
   if (!view) {
     return (
       <aside className="sticky top-0">
@@ -93,25 +96,31 @@ export function SubtaskInspector({ view, onToggle, onClear }: SubtaskInspectorPr
           </>
         )}
 
-        <div className="mt-[18px] flex gap-2 border-t border-bd-card pt-4">
-          <Button
-            variant="app"
-            className="h-[42px] flex-1 px-4 text-sm"
-            onClick={() => onToggle(subtask.id, subtask.completed)}
-          >
-            {subtask.completed ? (
-              <>
-                <Check size={15} />
-                撤销完成
-              </>
-            ) : (
-              "完成此项"
-            )}
-          </Button>
-          <Button variant="outline" className="h-[42px] px-5 text-sm" onClick={onClear}>
-            稍后
-          </Button>
-        </div>
+        {readOnly ? (
+          <p className="mt-[18px] border-t border-bd-card pt-4 text-body-sm text-text-2">
+            {zh ? "归档计划仅供查看，恢复后可编辑。" : "Archived plans are read-only. Restore this plan to edit it."}
+          </p>
+        ) : (
+          <div className="mt-[18px] flex gap-2 border-t border-bd-card pt-4">
+            <Button
+              variant="app"
+              className="h-[42px] flex-1 px-4 text-sm"
+              onClick={() => onToggle(subtask.id, subtask.completed)}
+            >
+              {subtask.completed ? (
+                <>
+                  <Check size={15} />
+                  撤销完成
+                </>
+              ) : (
+                "完成此项"
+              )}
+            </Button>
+            <Button variant="outline" className="h-[42px] px-5 text-sm" onClick={onClear}>
+              稍后
+            </Button>
+          </div>
+        )}
       </Card>
     </aside>
   );

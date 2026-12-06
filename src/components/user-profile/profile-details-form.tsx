@@ -1,4 +1,6 @@
 "use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/icon-button";
@@ -10,6 +12,7 @@ import { prepareAvatar } from "@/lib/avatar-image";
 import type { CurrentUserView } from "@/lib/auth/current-user";
 
 export function ProfileDetailsForm({ user, busy, onBusy }: { user: CurrentUserView; busy: boolean; onBusy: (busy: boolean) => void }) {
+  const zh = useChinese();
   const [name, setName] = useState(user.name);
   const [avatar, setAvatar] = useState(user.avatarUrl ?? null);
   async function upload(file?: File) {
@@ -34,7 +37,7 @@ export function ProfileDetailsForm({ user, busy, onBusy }: { user: CurrentUserVi
       <div className="min-w-0 flex-1 space-y-2">
         <label htmlFor="profile-avatar" className="text-caption font-bold text-ink">更换头像</label>
         <Input id="profile-avatar" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { void upload(e.target.files?.[0]); }} disabled={busy} />
-        <p className="text-caption text-text-2">JPEG、PNG 或 WebP，最多 5 MB；自动裁成方形。</p>
+        <p className="text-caption text-text-2">{zh ? "支持常见图片格式，大小不超过五兆字节，上传后自动裁成方形。" : "JPEG、PNG 或 WebP，最多 5 MB；自动裁成方形。"}</p>
       </div>
     </div>
     {avatar ? <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setAvatar(null)}>移除头像</Button> : null}

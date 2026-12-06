@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Crown, Plus } from "lucide-react";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { openMembershipModalWithFeedback } from "@/components/membership/global-membership-modal";
@@ -15,6 +17,7 @@ interface PlansIntroProps {
 }
 
 export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
+  const zh = useChinese();
   const models = tasks.map(getPlanViewModel);
   const activeCount = models.filter((model) => !model.isDone).length;
   const totalSubtasks = models.reduce((sum, model) => sum + model.total, 0);
@@ -23,7 +26,7 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
   return (
     <section className="flex flex-col border-b border-bd-card px-6 py-6 lg:border-r lg:border-b-0 lg:px-8 lg:py-8">
       <div>
-        <Eyebrow>EVERY GOAL HAS ITS OWN COLOR</Eyebrow>
+        {!zh && <Eyebrow>EVERY GOAL HAS ITS OWN COLOR</Eyebrow>}
         <Heading
           level={1}
           spec="sub"
@@ -32,9 +35,9 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
           每个目标，<br />
           都有自己的<span className="text-error">色。</span>
         </Heading>
-        <p className="mt-4 max-w-[34ch] font-chromatic text-body leading-relaxed text-text-2">
+        {!zh && (<p className="mt-4 max-w-[34ch] font-chromatic text-body leading-relaxed text-text-2">
           把目标放进同一张色谱，却不混成一条流水线。每个计划都有独立阶梯、资源与下一步。
-        </p>
+        </p>)}
       </div>
 
       <div className="mt-6 grid grid-cols-3 gap-3 border-y border-bd-card py-5">
@@ -52,7 +55,7 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
         </div>
         <div>
           <strong className="block font-chromatic text-display-sm text-ink">
-            {totalHours.toFixed(1)}h
+            {totalHours.toFixed(1)}{zh ? " 小时" : "h"}
           </strong>
           <span className="mt-1 block text-body-sm text-text-2">预计投入</span>
         </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React, { useState, useEffect, useRef } from "react";
 import { Check, Circle, Compass, Crown, Moon, Search, Sparkles, Sun, Ticket, Zap } from "lucide-react";
 import { navItemForView } from "@/components/layout/nav-items";
@@ -29,6 +31,7 @@ export function CommandPalette({
   onNewPlan,
   onSwitchView,
 }: CommandPaletteProps) {
+  const zh = useChinese();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -122,7 +125,7 @@ export function CommandPalette({
       : []),
     {
       id: "view-today",
-      title: "切换至：今日路线 (Today Route)",
+      title: zh ? "切换至：今日路线" : "切换至：今日路线 (Today Route)",
       category: "视图导航",
       icon: navItemForView("today").icon,
       action: () => {
@@ -132,7 +135,7 @@ export function CommandPalette({
     },
     {
       id: "view-plans",
-      title: "切换至：任务色谱 (Plan Spectrum)",
+      title: zh ? "切换至：任务色谱" : "切换至：任务色谱 (Plan Spectrum)",
       category: "视图导航",
       icon: navItemForView("plans").icon,
       action: () => {
@@ -142,7 +145,7 @@ export function CommandPalette({
     },
     {
       id: "view-steps",
-      title: "切换至：拾级天梯 (Ascending Steps)",
+      title: zh ? "切换至：拾级天梯" : "切换至：拾级天梯 (Ascending Steps)",
       category: "视图导航",
       icon: navItemForView("steps").icon,
       action: () => {
@@ -152,7 +155,7 @@ export function CommandPalette({
     },
     {
       id: "view-timeline",
-      title: "切换至：接续排期 (Timeline)",
+      title: zh ? "切换至：接续排期" : "切换至：接续排期 (Timeline)",
       category: "视图导航",
       icon: navItemForView("timeline").icon,
       action: () => {
@@ -162,7 +165,7 @@ export function CommandPalette({
     },
     {
       id: "theme-cream",
-      title: "切换主题：拾级奶油 (Gradus Cream)",
+      title: zh ? "切换主题：拾级奶油" : "切换主题：拾级奶油 (Gradus Cream)",
       category: "系统设置",
       icon: Sun,
       action: () => {
@@ -172,7 +175,7 @@ export function CommandPalette({
     },
     {
       id: "theme-ink",
-      title: "切换主题：墨黑深色带 (Gradus Ink)",
+      title: zh ? "切换主题：墨黑深色带" : "切换主题：墨黑深色带 (Gradus Ink)",
       category: "系统设置",
       icon: Moon,
       action: () => {
@@ -303,7 +306,7 @@ export function CommandPalette({
                 fontFamily: "var(--mono)",
               }}
             >
-              ESC
+              {zh ? "退出键" : "ESC"}
             </kbd>
           </div>
 
@@ -402,7 +405,7 @@ export function CommandPalette({
             }}
           >
             <span>↑↓ 导航 · ↵ 确认选择</span>
-            <span>Raycast-style Command Bar</span>
+            {!zh && <span>Raycast-style Command Bar</span>}
           </div>
         </motion.div>
       </div>

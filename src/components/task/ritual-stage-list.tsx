@@ -1,15 +1,20 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Tag } from "@/components/ui/badge";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { nodeState, RITUAL_STAGES } from "./ritual-phases";
+import type { Phase } from "@/components/home/analysis-types";
 
 interface RitualStageListProps {
-  phase: string;
+  phase: Phase;
+  failedFrom?: Phase;
 }
 
 const STATUS_LABEL = {
   done: "已完成",
+  failed: "未完成",
   live: "进行中",
   todo: "待办",
 } as const;
@@ -21,25 +26,26 @@ const STATUS_LABEL = {
  * 因此列出四个阶段自身的真实进度说明——不塞 mock 数据。
  * 入场逐行抬升沿用 globals.css 的 fadeSlideUp。
  */
-export function RitualStageList({ phase }: RitualStageListProps) {
+export function RitualStageList({ phase, failedFrom }: RitualStageListProps) {
+  const zh = useChinese();
   return (
     <>
       <Eyebrow kind="label">流水线明细</Eyebrow>
       <ul className="flex flex-col gap-1">
         {RITUAL_STAGES.map((stage, i) => {
-          const state = nodeState(i, phase);
+          const state = nodeState(i, phase, failedFrom);
           return (
             <li
               key={stage.key}
               style={{ animationDelay: `${i * 0.07}s` }}
-              className="grid animate-[fadeSlideUp_.34s_ease_forwards] grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-3 rounded-[11px] border border-bd-card bg-cream-light px-3 py-1.5 opacity-0"
+              className="grid motion-safe:animate-[fadeSlideUp_.34s_ease_both] grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-3 rounded-[11px] border border-bd-card bg-cream-light px-3 py-1.5"
             >
               <span className="grid h-[27px] w-[27px] place-items-center rounded-tile border border-bd-card bg-white font-mono text-caption font-bold text-text-2">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="flex min-w-0 items-baseline gap-2.5">
                 <b className="truncate text-body leading-[1.35] font-bold">{stage.name}</b>
-                <Mono className="block truncate text-2xs text-text-3">{stage.desc}</Mono>
+                <Mono className="block truncate text-2xs text-text-3">{zh ? stage.desc.replace("Bloom ", "布鲁姆").replace("URL ", "链接") : stage.desc}</Mono>
               </div>
               <Tag>{STATUS_LABEL[state]}</Tag>
             </li>

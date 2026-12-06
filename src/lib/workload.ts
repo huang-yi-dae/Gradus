@@ -40,24 +40,29 @@ export function durationDaysOf(row: WorkloadRow): number {
 }
 
 /** 每日深度专注工时 */
-export function deepHoursOf(row: WorkloadRow): DailyWorkload {
+export function dailyHoursOf(row: WorkloadRow): DailyWorkload {
   const raw = Number(row.deepWorkHours);
-  if (Number.isFinite(raw) && raw > 0) return { hours: round1(raw), estimated: false };
+  if (Number.isFinite(raw) && raw > 0) return { hours: raw, estimated: false };
   return { hours: DEFAULT_DAILY_HOURS, estimated: true };
+}
+
+export function deepHoursOf(row: WorkloadRow): DailyWorkload {
+  const daily = dailyHoursOf(row);
+  return { ...daily, hours: round1(daily.hours) };
 }
 
 /** 子任务总工时 = 每日工时 × 工期 */
 export function totalHoursOf(row: WorkloadRow): number {
-  const { hours } = deepHoursOf(row);
+  const { hours } = dailyHoursOf(row);
   return round1(hours * durationDaysOf(row));
 }
 
 /** 计划总工时 = Σ 子任务总工时 */
 export function planTotalHours(rows: WorkloadRow[]): number {
-  return round1(rows.reduce((sum, row) => sum + totalHoursOf(row), 0));
+  return round1(rows.reduce((sum, row) => sum + dailyHoursOf(row).hours * durationDaysOf(row), 0));
 }
 
 /** 当日工时合计：按每日工时求和（今天要做多少小时） */
 export function dailyHoursTotal(rows: WorkloadRow[]): number {
-  return round1(rows.reduce((sum, row) => sum + deepHoursOf(row).hours, 0));
+  return round1(rows.reduce((sum, row) => sum + dailyHoursOf(row).hours, 0));
 }

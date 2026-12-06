@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 通用二次确认 —— 屏三弹层语言（§3），基于 <Modal> 的 confirm/danger 层。
  * 取代原生 confirm()：destructive 走删除计划同款的红图标 + 警示眉题 + 取消/确认底栏。
@@ -37,6 +39,7 @@ export function ConfirmDialog({
   destructive = false,
   layer,
 }: ConfirmDialogProps) {
+  const zh = useChinese();
   return (
     <Modal
       open={open}
@@ -61,7 +64,7 @@ export function ConfirmDialog({
       bodyClassName="flex flex-col gap-3.5"
       footer={
         <>
-          <Mono className="text-text-3">{hint ?? " "}</Mono>
+          <Mono className="text-text-3">{zh ? hint?.split(" · ").at(-1) : hint ?? " "}</Mono>
           <div className="flex gap-2.5">
             <Button variant="secondary" size="sm" onClick={onClose}>
               {cancelLabel}

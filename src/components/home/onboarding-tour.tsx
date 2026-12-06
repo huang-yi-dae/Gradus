@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useCallback, useEffect, useState } from "react";
 import { HelpCircle } from "lucide-react";
 
@@ -168,12 +170,13 @@ export function OnboardingTour({
  * ui Button ghost 形态（签字点③ 2026-09-26，替代原手写内联样式按钮）。
  */
 export function TourHelpButton() {
+  const zh = useChinese();
   return (
     <Button
       variant="ghost"
       size="xs"
       onClick={() => window.dispatchEvent(new CustomEvent("open-gradus-tour"))}
-      title="查看功能指引 (Tour)"
+      title={zh ? "查看功能指引" : "查看功能指引 (Tour)"}
     >
       <HelpCircle size={14} />
       <span>新手指引</span>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 接续排期（时间色谱 · 视图四，对照 `design-demos/time-chromatics/timeline.html`）
  *
@@ -43,6 +45,7 @@ export function TimelineView({
   onSelectSubtask,
   onToggleSubtask,
 }: TimelineViewProps) {
+  const zh = useChinese();
   const { scrollRef, scrollProps } = useGanttDragScroll();
   const { isMobile } = useResponsive();
   const labelWidth = isMobile ? 164 : 240;
@@ -86,15 +89,15 @@ export function TimelineView({
     <div className="flex min-h-full flex-col px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-5">
         <div className="min-w-0">
-          <Eyebrow>GLOBAL TIMELINE / {dayCount} DAYS</Eyebrow>
+          {!zh && <Eyebrow>GLOBAL TIMELINE / {dayCount} DAYS</Eyebrow>}
           <h1 className="mt-3 font-chromatic text-display-sm leading-[1.14] tracking-[-.03em] text-ink sm:text-display">
             所有计划放在一起，
             <br />
             看清<span className="text-error">每一天的安排。</span>
           </h1>
-          <p className="mt-3 max-w-[62ch] font-chromatic text-body leading-relaxed text-text-2">
+          {!zh && (<p className="mt-3 max-w-[62ch] font-chromatic text-body leading-relaxed text-text-2">
             色条颜色对应认知层级。按住鼠标拖动横向浏览，点击色条查看子任务详情。
-          </p>
+          </p>)}
           <Button variant="outline" size="sm" className="mt-3" onClick={onOpenCalendar}>打开月历</Button>
         </div>
 
@@ -121,7 +124,7 @@ export function TimelineView({
               className="size-2.5"
               style={{ background: bloomChromatic(level) }}
             />
-            <span className="font-mono">L{level}</span>
+            <span className="font-mono">{zh ? `第 ${level} 阶` : `L${level}`}</span>
             <span>{BLOOM_CONFIG[level].name}</span>
           </span>
         ))}
@@ -193,7 +196,7 @@ export function TimelineView({
 
             {subtasks.length === 0 && (
               <p className="px-5 py-12 text-center text-body leading-relaxed text-text-2">
-                还没有可以排期的子任务。先在「今日路线」写下一个目标，AI 会把阶梯铺到日历上。
+                {zh ? "暂无可排期的子任务。可在今日路线新建学习目标。" : "还没有可以排期的子任务。先在「今日路线」写下一个目标，AI 会把阶梯铺到日历上。"}
               </p>
             )}
           </div>

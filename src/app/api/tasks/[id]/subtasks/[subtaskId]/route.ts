@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getTaskById, toggleSubtask, postponeSubtask } from "@/lib/db/queries";
+import { db } from "@/lib/db/client";
+import { memStore } from "@/lib/db/memory-store";
+import { updatePlanStep } from "@/lib/db/queries";
+import { isPlanId, lockOwnedPlan } from "@/lib/db/queries/task-archive";
 
 export async function PATCH(
   request: NextRequest,
@@ -15,8 +18,7 @@ export async function PATCH(
   if (limited) return limited;
 
   const { id, subtaskId } = await params;
-  const task = await getTaskById(id);
-  if (!task || task.userId !== auth.user.id) {
+  if (!isPlanId(id) || !isPlanId(subtaskId)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -25,17 +27,19 @@ export async function PATCH(
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  // 调整排期：postpone 延后一天 / unpostpone 撤销延后
-  if (body.action === "postpone" || body.action === "unpostpone") {
-    const delta = body.action === "unpostpone" ? -1 : 1;
-    const startDay = await postponeSubtask(subtaskId, id, delta);
-    if (startDay === null) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-    return NextResponse.json({ ok: true, startDay });
-  }
+  const change = body.action === "postpone" || body.action === "unpostpone"
+    ? { delta: body.action === "unpostpone" ? -1 : 1 }
+    : { completed: Boolean(body.completed) };
+  const result = await db.transaction(async (tx) => {
+    const task = await lockOwnedPlan(tx, id, auth.user.id);
+    if (!task) return { status: 404 } as const;
+    if (task.archivedAt) return { status: 409 } as const;
+    const step = await updatePlanStep(tx, id, subtaskId, change);
+    return step ? { status: 200, step } as const : { status: 404 } as const;
+  });
+  if (result.status === 404) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (result.status === 409) return NextResponse.json({ code: "PLAN_ARCHIVED" }, { status: 409 });
 
-  const completed = Boolean(body.completed);
-  await toggleSubtask(subtaskId, completed, id);
-  return NextResponse.json({ ok: true });
+  memStore.subtasks.set(subtaskId, result.step);
+  return NextResponse.json("delta" in change ? { ok: true, startDay: result.step.startDay } : { ok: true });
 }

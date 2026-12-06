@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React, { useState, useRef, useCallback } from "react";
 import { toPng, toBlob } from "html-to-image";
 import {
@@ -71,6 +73,7 @@ export function ShareCardModal({
   onClose,
   data,
 }: ShareCardModalProps) {
+  const zh = useChinese();
   const [activeTab, setActiveTab] = useState<"certificate" | "weekly_report">(
     data.type === "certificate" ? "certificate" : "weekly_report",
   );
@@ -102,7 +105,7 @@ export function ShareCardModal({
         lvl,
         total: at.length,
         pct: at.length ? Math.round((done / at.length) * 100) : 0,
-        label: `L${lvl} ${BLOOM_CONFIG[lvl as keyof typeof BLOOM_CONFIG].name}`,
+        label: `${zh ? `第 ${lvl} 阶` : `L${lvl}`} ${BLOOM_CONFIG[lvl as keyof typeof BLOOM_CONFIG].name}`,
         color: BLOOM_BAR_COLORS[lvl],
       };
     })
@@ -574,7 +577,7 @@ export function ShareCardModal({
                         marginTop: 2,
                       }}
                     >
-                      {deepWorkHours.toFixed(1)}h
+                      {deepWorkHours.toFixed(1)}{zh ? " 小时" : "h"}
                     </div>
                   </div>
                 )}
@@ -603,7 +606,7 @@ export function ShareCardModal({
                         marginTop: 2,
                       }}
                     >
-                      {`L1→L${bloomMax}`}
+                      {zh ? `第 1 至 ${bloomMax} 阶` : `L1→L${bloomMax}`}
                     </div>
                   </div>
                 )}
@@ -1097,7 +1100,7 @@ export function ShareCardModal({
         }}
       >
         <div style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
-          💡 复制图片后可直接在小红书、微信、X 对话框中按下 <kbd>Ctrl/⌘+V</kbd>{" "}
+          {zh ? "复制图片后，可以粘贴到小红书、微信等应用。" : <>💡 复制图片后可直接在小红书、微信、X 对话框中按下 <kbd>Ctrl/⌘+V</kbd>{" "}</>}
           粘贴发送
         </div>
 
@@ -1157,7 +1160,7 @@ export function ShareCardModal({
             }}
           >
             <Download size={15} />
-            <span>{downloading ? "正在导出..." : "下载高清 PNG"}</span>
+            <span>{downloading ? "正在导出..." : zh ? "下载高清图片" : "下载高清 PNG"}</span>
           </button>
         </div>
       </div>

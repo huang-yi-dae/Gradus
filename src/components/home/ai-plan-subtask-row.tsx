@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * AI 面板里的计划预览行（时间色谱 · 与今日路线行同一套语言）。
  *
@@ -30,6 +32,7 @@ interface Props {
 export function AiPlanSubtaskRow({
   title, description, completed, bloomLevel, durationDays, deepWorkHours, onToggle, onJump,
 }: Props) {
+  const zh = useChinese();
   const level = Math.min(6, Math.max(1, bloomLevel || 1));
   const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG] ?? BLOOM_CONFIG[3];
   const color = bloomChromatic(level);
@@ -67,7 +70,7 @@ export function AiPlanSubtaskRow({
           onClick={onJump}
           className="mt-0.5 block cursor-pointer bg-transparent font-mono text-2xs tracking-[.04em] whitespace-nowrap text-text-3 transition-colors hover:text-ink"
         >
-          {durationDays} 天 · {daily.hours}h/天
+          {durationDays} 天 · {daily.hours}{zh ? " 小时/天" : "h/天"}
         </button>
       </div>
     </li>

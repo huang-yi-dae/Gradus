@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 /**
  * 拾级天梯（时间色谱 · 视图三，对照 `design-demos/time-chromatics/steps.html`）
  *
@@ -30,6 +32,7 @@ export function AscendingStepsView({
   onToggleSubtask,
   onSelectSubtask,
 }: AscendingStepsViewProps) {
+  const zh = useChinese();
   const [selectedBloomLevel, setSelectedBloomLevel] = useState<number | "all">("all");
 
   const levelGroups = levelGroupsOf(subtasks);
@@ -53,14 +56,14 @@ export function AscendingStepsView({
     <div className="min-h-full px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]">
       <header className="grid gap-6 border-b-2 border-ink pb-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div className="min-w-0">
-          <Eyebrow>BLOOM&apos;S TAXONOMY / COGNITIVE ATLAS</Eyebrow>
+          {!zh && <Eyebrow>BLOOM&apos;S TAXONOMY / COGNITIVE ATLAS</Eyebrow>}
           <h1 className="mt-3 font-chromatic text-display-sm leading-[1.14] tracking-[-.03em] text-ink sm:text-display">
             从识记到创造，
             <br />
             看见自己<span className="text-error">攀到哪一阶。</span>
           </h1>
           <p className="mt-3 max-w-[68ch] font-chromatic text-body leading-relaxed text-text-2">
-            六级认知不是六个标签，而是六种不同的学习动作。点击台阶筛选任务，点击方框完成这一阶。
+            {zh ? "点击台阶筛选任务，点击方框标记完成。" : "六级认知不是六个标签，而是六种不同的学习动作。点击台阶筛选任务，点击方框完成这一阶。"}
           </p>
         </div>
 
@@ -103,9 +106,9 @@ export function AscendingStepsView({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="h-max border border-ink px-5 py-5 lg:sticky lg:top-0">
-          <Eyebrow>CURRENT LEVEL / 当前筛选</Eyebrow>
+          <Eyebrow>{zh ? "当前筛选" : "CURRENT LEVEL / 当前筛选"}</Eyebrow>
           <div className="mt-2 font-chromatic text-display leading-none text-error">
-            {selectedBloomLevel === "all" ? "ALL" : `L${selectedBloomLevel}`}
+            {selectedBloomLevel === "all" ? (zh ? "全部" : "ALL") : (zh ? `第 ${selectedBloomLevel} 阶` : `L${selectedBloomLevel}`)}
           </div>
           <h2 className="mt-3 font-chromatic text-title-lg leading-tight text-ink">
             {activeLevelData ? activeLevelData.config.name : "全阶任务"}
@@ -150,7 +153,7 @@ export function AscendingStepsView({
                 "text-center text-body leading-relaxed text-text-2"
               )}
             >
-              还没有可攀的阶梯。先在「今日路线」或顶栏写下一个学习目标，AI 会拆出六级认知台阶。
+              {zh ? "暂无任务。可在今日路线或顶栏新建学习目标。" : "还没有可攀的阶梯。先在「今日路线」或顶栏写下一个学习目标，AI 会拆出六级认知台阶。"}
             </p>
           ) : visibleItems.length === 0 ? (
             <p className="mt-6 border border-dashed border-bd-check px-5 py-10 text-center text-body text-text-2">

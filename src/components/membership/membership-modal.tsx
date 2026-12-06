@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -45,6 +47,7 @@ export function MembershipModal({
   initialTab = "overview",
   onClose,
 }: Props) {
+  const zh = useChinese();
   const user = useSessionUser((s) => s.auth.user);
   const isAdmin = isAdminUser(user);
 
@@ -152,7 +155,7 @@ export function MembershipModal({
               color: currentConfig.color,
             }}
           >
-            {currentConfig.badge}
+            {zh ? currentConfig.name.split(" ")[0] : currentConfig.badge}
           </span>
         </span>
       }
@@ -243,7 +246,7 @@ export function MembershipModal({
                           className="font-bold text-sm"
                           style={{ color: currentConfig.color }}
                         >
-                          {currentConfig.name}
+                          {zh ? currentConfig.name.split(" ")[0] : currentConfig.name}
                         </span>
                         {isExpired && (
                           <span className="text-[11px] text-destructive bg-destructive/10 px-2 py-0.5 rounded-full font-medium">
@@ -259,7 +262,7 @@ export function MembershipModal({
                             <strong className="font-mono text-foreground font-semibold">
                               {new Date(
                                 data.membership.membershipExpiresAt,
-                              ).toLocaleDateString()}
+                              ).toLocaleDateString(zh ? "zh-CN" : undefined)}
                             </strong>
                           </span>
                         ) : (
@@ -379,7 +382,7 @@ export function MembershipModal({
 
                         {data.commerce?.enabled && (
                           <div className="rounded-xl border border-border bg-card p-3.5 space-y-2">
-                            <span className="text-xs font-medium text-foreground">可用 AI 规划次数</span>
+                            <span className="text-xs font-medium text-foreground">{zh ? "可用 规划次数" : "可用 AI 规划次数"}</span>
                             <p className="text-xl font-bold text-foreground">{data.commerce.balanceVerified ? `${data.commerce.balance} 次` : "暂未查全"}</p>
                             <p className="text-[11px] text-muted-foreground">{data.commerce.balanceVerified
                               ? (data.commerce.provider === "watcha" ? "生成与重生成共用次数；交付中断可重试恢复。" : "生成与重生成共用次数，失败不扣次。")
@@ -425,7 +428,7 @@ export function MembershipModal({
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
                               <Bot className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                              <span>今日 AI 规划生成</span>
+                              <span>{zh ? "今日规划生成" : "今日 AI 规划生成"}</span>
                             </div>
                             <span className="font-mono text-xs font-bold text-foreground">
                               {data.membership.aiGenerate.todayCurrent} /{" "}
@@ -460,12 +463,12 @@ export function MembershipModal({
                     <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-2.5">
                       <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
                         <Sparkles className="h-3.5 w-3.5 text-primary" />
-                        <span>当前已享特权清单 ({currentConfig.name})</span>
+                        <span>当前已享特权清单 ({zh ? currentConfig.name.split(" ")[0] : currentConfig.name})</span>
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         {(data.commerce?.enabled
                           ? [`最多同时拥有 ${data.membership.tasks.limit} 个学习任务`,
-                            data.commerce.balanceVerified ? `可用 AI 规划 ${data.commerce.balance} 次` : "爱猹收余额待查询",
+                            data.commerce.balanceVerified ? `可用 ${zh ? "" : "AI "}规划 ${data.commerce.balance} 次` : "爱猹收余额待查询",
                             data.commerce.provider === "watcha" ? "扣次后交付中断可重试恢复" : "成功规划后扣减，生成失败不扣次",
                             "兑换码权益继续有效"]
                           : currentConfig.features).map((feat, i) => (
@@ -474,7 +477,7 @@ export function MembershipModal({
                             className="flex items-center gap-2 text-muted-foreground"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            <span>{feat}</span>
+                            <span>{zh ? feat.replace(" AI ", "").replace("Bloom ", "布鲁姆") : feat}</span>
                           </div>
                         ))}
                       </div>
@@ -501,8 +504,8 @@ export function MembershipModal({
                     </h3>
                     <p className="text-xs text-muted-foreground">
                       {data?.commerce?.enabled
-                        ? "兑换成功后将解锁对应任务容量和有效期内的 AI 规划次数。"
-                        : "兑换成功后将立即解锁对应等级的任务容量与更多每日 AI 生成/调整配额。"}
+                        ? (zh ? "兑换成功后将解锁对应任务容量和有效期内的规划次数。" : "兑换成功后将解锁对应任务容量和有效期内的 AI 规划次数。")
+                        : (zh ? "兑换成功后将立即解锁对应等级的任务容量与更多每日生成/调整配额。" : "兑换成功后将立即解锁对应等级的任务容量与更多每日 AI 生成/调整配额。")}
                     </p>
                   </div>
 
@@ -560,7 +563,7 @@ export function MembershipModal({
                           </span>
                           <span>
                             {h.tier.toUpperCase()} · {h.durationDays} 天 (
-                            {new Date(h.redeemedAt).toLocaleDateString()})
+                            {new Date(h.redeemedAt).toLocaleDateString(zh ? "zh-CN" : undefined)})
                           </span>
                         </div>
                       ))}
@@ -611,7 +614,7 @@ export function MembershipModal({
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        满足个人起步学习需求，体验 Bloom 阶梯拆解。
+                        {zh ? "支持按认知层级拆解学习目标。" : "满足个人起步学习需求，体验 Bloom 阶梯拆解。"}
                       </p>
                       <div className="space-y-2 pt-2 border-t border-border text-xs">
                         <div className="flex items-center gap-2 text-foreground font-medium">
@@ -620,7 +623,7 @@ export function MembershipModal({
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Bot className="h-3.5 w-3.5 text-emerald-500" />
-                          <span>每日 5 次 AI 规划全案拆解</span>
+                          <span>{zh ? "每日 5 次规划全案拆解" : "每日 5 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Sliders className="h-3.5 w-3.5 text-amber-500" />
@@ -645,7 +648,7 @@ export function MembershipModal({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400">
-                          专业版 Pro
+                          {zh ? "专业版" : "专业版 Pro"}
                         </span>
                         {currentTier === "pro" && (
                           <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-600 px-2 py-0.5 rounded-full">
@@ -669,7 +672,7 @@ export function MembershipModal({
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Bot className="h-3.5 w-3.5 text-emerald-500" />
-                          <span>每日 20 次 AI 规划全案拆解</span>
+                          <span>{zh ? "每日 20 次规划全案拆解" : "每日 20 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Sliders className="h-3.5 w-3.5 text-amber-500" />
@@ -682,7 +685,7 @@ export function MembershipModal({
                       onClick={() => setActiveTab("redeem")}
                       className="w-full mt-2 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
                     >
-                      输入 Pro 兑换码
+                      {zh ? "输入专业版兑换码" : "输入 Pro 兑换码"}
                     </button>
                   </div>
 
@@ -697,7 +700,7 @@ export function MembershipModal({
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-sm text-amber-600 dark:text-amber-400">
-                          尊享版 Premium
+                          {zh ? "尊享版" : "尊享版 Premium"}
                         </span>
                         {currentTier === "premium" && (
                           <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 px-2 py-0.5 rounded-full">
@@ -721,7 +724,7 @@ export function MembershipModal({
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Bot className="h-3.5 w-3.5 text-amber-500" />
-                          <span>每日 100 次 AI 规划全案拆解</span>
+                          <span>{zh ? "每日 100 次规划全案拆解" : "每日 100 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
                           <Sliders className="h-3.5 w-3.5 text-amber-500" />
@@ -734,7 +737,7 @@ export function MembershipModal({
                       onClick={() => setActiveTab("redeem")}
                       className="w-full mt-2 rounded-lg bg-amber-600 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition-colors"
                     >
-                      输入 Premium 兑换码
+                      {zh ? "输入尊享版兑换码" : "输入 Premium 兑换码"}
                     </button>
                   </div>
                 </div>

@@ -1,5 +1,8 @@
 "use client";
 
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import React from "react";
 import Link from "next/link";
 import { Crown, KeyRound, LogOut, SlidersHorizontal, UserRound } from "lucide-react";
@@ -25,11 +28,12 @@ interface AccountCenterModalProps {
 
 /** 个人中心：汇集 Profile、Appearance、会员兑换与账户操作，不复制业务逻辑。 */
 export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: AccountCenterModalProps) {
+  const zh = useChinese();
   const [profileOpen, setProfileOpen] = React.useState(false);
   const { themeId, setThemeId } = useAppTheme();
   const tier = (user.membershipTier || "free") as MembershipTier;
   const tierConfig = TIER_CONFIGS[tier] || TIER_CONFIGS.free;
-  const displayName = user.name ?? user.email ?? "访客";
+  const displayName = zh && /^访客 [0-9a-f]{4}$/i.test(user.name ?? "") ? "访客" : user.name ?? user.email ?? "访客";
   const openMembership = (tab: "overview" | "manage") => {
     onClose();
     window.setTimeout(() => openMembershipModalWithFeedback(tab), 0);
@@ -44,15 +48,15 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
             <h3 className="truncate text-[15px] font-black text-ink">{displayName}</h3>
             <p className="truncate text-caption text-text-2">{loginEmail(user.email) || (user.watchaOpenId ? "观猹账号 · 未绑定邮箱" : "临时学习账户")}</p>
             <span className="mt-1 inline-flex rounded-pill bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
-              {isAdmin ? "系统管理员" : tierConfig.name}
+              {isAdmin ? "系统管理员" : (zh ? tierConfig.name.split(" ")[0] : tierConfig.name)}
             </span>
           </div>
         </section>
 
         <section aria-labelledby="appearance-heading">
           <div className="mb-2 flex items-baseline justify-between gap-3">
-            <h3 id="appearance-heading" className="text-sm font-black text-ink">Appearance</h3>
-            <span className="text-xs text-text-2">选择界面风格</span>
+            <h3 id="appearance-heading" className="text-sm font-black text-ink">{zh ? "外观" : "Appearance"}</h3>
+            {!zh && <span className="text-xs text-text-2">选择界面风格</span>}
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-label="界面风格">
             {(Object.keys(THEMES) as ThemeId[]).map((id) => {
@@ -64,14 +68,16 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
                   style={{ background: theme.soft, borderColor: selected ? theme.accent : theme.border, boxShadow: selected ? `0 0 0 1px ${theme.accent}` : undefined }}>
                   <span className="flex items-center gap-2">
                     <span className="size-3 rounded-full" style={{ background: theme.accent }} aria-hidden="true" />
-                    <span className="truncate text-xs font-black" style={{ color: theme.ink }}>{theme.nameEn}</span>
+                    <span className="truncate text-xs font-black" style={{ color: theme.ink }}>{zh ? theme.name.split(" (")[0] : theme.nameEn}</span>
                   </span>
-                  <span className="mt-1 block truncate text-[10px]" style={{ color: theme.muted }}>{theme.name}</span>
+                  {!zh && <span className="mt-1 block truncate text-[10px]" style={{ color: theme.muted }}>{theme.name}</span>}
                 </button>
               );
             })}
           </div>
         </section>
+
+        <LanguageSwitcher />
 
         <UserInstructionForm key={user.id} userId={user.id} />
 
@@ -84,7 +90,7 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
           <button type="button" onClick={() => openMembership("overview")}
             className="flex min-h-11 w-full items-center gap-3 border-b border-bd-card px-4 text-left text-sm font-semibold text-ink transition-colors hover:bg-cream-light focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
             <Crown size={16} className="shrink-0 text-accent" aria-hidden="true" />
-            <span className="flex-1">Membership / 兑换码</span><span className="text-xs font-medium text-text-2">配额与权益</span>
+            <span className="flex-1">{zh ? "会员与兑换码" : "Membership / 兑换码"}</span><span className="text-xs font-medium text-text-2">配额与权益</span>
           </button>
           {isAdmin ? (
             <button type="button" onClick={() => openMembership("manage")}

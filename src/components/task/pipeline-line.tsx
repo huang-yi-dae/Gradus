@@ -22,7 +22,7 @@ export function PipelineLine({ state }: PipelineLineProps) {
       )}
     >
       {state === "live" && (
-        <span className="absolute inset-0 origin-left animate-[stairGrow_1.6s_ease-in-out_infinite] bg-accent" />
+        <span className="absolute inset-0 origin-left motion-safe:animate-[stairGrow_1.6s_ease-in-out_infinite] bg-accent" />
       )}
     </span>
   );

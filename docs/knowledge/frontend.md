@@ -4,6 +4,8 @@
 
 ## 页面与状态
 
+今日路线左栏只保留叙事、统计与计划色谱，不再内嵌新目标表单及示例；顶栏、命令面板等正常新建入口不变。今日任务行、详情与天梯统一通过 `bloomOf(row)` 读取逐子任务 `bloomLevel`，缺失时显示「层级未标注」，不再回退到任务级共享的 `urgency`。
+
 | 界面 | 代码入口 |
 | --- | --- |
 | 落地页与最近更新 | [落地页](../../src/app/page.tsx) · [更新列表](../../src/components/landing/whats-new.tsx) |
@@ -15,6 +17,10 @@
 任务数据进入 store 后，`useHomeFilters` 负责按日期、标签或所选计划派生视图。各视图保留自己的交互状态。任务色谱用可变行高的虚拟列表展示历史卡片，按断点切换列数，并保留仍持有键盘焦点的行。[筛选逻辑](../../src/components/home/use-home-filters.ts) · [虚拟列表](../../src/components/home/plan-history.tsx)
 
 今日学习路线把标题与筛选留在任务滚动区上方。任务滚动区覆盖今日、明日、本周和更晚四组，只挂载可见的行和缓冲行。方向键和 AI 面板按子任务 ID 请求定位，屏幕外的行由虚拟列表滚到对应位置后再挂载。[工作区快捷键](../../src/components/home/use-home-hotkeys.ts) · [滚动与弹层状态](../../src/components/home/use-home-overlays.ts)
+
+## 界面语言
+
+中文界面使用中文的按钮、状态、单位和无障碍名称，品牌英文名保留在浏览器标签页。中文模式省略页头或弹窗中的装饰性眉题和副标题，保留表单约束、操作说明和反馈。任务名称、描述、标签和资源数据按原文显示。[语言资源](../../src/i18n/locales/zh-CN.json) · [语言选择](../../src/components/i18n/language-switcher.tsx)
 
 ## 设计与验收
 

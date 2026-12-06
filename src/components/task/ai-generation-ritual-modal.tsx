@@ -1,5 +1,7 @@
 "use client";
 
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { Modal } from "@/components/ui/modal";
-import { runningAnalysisLabel } from "@/components/home/analysis-pipeline";
+import type { Phase } from "@/components/home/analysis-types";
 import { RITUAL_TIPS } from "./ritual-phases";
 import { RitualDoneState } from "./ritual-done-state";
 import { RitualPipeline } from "./ritual-pipeline";
@@ -18,9 +20,8 @@ interface AiGenerationRitualModalProps {
   isOpen?: boolean;
   goal: string;
   /** 流水线阶段：idle/intent/search/plan/validate/revise/saving/done/error */
-  phase: string;
-  /** 宿主传入的进度增量（沿用原有估算模型归一化为百分比） */
-  elapsedSec?: number;
+  phase: Phase;
+  failedFrom?: Phase;
   onMinimize?: () => void;
   onClose?: () => void;
   /** 规划完成后的收尾动作（宿主页可选注入，未提供时成功态给出回面板入口） */
@@ -32,19 +33,20 @@ interface AiGenerationRitualModalProps {
 /**
  * 屏三 · AI 规划弹层：遮罩 + 居中 720×640 白弹层（页头 / 可滚动主体 / 底栏），
  * 由 <Modal layer="ritual">（z-index 350）承载，压在首页所有浮层之上。
- * 纯展示组件：所有状态由 `phase` / `elapsedSec` 推导，自身不发请求；
+ * 纯展示组件：所有状态由 `phase` 推导，自身不发请求；
  * 完成态整块换成 <RitualDoneState />，不再靠 CSS 隐藏流水线三件套。
  */
 export function AiGenerationRitualModal({
   isOpen = true,
   goal,
   phase,
-  elapsedSec = 0,
+  failedFrom,
   onMinimize,
   onClose,
   onDone,
   onApply,
 }: AiGenerationRitualModalProps) {
+  const zh = useChinese();
   const [tipIndex, setTipIndex] = useState(0);
 
   // 定时轮播认知科学小贴士（沿用改造前的等待期提示行为）
@@ -83,9 +85,9 @@ export function AiGenerationRitualModal({
             : "px-6 pb-3 pt-3.5"
         }
         icon={<GradusLogo size={15} />}
-        title="AI 规划流水线"
+        title={zh ? "智能规划流程" : "AI 规划流水线"}
         eyebrow="INTENT → RESOURCE → PLAN → VALIDATE"
-        aria-label="AI 规划流水线"
+        aria-label={zh ? "智能规划流程" : "AI 规划流水线"}
         footer={
           <>
             <Mono className="text-text-3">规划期间可继续操作，取消不会删除已有任务</Mono>
@@ -108,23 +110,14 @@ export function AiGenerationRitualModal({
           <RitualDoneState goal={goal} onAction={onDone} />
         ) : (
           <>
-            {phase === "running" ? (
-              <div className="rounded-card border border-bd-card bg-cream-light p-4" role="status">
-                <p className="text-body-lg font-bold text-ink">{goal}</p>
-                <p className="mt-2 text-body text-text-2">{runningAnalysisLabel()}</p>
-              </div>
-            ) : (
-              <>
-                <RitualPipeline phase={phase} />
-                <RitualStageCard phase={phase} elapsedSec={elapsedSec} />
-                <RitualStageList phase={phase} />
-              </>
-            )}
+            <RitualPipeline phase={phase} failedFrom={failedFrom} />
+            <RitualStageCard phase={phase} failedFrom={failedFrom} goal={goal} />
+            <RitualStageList phase={phase} failedFrom={failedFrom} />
 
             <Eyebrow kind="label" className="mt-3.5">
               认知科学视角
             </Eyebrow>
-            <p className="text-body leading-[20px] text-text-2">{RITUAL_TIPS[tipIndex]}</p>
+            <p className="text-body leading-[20px] text-text-2">{zh ? RITUAL_TIPS[tipIndex].replace("URL", "链接").replace("Bloom", "布鲁姆") : RITUAL_TIPS[tipIndex]}</p>
           </>
         )}
       </Modal>

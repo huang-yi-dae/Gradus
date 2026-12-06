@@ -19,10 +19,9 @@ import { getBeijingDateString } from "@/lib/membership/quota";
  * 只有尚未发放过试用额度的账号首次发放即 3 次。
  */
 
-/** 试用额度次数（含重排） */
-export const TRIAL_CREDITS = 3;
-/** 每日免费刷新次数（仅注册用户） */
-export const DAILY_CREDITS = 1;
+import { DAILY_CREDITS, TRIAL_CREDITS } from "./catalog";
+
+export { DAILY_CREDITS, TRIAL_CREDITS };
 
 export class CreditExhaustedError extends Error {
   constructor() { super("AI 规划次数已用完，请购买次数包或专业版后继续"); }

@@ -48,7 +48,8 @@ export const INTENT_PROMPT = `你是一名专业学习规划顾问，擅长应�
 
 字段说明：
 - 仅在目标或约束不足以选择学习成果和排期时设 needs_clarification=true，questions 给 2–4 个通用且具体的澄清问题。已有足够目标和约束时直接规划。
-- target_date（YYYY-MM-DD）和 weekly_hours 只提取用户明确给出的截止日期和可用时间。未提供填 null。
+- 只有作业数量和总体期限时，先询问各项交付、当前进度和可用时间。已有回答时，根据用户提供的进度、基础和可用时间判断起点、工作量和所需资源。
+- target_date（YYYY-MM-DD）和 weekly_hours 只提取用户明确给出的总截止日期和每周可用时间。单项交付日期属于各项作业条件。未提供填 null。
 - assumptions 记录会影响排期的关键假设，milestones 可给出带验收条件的建议成果。
 - urgency/importance：1-5 整数，根据学习场景合理判断（备考=高urgency，兴趣探索=低urgency）
 - prior_knowledge_level：评估学习者可能的基础（beginner / intermediate / advanced）
@@ -129,6 +130,7 @@ export const RESOURCE_INTENT_PROMPT = `你是一名资深学习顾问，擅长�
 
 export const PLAN_PROMPT = `你是一名专业学习计划设计师，精通 Bloom 认知分类法、脚手架学习理论和认知负荷理论。
 请根据以下信息，为学习者设计一个科学、可执行的学习计划。
+用户补充的交付要求、已完成进度、基础和时间是当前任务的具体条件。用这些条件确定起点、安排各项交付和检查节点、选择所需资源。已完成的工作只安排必要的检查。多项作业按各自的截止日期和剩余工作量排序，并在总截止日内留出提交检查时间。若给出每周可用时数，按该时数安排专注学习与休息日。
 
 学习目标：{GOAL}
 正式任务名：{TASK_NAME}

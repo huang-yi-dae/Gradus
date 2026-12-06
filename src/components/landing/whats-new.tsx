@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 
@@ -68,17 +72,20 @@ const FEED = [
  * 左侧更新列表（版心 1fr 列，顶边一条细描边分隔行）+ 右侧 400px 深色开源卡。
  */
 export function LandingWhatsNew() {
+  const zh = useChinese();
   return (
     <Band id="sec-whatsnew">
       <BandWrap layout="split">
         <div>
-          <Eyebrow>What&apos;s New</Eyebrow>
+          {!zh && <Eyebrow>What&apos;s New</Eyebrow>}
           <Heading level={2} spec="sec" className={bandHeadingClass}>
             最近更新了什么
           </Heading>
           <ul className="border-t border-bd-card">
             {FEED.map((item) => (
-              <FeedItem key={item.title} {...item} />
+              <FeedItem key={item.title} {...item}
+                body={zh ? item.body.replace("API", "接口").replace("AI", "智能助手").replace("URL 存活", "链接可用性").replace("跑一遍 VALIDATE", "执行核查").replace("Bloom ", "布鲁姆") : item.body}
+              />
             ))}
           </ul>
         </div>

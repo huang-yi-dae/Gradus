@@ -1,3 +1,7 @@
+"use client";
+
+import { useChinese } from "@/components/i18n/use-chinese";
+
 import Link from "next/link";
 
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -14,11 +18,12 @@ import { APP_URL, appViewUrl, DEPLOY_URL } from "./links";
  * 标题不再用旧品牌的黄色句点：时间色谱的强调色是朱红，与应用内四个视图一致。
  */
 export function LandingFinalCta() {
+  const zh = useChinese();
   return (
     <Band id="sec-cta" tone="light">
       <BandWrap>
         <div className="text-center">
-          <Eyebrow>Start today</Eyebrow>
+          {!zh && <Eyebrow>Start today</Eyebrow>}
           <Heading
             level={2}
             spec="hero"
@@ -26,13 +31,13 @@ export function LandingFinalCta() {
           >
             今天<span className="text-error">想学点什么</span>
           </Heading>
-          <p className="mx-auto mt-[22px] max-w-[560px] font-chromatic text-[16px] leading-[27px] text-text-2">
+          {!zh && (<p className="mx-auto mt-[22px] max-w-[560px] font-chromatic text-[16px] leading-[27px] text-text-2">
             把你的目标丢给拾级，一两分钟后你会拿到一张带资源、带排期的甘特图。
-          </p>
+          </p>)}
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <Link href={APP_URL} className={buttonVariants({ variant: "default" })}>
-              免费开始 · 试用 3 次
+              免费开始
             </Link>
             <Link href={appViewUrl("plans")} className={buttonVariants({ variant: "outline" })}>
               先看演示数据
@@ -48,7 +53,7 @@ export function LandingFinalCta() {
           </div>
 
           <p className="mt-7 font-mono text-caption tracking-[.03em] text-text-3">
-            部署前请配置数据库、认证密钥与 AI 服务；完整清单见 .env.example。
+            {zh ? "部署前请按环境配置示例设置数据库、认证密钥与模型服务。" : "部署前请配置数据库、认证密钥与 AI 服务；完整清单见 .env.example。"}
           </p>
         </div>
       </BandWrap>

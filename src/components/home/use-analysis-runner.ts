@@ -3,13 +3,14 @@ import { postAnalyze } from "@/lib/api/analyze";
 import { getTask } from "@/lib/api/tasks";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { auth } from "@/lib/auth-shim";
-import { runningAnalysisLabel } from "./analysis-pipeline";
+import type { AnalyzeStage } from "@/lib/ai/analyze-errors";
+import { analysisStageLabel, runningAnalysisLabel } from "./analysis-pipeline";
 import type { AnalysisEntry, StreamState } from "./analysis-types";
 
 type SetEntries = React.Dispatch<React.SetStateAction<AnalysisEntry[]>>;
 
 export function useAnalysisRunner(setEntries: SetEntries) {
-  const active = useRef<{ controller: AbortController; taskId: string; userId: string } | null>(null);
+  const active = useRef<{ controller: AbortController; taskId: string; userId: string; stage?: AnalyzeStage } | null>(null);
   const abort = useCallback(() => {
     const previous = active.current;
     if (!previous) return;
@@ -17,7 +18,7 @@ export function useAnalysisRunner(setEntries: SetEntries) {
     previous.controller.abort();
     if (auth.user?.id !== previous.userId) return;
     setEntries((items) => items.map((item) => item.taskId === previous.taskId
-      ? { ...item, stream: { ...item.stream, phase: "error", errorMsg: "规划已取消，可重新尝试。", retryable: true } }
+      ? { ...item, stream: { ...item.stream, phase: "error", errorMsg: "规划已取消，可重新尝试。", failedFrom: previous.stage, retryable: true } }
       : item));
   }, [setEntries]);
 
@@ -26,7 +27,8 @@ export function useAnalysisRunner(setEntries: SetEntries) {
     if (!userId) return;
     abort();
     const ctrl = new AbortController();
-    active.current = { controller: ctrl, taskId, userId };
+    const execution: NonNullable<typeof active.current> = { controller: ctrl, taskId, userId };
+    active.current = execution;
     const current = () => !ctrl.signal.aborted && auth.user?.id === userId;
     const patch = (stream: Partial<StreamState>) => {
       if (!current()) return;
@@ -37,11 +39,17 @@ export function useAnalysisRunner(setEntries: SetEntries) {
     patch({ phase: "running", label: runningAnalysisLabel(), errorMsg: "", failedFrom: undefined, retryable: undefined });
 
     try {
-      const outcome = await postAnalyze(taskId, { adjustment: adjustment || undefined, answers, signal: ctrl.signal });
+      const outcome = await postAnalyze(taskId, {
+        adjustment: adjustment || undefined, answers, signal: ctrl.signal,
+        onStage(stage) {
+          execution.stage = stage;
+          patch({ phase: stage, label: analysisStageLabel(stage) });
+        },
+      });
       if (!current()) return;
       if (!outcome.ok) {
         patch({ phase: "error", errorMsg: outcome.message,
-          failedFrom: outcome.failure?.stage, retryable: outcome.failure?.retryable });
+          failedFrom: outcome.failure?.stage ?? execution.stage, retryable: outcome.failure?.retryable });
         return;
       }
 
@@ -66,7 +74,7 @@ export function useAnalysisRunner(setEntries: SetEntries) {
         : item));
       void auth.refresh().catch(() => {});
     } catch {
-      patch({ phase: "error", errorMsg: "分析未能完成，请稍后重试。" });
+      patch({ phase: "error", failedFrom: execution.stage, errorMsg: "分析未能完成，请稍后重试。" });
     } finally {
       if (active.current?.controller === ctrl) active.current = null;
     }

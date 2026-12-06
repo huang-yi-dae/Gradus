@@ -1,7 +1,7 @@
 "use client";
 
 import type { NavView } from "@/components/layout/nav-items";
-import type { SubtaskWithTask } from "@/lib/api/tasks";
+import type { SubtaskWithTask, TaskWithSubtasks } from "@/lib/api/tasks";
 import type { UserStats } from "@/lib/api/user-stats";
 import type { HomeFilters } from "./use-home-filters";
 import type { HomeOverlays } from "./use-home-overlays";
@@ -31,6 +31,10 @@ export interface HomeWorkspaceProps {
   narrow: boolean;
   onToggleSubtask: (taskId: string, subtaskId: string, current: boolean) => void;
   onViewPlan: (taskId: string, view: Extract<NavView, "steps" | "timeline">) => void;
+  archivedTasks: TaskWithSubtasks[];
+  onArchiveTask: (taskId: string) => void;
+  onRestoreTask: (taskId: string) => void;
+  archiveBusyIds: Set<string>;
 }
 
 /** 中央列：主视图/右栏工作区 + 键位脚注（#panel-right-container 为 audit:parity 选择器）。
@@ -62,6 +66,10 @@ export function HomeWorkspace(props: HomeWorkspaceProps) {
           subtaskActions={subtaskActions}
           onToggleSubtask={props.onToggleSubtask}
           onViewPlan={props.onViewPlan}
+          archivedTasks={props.archivedTasks}
+          onArchiveTask={props.onArchiveTask}
+          onRestoreTask={props.onRestoreTask}
+          archiveBusyIds={props.archiveBusyIds}
         />
 
         <div id="panel-right-container" style={{ display: "flex", height: "100%" }}>

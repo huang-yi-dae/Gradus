@@ -5,6 +5,7 @@ import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import type { CongratsData } from "./congrats-modal";
 import type { ShareData } from "@/components/share/share-card-modal";
 import type { Level } from "@/lib/growth";
+import { planTotalHours } from "@/lib/workload";
 
 interface OverlayUser {
   name?: string | null;
@@ -22,7 +23,8 @@ export interface SubtaskScrollRequest {
  */
 export function useHomeOverlays(
   user: OverlayUser | null | undefined,
-  tasksList: TaskWithSubtasks[]
+  tasksList: TaskWithSubtasks[],
+  archivedTasks: TaskWithSubtasks[] = [],
 ) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [showInput, setShowInput] = useState(false);
@@ -36,6 +38,7 @@ export function useHomeOverlays(
   const [highlightedSubtaskId, setHighlightedSubtaskId] = useState<string | null>(null);
   const [subtaskScrollRequest, setSubtaskScrollRequest] = useState<SubtaskScrollRequest | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const detailTask = [...tasksList, ...archivedTasks].find((task) => task.id === detailTaskId) ?? null;
 
   /** 点击子任务 → 跳到对应日期卡片并高亮 3s（#subtask-card-{id}） */
   const handleJumpToSubtask = useCallback((subtaskId: string) => {
@@ -53,9 +56,9 @@ export function useHomeOverlays(
       totalCompleted: number;
       activeTaskCount: number;
     }) => {
-      // 深度专注/Bloom 只用子任务上真实持久化的字段；没有就传 undefined 让卡片隐藏
+      // 缺失工时沿用计划汇总的显式估算，避免分享卡静默少算。
       const allSubs = tasksList.flatMap((tk) => tk.subtasks ?? []);
-      const realHours = allSubs.reduce((sum, s) => sum + (s.deepWorkHours ?? 0), 0);
+      const realHours = planTotalHours(allSubs);
       setShareData({
         type: "report",
         userName: user?.name || "自主学习者",
@@ -79,7 +82,7 @@ export function useHomeOverlays(
 
   const handleGenerateCertificate = useCallback(
     (data: CongratsData) => {
-      const realHours = data.subtasks.reduce((sum, s) => sum + (s.deepWorkHours ?? 0), 0);
+      const realHours = planTotalHours(data.subtasks);
       setShareData({
         type: "certificate",
         userName: user?.name || "自主学习者",
@@ -104,6 +107,7 @@ export function useHomeOverlays(
     detailSubtaskId,
     setDetailSubtaskId,
     detailTaskId,
+    detailTask,
     setDetailTaskId,
     activeSubtaskId,
     setActiveSubtaskId,

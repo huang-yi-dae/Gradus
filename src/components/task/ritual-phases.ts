@@ -4,6 +4,7 @@
  * 状态完全由 home-page 传入的 `phase` 推导（idle/intent/search/plan/validate/revise/saving/done/error）。
  */
 
+
 export interface RitualStage {
   key: string;
   /** `.pnode b` 短标题 */
@@ -49,42 +50,26 @@ export const RITUAL_TIPS: string[] = [
   "费曼学习法：在评价与创造阶段引导你产出公开笔记与可交付作品，形成认知闭环。",
 ];
 
-/** 当前阶段索引：0~3；phase 为 done 时返回 4（全部完成）。 */
-export function stageIndexOf(phase: string): number {
-  if (phase === "done") return 4;
-  if (phase === "search") return 1;
-  if (phase === "plan") return 2;
-  if (phase === "validate" || phase === "revise" || phase === "saving") return 3;
-  return 0;
-}
+import { stageIndexOf } from "@/components/home/analysis-pipeline";
+import type { Phase } from "@/components/home/analysis-types";
 
-export type NodeState = "done" | "live" | "todo";
+export { stageIndexOf };
 
-/** 单个节点的三态：已完成 / 进行中 / 待办。 */
-export function nodeState(index: number, phase: string): NodeState {
-  const active = stageIndexOf(phase);
+export type NodeState = "done" | "live" | "todo" | "failed";
+
+/** 单个节点的四态：失败时保留已完成阶段，并标出卡住的节点。 */
+export function nodeState(index: number, phase: Phase, failedFrom?: Phase): NodeState {
+  const active = phase === "error" && failedFrom ? stageIndexOf(failedFrom) : stageIndexOf(phase);
   if (index < active) return "done";
-  if (index === active) return "live";
+  if (index === active) return phase === "error" ? "failed" : "live";
   return "todo";
 }
 
 /** 连接线的三态（第 i 条线连着第 i 与第 i+1 个节点）。 */
-export function lineState(index: number, phase: string): NodeState {
-  const left = nodeState(index, phase);
-  const right = nodeState(index + 1, phase);
+export function lineState(index: number, phase: Phase, failedFrom?: Phase): NodeState {
+  const left = nodeState(index, phase, failedFrom);
+  const right = nodeState(index + 1, phase, failedFrom);
   if (right === "done") return "done";
   if (left === "done" && right === "live") return "live";
   return "todo";
-}
-
-/**
- * 阶段内进度：沿用组件原有的估算模型（以 65 秒为总时长归一化），
- * 未收到真实百分比前不谎报完成。
- */
-export const RITUAL_TOTAL_SEC = 65;
-
-export function progressPct(phase: string, elapsedSec: number): number {
-  if (phase === "done") return 100;
-  const ratio = Math.max(0, elapsedSec) / RITUAL_TOTAL_SEC;
-  return Math.min(96, Math.max(8, Math.round(ratio * 90) + 6));
 }
