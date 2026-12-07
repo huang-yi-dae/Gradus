@@ -66,6 +66,27 @@ export async function requireAuth(request: Request): Promise<AuthResult> {
       };
     }
 
+    if (user.status === "banned") {
+      return {
+        ok: false,
+        response: new Response(
+          JSON.stringify({
+            error: user.bannedReason
+              ? `账号已被停用：${user.bannedReason}`
+              : "账号已被停用，请联系管理员",
+            code: "ACCOUNT_BANNED",
+          }),
+          {
+            status: 403,
+            headers: {
+              "Content-Type": "application/json",
+              "Set-Cookie": buildClearSessionCookie(),
+            },
+          },
+        ),
+      };
+    }
+
     return { ok: true, user, userId: user.id };
   } catch (err) {
     // 真正的 503 场景：DB 不可达 / 未跑迁移 / env 未配

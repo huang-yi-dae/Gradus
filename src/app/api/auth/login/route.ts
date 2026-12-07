@@ -3,6 +3,7 @@ import { getUserByEmailLowerFromDatabase as getUserByEmailLower } from "@/lib/db
 import { verifyPassword } from "@/lib/auth/password";
 import { loginConfiguredAdmin } from "@/lib/auth/admin-login";
 import { adminConfigFingerprint, configuredAdminEmail, isManagedAdminAccount } from "@/lib/auth/admin-config";
+import { isAdminUser } from "@/lib/auth/admin";
 import { accountErrorResponse } from "@/lib/auth/account-error";
 import { signSession } from "@/lib/auth/jwt";
 import { checkRateLimit, getClientIp } from "@/lib/auth/ratelimit";
@@ -75,6 +76,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "邮箱或密码不正确" },
       { status: 401 },
+    );
+  }
+
+  // 被封禁的账号即使密码正确也不签发会话；文案不暴露封禁细节以外的内部字段。
+  if (user.status === "banned" && !isAdminUser(user)) {
+    return NextResponse.json(
+      {
+        error: user.bannedReason
+          ? `账号已被停用：${user.bannedReason}`
+          : "账号已被停用，请联系管理员",
+      },
+      { status: 403 },
     );
   }
 

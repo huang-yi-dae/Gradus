@@ -121,6 +121,9 @@ export async function upsertUser(data: {
     aiAdjustCount: data.aiAdjustCount ?? 0,
     taskOpsCount: data.taskOpsCount ?? 0,
     lastUsageDate: data.lastUsageDate ?? null,
+    status: "active",
+    bannedAt: null,
+    bannedReason: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

@@ -47,6 +47,9 @@ export async function ensureSchema(): Promise<void> {
           ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_adjust_count integer DEFAULT 0 NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS task_ops_count integer DEFAULT 0 NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS last_usage_date varchar(10);
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS status varchar(16) DEFAULT 'active' NOT NULL;
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at timestamp;
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_reason text;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at timestamp DEFAULT now() NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at timestamp DEFAULT now() NOT NULL;
 

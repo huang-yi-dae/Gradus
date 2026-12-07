@@ -26,6 +26,10 @@ export const users = pgTable(
     // 每日任务新建+删除操作总次数（每日按 lastUsageDate 自动重置）
     taskOpsCount: integer("task_ops_count").notNull().default(0),
     lastUsageDate: varchar("last_usage_date", { length: 10 }),
+    /** active：正常；banned：被管理员封禁，登录与接口都拒绝 */
+    status: varchar("status", { length: 16 }).notNull().default("active"),
+    bannedAt: timestamp("banned_at"),
+    bannedReason: text("banned_reason"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

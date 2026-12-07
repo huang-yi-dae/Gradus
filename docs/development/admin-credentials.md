@@ -30,3 +30,22 @@ NEXT_PUBLIC_ADMIN_EMAIL=admin@example.com
 新邮箱若已属于其他账号，登录返回冲突，不会合并、覆盖或接管该账号。配置的用户 ID 不存在时也会拒绝初始化；先核对 ID，不要通过改成别人的 ID 来处理邮箱冲突。
 
 不要把真实密码写入此文档或提交仓库。修改环境配置后，旧部署若仍在接收请求，会继续按它的旧配置认证；必须完成部署切换。
+
+## 管理员后台
+
+登录管理员账号后可以进入三个页面，共用同一套奶油底主题：
+
+- `/admin/usage`：AI 与检索的调用用量看板。
+- `/admin/users`：账号管理（新建测试账号、重置密码、停用与恢复、删除、调会员、补次数、查看任务与调用记录）。
+- `/admin/providers`：服务调用顺序。
+
+账号管理走 `requireAdmin` 守卫；系统管理员账号（`ADMIN_EMAIL` / `ADMIN_USER_ID` / `admin-system-root`）不能在这里被停用或删除，也不能对自己执行操作。停用、重置密码、删除都会递增 `session_version`，该账号已签发的会话立即失效。
+
+账号状态依赖 `0016_user_status.sql`（`users.status` / `banned_at` / `banned_reason`）。升级后需要执行一次迁移，否则登录与接口在读取用户行时会因为缺列报错：
+
+```bash
+bun run db:migrate
+```
+
+`ensureSchema` 也会补这三列，但它只挂在部分查询链路外侧，不能替代迁移。
+

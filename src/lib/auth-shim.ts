@@ -66,6 +66,9 @@ function adaptUser(view: CurrentUserView | null): User | null {
     aiAdjustCount: 0,
     taskOpsCount: 0,
     lastUsageDate: null,
+    status: "active",
+    bannedAt: null,
+    bannedReason: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
   };
