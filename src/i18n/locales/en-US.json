@@ -301,6 +301,21 @@
       "english": "Improve spoken English to give a fluent 5-minute self-introduction",
       "react": "Master React Hooks and build a Todo app on your own"
     },
+    "chat": {
+      "entry": "Not sure how to phrase it? Chat with AI",
+      "title": "Chat about what you want to learn",
+      "intro": "Tell me roughly what you want to learn and I'll ask a few questions. First: what do you want to be able to do at the end?",
+      "placeholder": "Say it however you like, e.g. I want to learn Python but don't know where to start",
+      "send": "Send",
+      "thinking": "AI is thinking…",
+      "suggested": "Suggested goal",
+      "useGoal": "Plan with this goal",
+      "hint": "Chatting doesn't use a planning credit · Shift+Enter for a new line",
+      "footerHint": "Once it's clear, the goal goes back to the input box for you to start",
+      "back": "Back to typing",
+      "failed": "AI didn't reply this time, try sending again",
+      "network": "Network hiccup, try sending again"
+    },
     "platforms": {
       "github_file": {
         "label": "GitHub file",

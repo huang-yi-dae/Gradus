@@ -44,7 +44,8 @@ test.each([
     const dialog = browser.document.querySelector('[role="dialog"]');
     expect(dialog?.querySelector("h3")?.parentElement?.textContent).toBe("新建学习任务");
     expect(dialog?.getAttribute("lang")).toBe("zh-CN");
-    expect(dialog?.textContent).not.toMatch(/[A-Za-z]/);
+    // 「AI」是中文界面里正常使用的缩写，先剔除再校验没有英文文案漏出
+    expect(dialog?.textContent?.replace(/AI/g, "")).not.toMatch(/[A-Za-z]/);
     expect(dialog?.textContent).toContain("按回车键开始分析");
     expect(dialog?.textContent).toContain("购买资源包");
     expect(dialog?.querySelector("textarea")?.placeholder).toContain("你想学什么");
