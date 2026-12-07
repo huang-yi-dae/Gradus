@@ -18,11 +18,12 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const q = url.searchParams.get("q") ?? undefined;
+  const includeTemp = url.searchParams.get("includeTemp") === "1";
   const limitRaw = Number(url.searchParams.get("limit") ?? "50");
   const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
 
   try {
-    const users = await listAdminUsers({ q, limit });
+    const users = await listAdminUsers({ q, limit, includeTemp });
     return NextResponse.json({ ok: true, users }, { headers });
   } catch (err) {
     console.error("[admin/users] list failed:", err);

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { aiCreditGrants, aiUsageReservations, notifications, tasks as tasksTable, users } from "@/lib/db/schema";
 import { ensureSchema } from "@/lib/db/ensure-schema";
@@ -51,18 +51,29 @@ function toIso(value: Date | string | null | undefined): string | null {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-export async function listAdminUsers(options: { q?: string; limit?: number } = {}): Promise<AdminUserRow[]> {
+export async function listAdminUsers(
+  options: { q?: string; limit?: number; includeTemp?: boolean } = {},
+): Promise<AdminUserRow[]> {
   await ensureSchema().catch(() => undefined);
   const keyword = options.q?.trim();
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
 
-  const where = keyword
+  // 访客临时账号由 middleware 自动创建，数量远多于真实用户；默认折叠，
+  // 否则后台列表会被 temp-xxx@anon.local 淹没。
+  const tempClause = options.includeTemp
+    ? undefined
+    : sql`(${users.email} IS NULL OR (${users.email} NOT LIKE 'temp-%' AND ${users.email} NOT LIKE '%@anon.local'))`;
+
+  const keywordClause = keyword
     ? or(
         ilike(users.email, `%${keyword}%`),
         ilike(users.name, `%${keyword}%`),
         ilike(users.id, `%${keyword}%`),
       )
     : undefined;
+
+  const where =
+    tempClause && keywordClause ? and(tempClause, keywordClause) : (tempClause ?? keywordClause);
 
   const rows = await db
     .select({

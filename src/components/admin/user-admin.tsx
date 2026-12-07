@@ -106,6 +106,7 @@ const selectClass =
 export function UserAdmin() {
   const [queryInput, setQueryInput] = React.useState("");
   const [query, setQuery] = React.useState("");
+  const [includeTemp, setIncludeTemp] = React.useState(false);
   const [users, setUsers] = React.useState<AdminUser[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -125,7 +126,7 @@ export function UserAdmin() {
     (async () => {
       try {
         const res = await fetch(
-          `/api/admin/users?q=${encodeURIComponent(query)}&limit=100`,
+          `/api/admin/users?q=${encodeURIComponent(query)}&limit=100${includeTemp ? "&includeTemp=1" : ""}`,
           { cache: "no-store" },
         );
         const data = (await res.json()) as { ok?: boolean; users?: AdminUser[]; error?: string };
@@ -146,7 +147,7 @@ export function UserAdmin() {
     return () => {
       cancelled = true;
     };
-  }, [query, nonce]);
+  }, [query, nonce, includeTemp]);
 
   React.useEffect(() => {
     if (!detailId) return;
@@ -275,6 +276,15 @@ export function UserAdmin() {
               <RefreshCw size={14} aria-hidden="true" className={cn(loading && "animate-spin")} />
               刷新
             </Button>
+            <label className="flex items-center gap-1.5 text-micro text-text-2">
+              <input
+                type="checkbox"
+                checked={includeTemp}
+                onChange={(event) => setIncludeTemp(event.target.checked)}
+                className="size-3.5 accent-ink"
+              />
+              包含访客临时账号
+            </label>
           </form>
 
           <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
