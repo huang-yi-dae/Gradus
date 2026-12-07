@@ -8,7 +8,7 @@ import type { Subtask } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mono } from "@/components/ui/eyebrow";
-import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromaticText } from "@/lib/design-tokens";
 import { Tag } from "@/components/ui/badge";
 import { bloomOf } from "@/components/home/subtask-line-model";
 import { cn } from "@/utils/utils";
@@ -140,7 +140,7 @@ export function GanttChart({
                     <b className="truncate text-body-sm font-medium">{v.subtask.title}</b>
                     {known ? <em
                       className="shrink-0 font-mono text-[9px] font-bold not-italic"
-                      style={{ color: bloomChromatic(level) }}
+                      style={{ color: bloomChromaticText(level) }}
                     >
                       L{level} {config.name}
                     </em> : <Tag>层级未标注</Tag>}

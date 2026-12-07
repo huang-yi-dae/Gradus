@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromaticText } from "@/lib/design-tokens";
 import { SubtaskActionList } from "./subtask-action-list";
 import { SubtaskMetaGrid } from "./subtask-meta-grid";
 import { SubtaskResourceRow } from "./subtask-resource-row";
@@ -49,7 +49,7 @@ export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: 
   const { subtask } = view;
   const level = Math.min(6, Math.max(1, view.bloomLevel ?? 1));
   const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG];
-  const levelColor = bloomChromatic(level);
+  const levelColor = bloomChromaticText(level);
 
   return (
     <aside className="sticky top-0">

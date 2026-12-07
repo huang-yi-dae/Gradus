@@ -9,7 +9,7 @@ on:
       server_url:
         description: 'Online Server URL for the app (e.g. https://your-domain.vercel.app)'
         required: false
-        default: 'https://talk-task.vercel.app'
+        default: 'https://gradus.dpdns.org'
       release_title:
         description: 'Release Title'
         required: false
@@ -45,7 +45,7 @@ jobs:
       - name: Configure Capacitor Server URL
         # 仓库的 capacitor.config.ts 直接读 CAPACITOR_SERVER_URL，无需在这里重写配置文件
         run: |
-          SERVER_URL="${{ github.event.inputs.server_url || 'https://talk-task.vercel.app' }}"
+          SERVER_URL="${{ github.event.inputs.server_url || 'https://gradus.dpdns.org' }}"
           echo "Building APK pointing to online server: $SERVER_URL"
           echo "CAPACITOR_SERVER_URL=$SERVER_URL" >> "$GITHUB_ENV"
 

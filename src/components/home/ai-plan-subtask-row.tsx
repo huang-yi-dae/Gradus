@@ -13,7 +13,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
  */
 
 import { CheckBox } from "@/components/ui/check-box";
-import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
 
@@ -36,6 +36,7 @@ export function AiPlanSubtaskRow({
   const level = Math.min(6, Math.max(1, bloomLevel || 1));
   const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG] ?? BLOOM_CONFIG[3];
   const color = bloomChromatic(level);
+  const textColor = bloomChromaticText(level);
   const daily = deepHoursOf({ durationDays, deepWorkHours });
 
   return (
@@ -62,7 +63,7 @@ export function AiPlanSubtaskRow({
       </div>
 
       <div className="text-right">
-        <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
+        <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
           L{level} {config.name}
         </b>
         <button

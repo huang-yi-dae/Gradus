@@ -82,6 +82,7 @@ export function HomeWorkspace(props: HomeWorkspaceProps) {
             onRequestDelete={subtaskActions.handleRequestDelete}
             onToggleSubtask={props.onToggleSubtask}
             onJumpToSubtask={overlays.handleJumpToSubtask}
+            onStopDemo={panel.stopDemo}
             onResumeGeneration={overlays.ritualMinimized && panel.entries.some((entry) => isRunningPhase(entry.stream.phase))
               ? () => overlays.setRitualMinimized(false) : undefined}
             revealRequestId={props.panelRevealRequest}

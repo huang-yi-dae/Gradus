@@ -14,6 +14,7 @@ import {
   updateTaskStatusApi,
 } from "@/lib/api/tasks";
 import { applyStatsDelta, getStatsSnapshot } from "@/features/stats/store";
+import { isDemoTaskId } from "@/features/demo/demo-task";
 import {
   getSubtaskRecord,
   getTaskRecord,
@@ -75,6 +76,15 @@ export async function toggleSubtaskMutation(opts: {
   const { taskId, subtaskId, current, notify, messages, patchPanel } = opts;
   const next = !current;
   const capture = getSubtaskRecord(subtaskId);
+
+  if (isDemoTaskId(taskId)) {
+    patchSubtask(subtaskId, { completed: next, completedAt: next ? new Date() : null });
+    patchPanel?.(taskId, subtaskId, next);
+    const subs = getTasksSnapshot().taskList.find((item) => item.id === taskId)?.subtasks ?? [];
+    const allDone = next && subs.length > 0 && subs.every((item) => item.completed);
+    patchTask(taskId, { status: allDone ? "done" : "active" });
+    return { ok: true, allDone, statsBefore: null, statsAfter: null, todayCountAfter: null };
+  }
 
   patchSubtask(subtaskId, { completed: next });
   patchPanel?.(taskId, subtaskId, next);
@@ -147,6 +157,15 @@ export async function postponeSubtaskMutation(opts: {
   const capture = getSubtaskRecord(subtaskId);
   if (!capture) return;
 
+  if (isDemoTaskId(taskId)) {
+    patchSubtask(subtaskId, { startDay: capture.startDay + 1 });
+    notify(messages.done, messages.undoLabel, () => {
+      const current = getSubtaskRecord(subtaskId);
+      if (current) patchSubtask(subtaskId, { startDay: Math.max(0, current.startDay - 1) });
+    });
+    return;
+  }
+
   patchSubtask(subtaskId, { startDay: capture.startDay + 1 });
   const ok = await apiPostpone(taskId, subtaskId).then(() => true).catch(() => false);
   if (!ok) {
@@ -169,6 +188,10 @@ export async function postponeSubtaskMutation(opts: {
 export async function deleteTaskMutation(
   taskId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (isDemoTaskId(taskId)) {
+    removeTask(taskId);
+    return { ok: true };
+  }
   try {
     await apiDeleteTask(taskId);
   } catch (err) {

@@ -5,7 +5,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { Card } from "@/components/ui/card";
 import { CheckBox } from "@/components/ui/check-box";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
-import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
 /**
@@ -73,6 +73,7 @@ export function HeroMock({ className }: { className?: string }) {
           {ROWS.map((row) => {
             const config = BLOOM_CONFIG[row.level as keyof typeof BLOOM_CONFIG];
             const color = bloomChromatic(row.level);
+            const textColor = bloomChromaticText(row.level);
             return (
               <li
                 key={zh ? row.title.replace("N3", "三级") : row.title}
@@ -95,7 +96,7 @@ export function HeroMock({ className }: { className?: string }) {
                   {zh ? row.title.replace("N3", "三级") : row.title}
                 </span>
                 <span className="flex flex-none items-baseline gap-2">
-                  <b className="text-micro font-bold whitespace-nowrap" style={{ color }}>
+                  <b className="text-micro font-bold whitespace-nowrap" style={{ color: textColor }}>
                     {zh ? `第 ${row.level} 阶` : `L${row.level}`} {config.name}
                   </b>
                   <Mono className="text-micro whitespace-nowrap text-text-3">{zh ? row.hours.replace("h", " 小时") : row.hours}</Mono>

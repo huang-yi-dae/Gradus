@@ -1,6 +1,6 @@
 # ui-debt.md — UI 债务与签字点议程
 
-> **版本**：v0.2.1 · **日期**：2026-11-24 · 状态：**签字点 ①②③ 已于 2026-09-26 处置（用户委托按推荐方案执行）；S1-S8 建议级留待下轮体检。FB-19（2026-11-24）后 tokens 基线收紧到 991 处 / 78 文件，浅底 accent 黄按钮进一步清零。**
+> **版本**：v0.2.2 · **日期**：2026-12-04 · 状态：**签字点 ①②③ 已于 2026-09-26 处置（用户委托按推荐方案执行）；S1-S9 建议级按当前状态维护。2026-12-04 UI 替换后 tokens 基线为 881 处 / 76 文件，浅底 accent 黄按钮保持清零。**
 > 来源：独立检查 Agent 体检报告（`audits/2026-09-26-visual-report.md` 阻断 7 已全部修复清零、复检见 `audits/2026-09-26-visual-report-round2.md`）+ 第一层脚本存量基线。
 > 规则：建议级与疑似项在此留痕，**不静默丢弃**；争议仲裁写明双方证据交人工裁决。
 
@@ -16,7 +16,7 @@
 | S6 | all-plans-view.tsx:42 | 皇冠图标用 `text-warning` 作装饰，语义借用且主题换装漂移 | 待修（改 text-text-2/3） | 下轮体检 |
 | S7 | check-box.tsx:28、icon-button.tsx:15、subtask-mark.tsx:33-34 | `bg-white` 在深色模式不换装（存量债的主题层视觉后果） | 清偿中：FB-19 已清掉 landing demo-band / quota-band 与 watcha-pay-dialog 的 `bg-white`（改 `bg-card`），其余随 R3 存量债清偿 | 存量债 |
 | S8 | notification-center.tsx:187-203 | 通知触发器内联自绘（radius 6 / fontSize 12），与相邻控件圆角语言不成档 | 待修（改 IconButton/品牌 Token 类） | 下轮体检 |
-| S9 | subscribe-form.tsx:21-25 | Input 手写 className 覆盖达成深底形态——根因是缺 onDark 输入变体 | **签字点 ②+③ 提名**：Input `onDark` 变体补录，或改设计 | 签字点 ②③ |
+| S9 | subscribe-form.tsx:21-25 | Input 手写 className 覆盖达成深底形态——根因是缺 onDark 输入变体 | **已修复**：Input `onDark` 变体已入库，subscribe-form 已替换为原语 | 已结案 |
 
 ## 2. 疑似区处置（3 项）
 
@@ -45,9 +45,9 @@
 
 ## 4. 存量债基线（棘轮，只许减不许增）
 
-| 基线 | 冻结值（2026-11-24 收紧后） | 内容 |
+| 基线 | 当前冻结值 | 内容 |
 |---|---|---|
-| tokens-baseline.json | **991 处 / 78 文件**（2026-09-26 冻结值为 1132 处 / 115 文件） | font-size · spacing · color-hex · color-palette · radius · color-rgb（另有 100 处任意值宽高/定位仅记录） |
+| tokens-baseline.json | **881 处 / 76 文件**（2026-12-04；2026-09-26 冻结值为 1132 处 / 115 文件） | font-size · spacing · color-hex · color-palette · radius · color-rgb（另有 117 处任意值宽高/定位仅记录） |
 | imports-baseline.json | **0 处（清零）** | 4 个本地组件已处置：2 个改真（TourHelpButton→ghost、AttrPill→Tag），2 个薄封装入白名单 |
 | vars-baseline.json | 6 处 | 局部派生变量（R7 豁免条款覆盖，见 D2） |
 

@@ -231,6 +231,14 @@
   --bloom-5: #3A3833;
   --bloom-6: #F5C518;
 
+  /* 时间色谱层级文字：浅色面用深色，深色面用亮色 */
+  --bloom-text-1: #456357;
+  --bloom-text-2: #6E5B16;
+  --bloom-text-3: #8A4A18;
+  --bloom-text-4: #A8331B;
+  --bloom-text-5: #7A3E2E;
+  --bloom-text-6: #344C67;
+
   /* 安全区 */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -299,6 +307,13 @@
   --bloom-4: #C9C3B2;
   --bloom-5: #E6E1D3;
   --bloom-6: #F5C518;
+
+  --bloom-text-1: #A9C1B7;
+  --bloom-text-2: #D8C784;
+  --bloom-text-3: #E2A46E;
+  --bloom-text-4: #F08A70;
+  --bloom-text-5: #D69A86;
+  --bloom-text-6: #9FB8D4;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 14px 30px -16px rgba(0, 0, 0, 0.6);

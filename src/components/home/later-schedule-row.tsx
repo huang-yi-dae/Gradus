@@ -5,7 +5,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
-import { T, bloomChromatic } from "@/lib/design-tokens";
+import { T, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
 import { bloomOf } from "./subtask-line-model";
@@ -24,6 +24,7 @@ export function LaterScheduleRow({ row, selected, marked, onOpen, onToggle }: Pr
   const { t } = useTranslation();
   const { level, config, known } = bloomOf(row);
   const color = known ? bloomChromatic(level) : T.lineCheck;
+  const textColor = known ? bloomChromaticText(level) : T.subtle;
   const range = getSubtaskDateRange(row);
 
   return (
@@ -68,7 +69,7 @@ export function LaterScheduleRow({ row, selected, marked, onOpen, onToggle }: Pr
         </p>
       </div>
       <div className="text-right">
-        <b className="block text-caption font-bold whitespace-nowrap" style={{ color }}>
+        <b className="block text-caption font-bold whitespace-nowrap" style={{ color: textColor }}>
           {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
         </b>
         <span className="mt-0.5 block font-mono text-caption whitespace-nowrap text-text-3">

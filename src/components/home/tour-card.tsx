@@ -21,6 +21,10 @@ interface TourCardProps {
   onNext: () => void;
   onJumpTo: (index: number) => void;
   onTryExample: (goal: string) => void;
+  /** 总步数（默认新手引导的三步；演示引导为四步） */
+  totalSteps?: number;
+  /** 末步主按钮文案（默认「开始探索」） */
+  lastLabel?: string;
 }
 
 /**
@@ -37,6 +41,8 @@ export function TourCard({
   onNext,
   onJumpTo,
   onTryExample,
+  totalSteps = TOUR_STEPS.length,
+  lastLabel = "开始探索",
 }: TourCardProps) {
   const zh = useChinese();
   const Icon = step.icon;
@@ -93,7 +99,7 @@ export function TourCard({
               <Button
                 variant="secondary"
                 className="mt-2 h-auto w-full justify-between gap-2 px-3 py-2 text-caption font-semibold"
-                onClick={() => onTryExample(zh ? "学习日语假名，能读写常见词语" : step.exampleGoal!)}
+                onClick={() => onTryExample(step.exampleGoal ?? "学习日语假名，能读写常见词语")}
               >
                 <span className="truncate">{zh ? "试试示例目标" : step.exampleGoal}</span>
                 <span className="flex flex-none items-center gap-0.5 font-bold">
@@ -106,21 +112,25 @@ export function TourCard({
 
           {/* 底栏：进度点 + 上一步 / 下一步 */}
           <div className="flex items-center justify-between border-t border-bd-card pt-3">
-            <div className="flex items-center gap-1.5">
-              {TOUR_STEPS.map((_, idx) => (
+            <div className="flex items-center gap-0.5">
+              {Array.from({ length: totalSteps }, (_, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => onJumpTo(idx)}
                   aria-label={`跳转到第 ${idx + 1} 步`}
                   title={`跳转到第 ${idx + 1} 步`}
-                  className={cn(
-                    "h-1.5 rounded-pill transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    idx === currentStepIndex
-                      ? "w-4 bg-error"
-                      : "w-1.5 bg-bd-check hover:bg-text-3"
-                  )}
-                />
+                  className="group/dot grid size-6 place-items-center rounded-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-pill transition-all duration-200",
+                      idx === currentStepIndex
+                        ? "w-4 bg-error"
+                        : "w-1.5 bg-bd-check group-hover/dot:bg-text-3"
+                    )}
+                  />
+                </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
@@ -131,7 +141,7 @@ export function TourCard({
                 </Button>
               )}
               <Button size="sm" onClick={onNext}>
-                {isLastStep ? "开始探索" : "下一步"}
+                {isLastStep ? lastLabel : "下一步"}
                 {!isLastStep && <ChevronRight size={14} />}
               </Button>
             </div>

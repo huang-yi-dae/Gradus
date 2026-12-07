@@ -93,6 +93,15 @@ export function getSubtaskRecord(id: string): Subtask | undefined {
   return subtasks.get(id);
 }
 
+export function getTaskWithSubtasks(id: string): TaskWithSubtasks | null {
+  const task = tasks.get(id);
+  if (!task) return null;
+  const list = [...subtasks.values()]
+    .filter((subtask) => subtask.taskId === id)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  return { ...task, subtasks: list };
+}
+
 export function subscribeTasks(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

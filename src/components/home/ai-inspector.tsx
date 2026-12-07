@@ -24,6 +24,7 @@ import {
   type AnalysisEntry,
 } from "./use-analysis-panel";
 import { deriveReviewHints } from "./ai-review-hints";
+import { isDemoTaskId } from "@/features/demo/demo-task";
 import { CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mono } from "@/components/ui/eyebrow";
@@ -36,6 +37,8 @@ interface Props {
   removeEntry: (taskId: string) => void;
   onToggleSubtask: (taskId: string, subtaskId: string, current: boolean) => void;
   onJumpToSubtask?: (subtaskId: string) => void;
+  /** 结束演示并清除示例数据 */
+  onStopDemo?: () => void;
   /** 窄容器（380px 卡 / 350px 右栏 / 移动抽屉）收窄流水线节点 */
   nodeSize?: PipelineSize;
 }
@@ -56,6 +59,7 @@ export function AiInspector({
   removeEntry,
   onToggleSubtask,
   onJumpToSubtask,
+  onStopDemo,
   nodeSize = "md",
 }: Props) {
   const zh = useChinese();
@@ -71,6 +75,7 @@ export function AiInspector({
   }
   const clarification = focused?.stream.phase === "clarification" ? focused.stream.brief?.clarification : undefined;
   const done = focused ? focused.stream.phase === "done" && !!focused.task : false;
+  const isDemo = focused ? isDemoTaskId(focused.taskId) : false;
   const hints = focused && done
     ? deriveReviewHints(focused).filter((hint) => !dismissed[focused.taskId]?.includes(hint.id))
     : [];
@@ -131,6 +136,7 @@ export function AiInspector({
             <AiReviewHintRow
               key={h.id}
               hint={h}
+              fillButtonId={isDemo ? "demo-fill-adjustment" : undefined}
               onJumpToSubtask={onJumpToSubtask}
               onFill={(text) => setAdjustment(text)}
               onDismiss={() => setDismissed((current) => ({
@@ -152,6 +158,8 @@ export function AiInspector({
           onRemove={removeEntry}
           onToggleSubtask={onToggleSubtask}
           onJumpToSubtask={onJumpToSubtask}
+          demo={isDemo}
+          onStopDemo={onStopDemo}
         />
       )}
 

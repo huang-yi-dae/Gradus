@@ -12,7 +12,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 
 import { useTranslation } from "react-i18next";
 import { CalendarClock, Check, SkipForward } from "lucide-react";
-import { T, bloomChromatic } from "@/lib/design-tokens";
+import { T, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
@@ -42,6 +42,7 @@ export function SubtaskLine({
   const { t } = useTranslation();
   const { level, config, known } = bloomOf(row);
   const color = known ? bloomChromatic(level) : T.lineCheck;
+  const textColor = known ? bloomChromaticText(level) : T.subtle;
   const range = getSubtaskDateRange(row);
   const daily = deepHoursOf(row);
   const done = state === "done";
@@ -120,7 +121,7 @@ export function SubtaskLine({
         </span>
 
         <div className="text-right">
-          <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
+          <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
             {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
           </b>
           <span className="mt-1 block font-mono text-caption whitespace-nowrap text-text-3">

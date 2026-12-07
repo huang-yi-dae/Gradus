@@ -11,7 +11,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { Check } from "lucide-react";
 
 import type { SubtaskWithTask } from "@/lib/api/tasks";
-import { T, bloomChromatic } from "@/lib/design-tokens";
+import { T, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
 import { bloomOf } from "./subtask-line-model";
@@ -26,6 +26,7 @@ export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
   const zh = useChinese();
   const { level, config, known } = bloomOf(item);
   const color = known ? bloomChromatic(level) : T.lineCheck;
+  const textColor = known ? bloomChromaticText(level) : T.subtle;
   const daily = deepHoursOf(item);
 
   return (
@@ -81,7 +82,7 @@ export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
       </div>
 
       <div className="text-right">
-        <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
+        <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
           {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
         </b>
         <span className="mt-1 block font-mono text-caption whitespace-nowrap text-text-3">

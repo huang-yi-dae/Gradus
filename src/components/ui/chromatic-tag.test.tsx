@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { BLOOM_CHROMATIC } from "@/lib/design-tokens";
+import { BLOOM_CHROMATIC, BLOOM_CHROMATIC_TEXT } from "@/lib/design-tokens";
 
 import { ChromaticTag } from "./chromatic-tag";
 import { ChromaticTrack } from "./chromatic-track";
@@ -11,6 +11,7 @@ test("层级标签用该层级的色谱色并显示层级名", () => {
   const markup = renderToStaticMarkup(<ChromaticTag level={3} />);
   expect(markup).toContain("L3 应用");
   expect(markup).toContain(BLOOM_CHROMATIC[3]);
+  expect(markup).toContain(BLOOM_CHROMATIC_TEXT[3]);
   expect(markup).not.toContain("#F5C518");
 });
 

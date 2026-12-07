@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
-import { getTaskRecord } from "@/features/tasks/store";
+import { toast } from "sonner";
+import { getTaskRecord, removeTask } from "@/features/tasks/store";
+import { DEMO_TASK_ID, isDemoTaskId } from "@/features/demo/demo-task";
 import { useArchivedTaskList } from "@/features/tasks/use-tasks";
 import { auth } from "@/lib/auth-shim";
 import { createTask } from "@/lib/api/tasks";
@@ -8,6 +10,7 @@ import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { INIT_STREAM, type AnalysisEntry } from "./analysis-types";
 import { getAnalysisRetry } from "./analysis-retry";
 import { useAnalysisRunner } from "./use-analysis-runner";
+import { useDemoRitual } from "./use-demo-ritual";
 export type { AnalysisEntry, Phase, Resource, StreamState } from "./analysis-types";
 export { isRunningPhase, PIPELINE_STAGES, stageIndexOf } from "./analysis-pipeline";
 
@@ -20,11 +23,17 @@ export function useAnalysisPanel() {
   const focusedId = selectedId && archivedIds.has(selectedId) ? null : selectedId;
   if (focusedId !== selectedId) setFocusedId(focusedId);
   const { abort, run } = useAnalysisRunner(setEntries);
+  const { start: startDemoRitual, stop: stopDemoRitual } = useDemoRitual(setEntries);
+  /** 取消所有进行中的规划：真实分析走服务端中止，演示走本地计时清理。 */
+  const abortAll = useCallback(() => {
+    abort();
+    stopDemoRitual();
+  }, [abort, stopDemoRitual]);
   const startAnalysis = useCallback(async (goal: string, tags: string[] = []) => {
     if (!goal.trim()) return;
     const userId = auth.user?.id;
     if (!userId) return;
-    abort(); const tempId = `temp-${Date.now()}`;
+    abortAll(); const tempId = `temp-${Date.now()}`;
     try {
       const task = await createTask(goal.trim(), tags);
       if (auth.user?.id !== userId) return;
@@ -35,10 +44,31 @@ export function useAnalysisPanel() {
       const errorMsg = error instanceof Error ? error.message : String(error);
       setEntries((items) => [{ taskId: tempId, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: { phase: "error", label: "创建失败", errorMsg }, task: null }, ...items]); setFocusedId(tempId);
     }
-  }, [abort, run]);
+  }, [abortAll, run]);
+  /** 演示流程：本地按四阶段推进动画，全程不请求接口、不消耗规划次数。 */
+  const startDemo = useCallback(() => {
+    startDemoRitual();
+    setFocusedId(DEMO_TASK_ID);
+  }, [startDemoRitual]);
+
+  /** 结束演示：清掉示例任务与面板条目，演示到此截止。 */
+  const stopDemo = useCallback(() => {
+    abortAll();
+    removeTask(DEMO_TASK_ID);
+    setEntries((items) => items.filter((item) => item.taskId !== DEMO_TASK_ID));
+    setFocusedId((current) => (current === DEMO_TASK_ID ? null : current));
+    toast.success("演示已结束，示例数据已清除");
+  }, [abortAll]);
   const regenAnalysis = useCallback((taskId: string, adjustment: string | Record<string, string>) => {
     const entry = entries.find((item) => item.taskId === taskId);
     if (!entry || getTaskRecord(taskId)?.archivedAt) return;
+
+    // 演示计划不落库：重排走本地推演，不调用 analyze 接口、不消耗额度
+    if (isDemoTaskId(taskId)) {
+      startDemoRitual({ replan: true });
+      setFocusedId(DEMO_TASK_ID);
+      return;
+    }
 
     const retry = getAnalysisRetry(entry, typeof adjustment === "string" ? adjustment : "");
     if (retry.kind === "create") {
@@ -63,13 +93,13 @@ export function useAnalysisPanel() {
       return;
     }
 
-    abort();
+    abortAll();
     setEntries((items) => items.map((item) => item.taskId === taskId
       ? { ...item, task: null, stream: INIT_STREAM }
       : item));
     setFocusedId(taskId);
     return run(retry.taskId, entry.rawInput, retry.adjustment, typeof adjustment === "object" ? adjustment : undefined);
-  }, [abort, entries, run]);
+  }, [abortAll, entries, run, startDemoRitual]);
   const removeEntry = useCallback((taskId: string) => { setEntries((items) => items.filter((item) => item.taskId !== taskId)); setFocusedId((current) => current === taskId ? null : current); }, []);
   const hydrateFromDB = useCallback((tasks: TaskWithSubtasks[]) => setEntries((items) => {
     const ids = new Set(items.map((item) => item.taskId));
@@ -89,11 +119,11 @@ export function useAnalysisPanel() {
   const focusTask = useCallback((taskId: string) => setFocusedId(taskId), []);
   const patchSubtaskCompleted = useCallback((taskId: string, subtaskId: string, completed: boolean) => setEntries((items) => items.map((item) => item.taskId !== taskId || !item.task ? item : { ...item, task: { ...item.task, subtasks: item.task.subtasks.map((subtask) => subtask.id === subtaskId ? { ...subtask, completed } : subtask) } })), []);
   const reset = useCallback(() => {
-    abort();
+    abortAll();
     setEntries([]);
     setFocusedId(null);
-  }, [abort]);
-  return { reset, entries, focusedId, setFocusedId, startAnalysis, regenAnalysis, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
+  }, [abortAll]);
+  return { reset, entries, focusedId, setFocusedId, startAnalysis, startDemo, stopDemo, regenAnalysis, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
 }
 
 export type AnalysisPanel = ReturnType<typeof useAnalysisPanel>;

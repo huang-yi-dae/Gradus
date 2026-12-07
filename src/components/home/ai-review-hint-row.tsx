@@ -15,9 +15,11 @@ interface Props {
   onJumpToSubtask?: (id: string) => void;
   onFill: (text: string) => void;
   onDismiss: () => void;
+  /** 「填入调整意见」按钮的 DOM 锚点（演示引导用） */
+  fillButtonId?: string;
 }
 
-export function AiReviewHintRow({ hint, onJumpToSubtask, onFill, onDismiss }: Props) {
+export function AiReviewHintRow({ hint, onJumpToSubtask, onFill, onDismiss, fillButtonId }: Props) {
   const canJump = !!hint.subtaskId && !!onJumpToSubtask;
   return (
     <li className="border-t border-bd-card py-2.5 first:border-t-0 first:pt-0">
@@ -31,6 +33,7 @@ export function AiReviewHintRow({ hint, onJumpToSubtask, onFill, onDismiss }: Pr
         )}
         {hint.adjustment && (
           <Button
+            id={fillButtonId}
             variant={canJump ? "outline" : "default"}
             size="xs"
             onClick={() => onFill(hint.adjustment!)}

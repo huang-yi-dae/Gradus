@@ -223,3 +223,4 @@ output/playwright/
 .cursor/
 .zcode/
 .env*
+.alma-snapshots

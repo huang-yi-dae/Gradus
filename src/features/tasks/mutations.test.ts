@@ -11,6 +11,7 @@ import {
   toggleSubtaskMutation,
 } from "./mutations";
 import { __resetStatsStoreForTests } from "@/features/stats/store";
+import { createDemoTask } from "@/features/demo/demo-task";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import type { Subtask, Task } from "@/lib/db/schema";
 
@@ -119,6 +120,20 @@ afterEach(() => {
 });
 
 describe("toggleSubtaskMutation", () => {
+  test("演示任务只更新本地 store，不请求 API", async () => {
+    loadTasks([createDemoTask("u1")]);
+    const outcome = await toggleSubtaskMutation({
+      taskId: "demo-scripting-plan",
+      subtaskId: "demo-subtask-2",
+      current: false,
+      notify: () => {},
+      messages: MSGS,
+    });
+    expect(outcome.ok).toBe(true);
+    expect(getSubtaskRecord("demo-subtask-2")!.completed).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
   test("成功：store 乐观落定 completed，outcome.ok", async () => {
     const { notify, seen } = mkNotifier();
     const outcome = await toggleSubtaskMutation({
