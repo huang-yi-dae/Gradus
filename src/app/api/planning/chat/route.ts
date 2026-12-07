@@ -30,9 +30,14 @@ export async function POST(request: NextRequest) {
   const limited = enforceRateLimit(`planning:chat:${auth.user.id}`, 20, 60_000);
   if (limited) return limited;
 
-  const body = (await request.json().catch(() => null)) as { messages?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as
+    | { messages?: unknown; finalize?: unknown }
+    | null;
   const history = normalizePlanningChatMessages(body?.messages);
-  if (!history.length || history[history.length - 1].role !== "user") {
+  const finalize = body?.finalize === true;
+  // 收口请求是在 AI 最后一问之后发起的，此时历史末条是 assistant，也算合法
+  const lastRole = history[history.length - 1]?.role;
+  if (!history.length || (lastRole !== "user" && !finalize)) {
     return NextResponse.json(
       { ok: false, error: "请先说说你想学什么" },
       { status: 400 },
@@ -44,13 +49,20 @@ export async function POST(request: NextRequest) {
 
   try {
     const completion = await appAi.chat({
-      messages: planningChatCompletionMessages(history),
+      messages: planningChatCompletionMessages(history, { finalize }),
       stream: false,
       max_tokens: MAX_TOKENS,
       signal: controller.signal,
     });
     const text = completion?.choices?.[0]?.message?.content ?? "";
     const turn = parsePlanningChatReply(text);
+    // 收口请求没定出目标时明确报错，让用户再点一次，避免回一句提问把人卡住
+    if (finalize && !turn.ready) {
+      return NextResponse.json(
+        { ok: false, error: "这次没定出目标，可以再点一次，或者直接自己写" },
+        { status: 200 },
+      );
+    }
     if (!turn.reply) {
       return NextResponse.json(
         { ok: false, error: "AI 这次没给出回复，可以再发一次" },

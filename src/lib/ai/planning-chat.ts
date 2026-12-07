@@ -23,18 +23,30 @@ export interface PlanningChatTurn {
 }
 
 /**
- * 最多带上最近多少条消息（一问一答算两条）。
+ * 一次对话请求的上下文预算（2 万字）。
  *
- * 这是上下文预算，不限制用户能聊多少轮：聊得再长也能继续，
- * 只是更早的消息会被丢掉，所以目标相关信息越早说越稳。
+ * 历史消息和系统提示词共用这块空间：提示词先占一份，剩下的留给对话。
+ * 这只是预算，不限制轮数，聊多久都行，装不下的旧消息会被丢掉。
  */
-export const PLANNING_CHAT_MAX_MESSAGES = 30;
+export const PLANNING_CHAT_CONTEXT_CHARS = 20_000;
+
+/** 系统提示词预留的字符额度：PLANNING_CHAT_PROMPT 本身也要占地方 */
+export const PLANNING_CHAT_SYSTEM_RESERVE_CHARS = 1_000;
+
+/** 历史消息可用的字符预算 */
+export const PLANNING_CHAT_MAX_TOTAL_CHARS =
+  PLANNING_CHAT_CONTEXT_CHARS - PLANNING_CHAT_SYSTEM_RESERVE_CHARS;
 
 /** 单条消息截断长度 */
 export const PLANNING_CHAT_MAX_MESSAGE_CHARS = 600;
 
-/** 全部历史消息的字符预算，超出后从最早的消息开始丢 */
-export const PLANNING_CHAT_MAX_TOTAL_CHARS = 6000;
+/**
+ * 用户点「聊完了，帮我定目标」时补上的一轮用户话。
+ *
+ * 放在 user 位而不是再加一条 system，是为了兼容只允许 system 排第一的模型。
+ */
+export const PLANNING_CHAT_FINALIZE_TURN =
+  "我这边聊完了，别再问我问题，直接根据上面所有对话定最终目标。";
 
 /** 建议目标的最大长度：太长就不是「一句话目标」了，直接截断 */
 const GOAL_MAX_CHARS = 120;
@@ -51,18 +63,17 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 /**
  * 把客户端传来的 messages 洗成可信的历史。
  *
- * 只保留 user / assistant、只保留文本、超过预算的部分从头截掉，
- * 这样即使请求体被构造得很大，也不会把提示词挤爆。
+ * 只保留 user / assistant、只保留文本；从最新一条往回装，装到预算用完为止，
+ * 所以丢掉的是更早的消息，最近说的内容一定在。
  */
 export function normalizePlanningChatMessages(input: unknown): PlanningChatMessage[] {
   if (!Array.isArray(input)) return [];
 
   const kept: PlanningChatMessage[] = [];
-  const recent = input.slice(-PLANNING_CHAT_MAX_MESSAGES);
   let budget = PLANNING_CHAT_MAX_TOTAL_CHARS;
 
-  for (const raw of recent) {
-    const record = asRecord(raw);
+  for (let index = input.length - 1; index >= 0 && budget > 0; index -= 1) {
+    const record = asRecord(input[index]);
     if (!record) continue;
     const role = record.role;
     const content = record.content;
@@ -70,18 +81,30 @@ export function normalizePlanningChatMessages(input: unknown): PlanningChatMessa
     if (typeof content !== "string") continue;
 
     const text = content.trim().slice(0, PLANNING_CHAT_MAX_MESSAGE_CHARS);
-    if (!text || budget <= 0) continue;
+    if (!text) continue;
     const clipped = text.slice(0, budget);
     budget -= clipped.length;
     kept.push({ role, content: clipped });
   }
 
-  return kept;
+  return kept.reverse();
 }
 
-/** 组装成 OpenAI 兼容的 messages：一条 system 加全部历史 */
-export function planningChatCompletionMessages(history: PlanningChatMessage[]) {
-  return [{ role: "system", content: PLANNING_CHAT_PROMPT }, ...history];
+/**
+ * 组装成 OpenAI 兼容的 messages：一条 system 加全部历史。
+ *
+ * finalize 为真时在末尾补一句「聊完了，直接定目标」，让模型做收口而不是继续追问。
+ */
+export function planningChatCompletionMessages(
+  history: PlanningChatMessage[],
+  options: { finalize?: boolean } = {},
+) {
+  const messages: { role: string; content: string }[] = [
+    { role: "system", content: PLANNING_CHAT_PROMPT },
+    ...history,
+  ];
+  if (options.finalize) messages.push({ role: "user", content: PLANNING_CHAT_FINALIZE_TURN });
+  return messages;
 }
 
 /**

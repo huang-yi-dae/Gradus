@@ -4,9 +4,11 @@ import {
   normalizePlanningChatMessages,
   parsePlanningChatReply,
   planningChatCompletionMessages,
+  PLANNING_CHAT_CONTEXT_CHARS,
+  PLANNING_CHAT_FINALIZE_TURN,
   PLANNING_CHAT_MAX_MESSAGE_CHARS,
-  PLANNING_CHAT_MAX_MESSAGES,
   PLANNING_CHAT_MAX_TOTAL_CHARS,
+  PLANNING_CHAT_SYSTEM_RESERVE_CHARS,
 } from "./planning-chat";
 
 describe("normalizePlanningChatMessages", () => {
@@ -33,7 +35,14 @@ describe("normalizePlanningChatMessages", () => {
     expect(msg.content.length).toBe(PLANNING_CHAT_MAX_MESSAGE_CHARS);
   });
 
-  it("聊得再长也照常收，只按上下文预算保留最近的一段", () => {
+  it("总预算 2 万字里给系统提示词留了位置", () => {
+    expect(PLANNING_CHAT_CONTEXT_CHARS).toBe(20_000);
+    expect(PLANNING_CHAT_MAX_TOTAL_CHARS + PLANNING_CHAT_SYSTEM_RESERVE_CHARS).toBe(
+      PLANNING_CHAT_CONTEXT_CHARS,
+    );
+  });
+
+  it("聊得再长也照常收，从最新一条往回装到预算用完", () => {
     const history = Array.from({ length: 200 }, (_, index) => ({
       role: index % 2 === 0 ? "user" : "assistant",
       content: `第 ${index} 条 `.repeat(20),
@@ -43,9 +52,20 @@ describe("normalizePlanningChatMessages", () => {
 
     // 不按轮数拦人：100 轮问答也不会被拒绝，只是丢掉更早的消息
     expect(result.length).toBeGreaterThan(0);
-    expect(result.length).toBeLessThanOrEqual(PLANNING_CHAT_MAX_MESSAGES);
     expect(result.at(-1)?.content.startsWith("第 199 条")).toBe(true);
+    expect(result[0].content.startsWith("第 0 条")).toBe(false);
     expect(total).toBeLessThanOrEqual(PLANNING_CHAT_MAX_TOTAL_CHARS);
+  });
+
+  it("预算足够时整段历史都留下，不会莫名截断", () => {
+    const history = Array.from({ length: 10 }, (_, index) => ({
+      role: index % 2 === 0 ? "user" : "assistant",
+      content: `第 ${index} 条`,
+    }));
+    const result = normalizePlanningChatMessages(history);
+
+    expect(result).toHaveLength(10);
+    expect(result[0].content).toBe("第 0 条");
   });
 
   it("非数组输入返回空数组", () => {
@@ -63,6 +83,19 @@ describe("planningChatCompletionMessages", () => {
     expect(messages[0].role).toBe("system");
     expect(String(messages[0].content)).toContain("拾级");
     expect(messages[1]).toEqual({ role: "user", content: "想学 Python" });
+  });
+
+  it("收口时在末尾补一句用户话，而不是再加系统提示", () => {
+    const history = [
+      { role: "user" as const, content: "想学 Python" },
+      { role: "assistant" as const, content: "你现在什么基础？" },
+    ];
+    const messages = planningChatCompletionMessages(history, { finalize: true });
+
+    expect(messages).toHaveLength(4);
+    expect(messages.filter((message) => message.role === "system")).toHaveLength(1);
+    expect(messages.at(-1)).toEqual({ role: "user", content: PLANNING_CHAT_FINALIZE_TURN });
+    expect(PLANNING_CHAT_FINALIZE_TURN).toContain("最终目标");
   });
 });
 

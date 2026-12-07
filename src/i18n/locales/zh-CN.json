@@ -308,6 +308,8 @@
       "placeholder": "想到什么说什么，例如：想学 Python，但不知道从哪开始",
       "send": "发送",
       "thinking": "AI 正在想…",
+      "finalize": "聊完了，帮我定目标",
+      "finalizing": "正在定目标…",
       "suggested": "建议的目标",
       "useGoal": "用这个目标开始规划",
       "hint": "对话不消耗规划次数 · 按住上档键再按回车键换行",

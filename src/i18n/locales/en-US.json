@@ -308,6 +308,8 @@
       "placeholder": "Say it however you like, e.g. I want to learn Python but don't know where to start",
       "send": "Send",
       "thinking": "AI is thinking…",
+      "finalize": "I'm done, pick the goal for me",
+      "finalizing": "Setting the goal…",
       "suggested": "Suggested goal",
       "useGoal": "Plan with this goal",
       "hint": "Chatting doesn't use a planning credit · Shift+Enter for a new line",

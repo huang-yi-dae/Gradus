@@ -12,7 +12,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, Check, Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -38,20 +38,24 @@ export function NewTaskChat({ onUseGoal }: Props) {
   ]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
+  const [finalizing, setFinalizing] = useState(false);
   const [suggestion, setSuggestion] = useState("");
   const seq = useRef(1);
+  const hasUserTurn = bubbles.some((bubble) => bubble.role === "user");
 
-  const send = async () => {
+  const send = async (finalize = false) => {
     const text = draft.trim();
-    if (!text || pending) return;
+    if (pending) return;
+    if (!finalize && !text) return;
 
     const history: Bubble[] = [
       ...bubbles.filter((bubble) => bubble.role !== "error"),
-      { id: seq.current++, role: "user", content: text },
+      ...(finalize ? [] : [{ id: seq.current++, role: "user" as const, content: text }]),
     ];
     setBubbles(history);
     setDraft("");
     setPending(true);
+    setFinalizing(finalize);
     setSuggestion("");
 
     try {
@@ -60,6 +64,7 @@ export function NewTaskChat({ onUseGoal }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: history.map(({ role, content }) => ({ role, content })),
+          finalize,
         }),
       });
       const data = (await response.json().catch(() => null)) as
@@ -86,6 +91,7 @@ export function NewTaskChat({ onUseGoal }: Props) {
       ]);
     } finally {
       setPending(false);
+      setFinalizing(false);
     }
   };
 
@@ -110,10 +116,23 @@ export function NewTaskChat({ onUseGoal }: Props) {
         {pending && (
           <p className="inline-flex items-center gap-1.5 self-start rounded-field border border-bd-card bg-card px-3 py-2 text-caption text-text-2">
             <Loader2 size={12} className="animate-spin" />
-            {t("newTask.chat.thinking")}
+            {t(finalizing ? "newTask.chat.finalizing" : "newTask.chat.thinking")}
           </p>
         )}
       </div>
+
+      {/* 聊够了就让 AI 自己从整段对话里定目标，不必再等它追问 */}
+      {hasUserTurn && !suggestion && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => void send(true)}
+          className="flex w-fit cursor-pointer items-center gap-1 bg-transparent py-0.5 text-left text-caption font-semibold text-text-2 transition-colors hover:text-error disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Check size={12} />
+          {t("newTask.chat.finalize")}
+        </button>
+      )}
 
       {suggestion && (
         <div className="rounded-field border border-error/40 bg-error-soft px-3 py-2">
