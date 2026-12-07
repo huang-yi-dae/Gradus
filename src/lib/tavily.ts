@@ -1,4 +1,4 @@
-import { searchConfiguredProviders } from "./search-providers";
+import { searchConfiguredProviders, type SearchUsageContext } from "./search-providers";
 import type { SearchProviderId } from "./provider-order";
 
 /**
@@ -178,6 +178,7 @@ export async function resolveResources(
   intents: SearchIntent[],
   topicCategory: string,
   order?: readonly SearchProviderId[],
+  context?: SearchUsageContext,
 ): Promise<TrustableResource[]> {
   const whitelistDomains = getWhitelistDomains(topicCategory);
 
@@ -190,6 +191,7 @@ export async function resolveResources(
           whitelistDomains,
           2,
           order,
+          context,
         );
 
         if (searchResults && searchResults.length > 0) {

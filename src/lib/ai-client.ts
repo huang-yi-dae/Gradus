@@ -36,12 +36,22 @@ type StreamingChatParams = ChatParams & {
   stream: true;
 };
 
+/** 统一的用量口径：缓存命中也算进 promptTokens，另存一份 cachedTokens */
+export type ChatUsage = {
+  promptTokens: number;
+  cachedTokens: number;
+  completionTokens: number;
+};
+
 type ChatCompletionLike = {
   choices?: Array<{
     message?: {
       content?: string;
     };
   }>;
+  usage?: ChatUsage;
+  /** 本次实际用的来源和模型，调用方据此记用量 */
+  meta?: { provider: ModelProviderId; model: string };
 };
 
 type ChatDeltaChunk = {
@@ -54,8 +64,22 @@ type ChatDeltaChunk = {
     prompt_tokens?: number;
     completion_tokens?: number;
     prompt_cache_hit_tokens?: number;
+    cached_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number } | null;
   } | null;
 };
+
+/** 把 OpenAI 兼容端点的 usage 洗成统一口径。 */
+function normalizeChatUsage(usage: ChatDeltaChunk["usage"] | undefined): ChatUsage {
+  return {
+    promptTokens: Math.max(0, usage?.prompt_tokens ?? 0),
+    cachedTokens: Math.max(
+      0,
+      usage?.prompt_cache_hit_tokens ?? usage?.cached_tokens ?? usage?.prompt_tokens_details?.cached_tokens ?? 0,
+    ),
+    completionTokens: Math.max(0, usage?.completion_tokens ?? 0),
+  };
+}
 
 type StreamErrorBody = {
   error?: {
@@ -164,6 +188,12 @@ async function callGeminiNonStream(params: ChatParams, explicitProvider: boolean
         },
       },
     ],
+    usage: {
+      promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
+      cachedTokens: response.usageMetadata?.cachedContentTokenCount ?? 0,
+      completionTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+    },
+    meta: { provider: "gemini", model: modelName },
   };
 }
 
@@ -193,6 +223,10 @@ async function* streamProviderSse(
       }
       if (chunk.error) {
         throw new Error(chunk.error.message || "AI stream failed");
+      }
+      if (chunk.usage) {
+        // 统一成 promptTokens 口径之外还要保留原始字段，调用方两种都能读
+        chunk.usage = { ...chunk.usage, cached_tokens: normalizeChatUsage(chunk.usage).cachedTokens };
       }
       yield chunk;
     }
@@ -239,7 +273,13 @@ async function callByokProvider(
       retryAfterMs: Number.isFinite(delay) ? Math.max(0, delay) : undefined,
     });
   }
-  return params.stream === true ? streamProviderSse(res) : ((await res.json()) as ChatCompletionLike);
+  return params.stream === true
+    ? streamProviderSse(res)
+    : ((await res.json().then((json: ChatCompletionLike & { usage?: ChatDeltaChunk["usage"] }) => ({
+        ...json,
+        usage: normalizeChatUsage(json.usage),
+        meta: { provider: "byok" as const, model: model as string },
+      }))) as ChatCompletionLike);
 }
 
 async function chat(params: StreamingChatParams): Promise<AsyncIterable<ChatDeltaChunk>>;

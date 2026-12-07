@@ -2,6 +2,12 @@ import { filterToWhitelist } from "./search/result-filter";
 import { SearchProviderError } from "./search/search-provider-error";
 import { searchYuanBao, yuanbaoConfigured } from "./search/yuanbao-search";
 import { SEARCH_PROVIDER_IDS, type SearchProviderId } from "./provider-order";
+import { recordUsage } from "./usage-log";
+
+export interface SearchUsageContext {
+  userId?: string | null;
+  route?: string;
+}
 
 export interface SearchProviderResult {
   title: string;
@@ -28,23 +34,47 @@ export async function searchConfiguredProviders(
   includeDomains: string[],
   maxResults: number,
   order: readonly SearchProviderId[] = SEARCH_PROVIDER_IDS,
+  context?: SearchUsageContext,
 ): Promise<SearchProviderResult[] | null> {
   for (const id of order) {
     const provider = providersById.get(id);
     if (!provider) continue;
     if (!provider.apiKey() || isUnavailable(provider.id)) continue;
 
+    const startedAt = Date.now();
+    const usageContext = { kind: "search" as const, userId: context?.userId, route: context?.route };
     try {
       const results = await provider.search(query, includeDomains, maxResults);
       const trustedResults = filterToWhitelist(results, includeDomains);
       if (trustedResults.length > 0) {
+        recordUsage({
+          context: usageContext,
+          provider: provider.id,
+          status: "ok",
+          latencyMs: Date.now() - startedAt,
+          resultCount: trustedResults.length,
+        });
         console.info(`[search] provider=${provider.id} trusted_results=${trustedResults.length}`);
         return trustedResults;
       }
+      recordUsage({
+        context: usageContext,
+        provider: provider.id,
+        status: "empty",
+        latencyMs: Date.now() - startedAt,
+        resultCount: 0,
+      });
     } catch (error) {
       if (error instanceof SearchProviderError && error.status === 429) {
         unavailableUntil.set(provider.id, Date.now() + RATE_LIMIT_COOLDOWN_MS);
       }
+      recordUsage({
+        context: usageContext,
+        provider: provider.id,
+        status: "error",
+        errorCode: error instanceof SearchProviderError ? String(error.status) : "request_failed",
+        latencyMs: Date.now() - startedAt,
+      });
       console.warn(`[search:${provider.id}] unavailable; trying next provider`, error instanceof SearchProviderError ? { status: error.status } : undefined);
     }
   }

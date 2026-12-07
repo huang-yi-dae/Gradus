@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/planning-chat";
 import { requireAuth } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { recordUsage } from "@/lib/usage-log";
 
 /**
  * 新建任务里的对话澄清（PlanChat）。
@@ -46,6 +47,8 @@ export async function POST(request: NextRequest) {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  const startedAt = Date.now();
+  const usageContext = { kind: "planning_chat" as const, userId: auth.user.id, route: "/api/planning/chat" };
 
   try {
     const completion = await appAi.chat({
@@ -53,6 +56,13 @@ export async function POST(request: NextRequest) {
       stream: false,
       max_tokens: MAX_TOKENS,
       signal: controller.signal,
+    });
+    recordUsage({
+      context: usageContext,
+      provider: completion?.meta?.provider ?? "gemini",
+      model: completion?.meta?.model ?? null,
+      usage: completion?.usage,
+      latencyMs: Date.now() - startedAt,
     });
     const text = completion?.choices?.[0]?.message?.content ?? "";
     const turn = parsePlanningChatReply(text);
@@ -72,6 +82,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...turn });
   } catch (error) {
     const aborted = error instanceof Error && error.name === "AbortError";
+    recordUsage({
+      context: usageContext,
+      provider: "unknown",
+      status: "error",
+      errorCode: aborted ? "timeout" : "provider_error",
+      latencyMs: Date.now() - startedAt,
+    });
     console.warn("[planning-chat] ai call failed", error instanceof Error ? error.message : error);
     return NextResponse.json(
       { ok: false, error: aborted ? "AI 响应超时，可以先手写目标" : "AI 暂时不可用，可以先手写目标" },
