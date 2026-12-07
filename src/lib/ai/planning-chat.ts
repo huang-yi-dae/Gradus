@@ -22,14 +22,19 @@ export interface PlanningChatTurn {
   ready: boolean;
 }
 
-/** 一条对话最多保留的轮数（一问一答算两条），防止上下文无限增长 */
-export const PLANNING_CHAT_MAX_MESSAGES = 12;
+/**
+ * 最多带上最近多少条消息（一问一答算两条）。
+ *
+ * 这是上下文预算，不限制用户能聊多少轮：聊得再长也能继续，
+ * 只是更早的消息会被丢掉，所以目标相关信息越早说越稳。
+ */
+export const PLANNING_CHAT_MAX_MESSAGES = 30;
 
 /** 单条消息截断长度 */
 export const PLANNING_CHAT_MAX_MESSAGE_CHARS = 600;
 
-/** 全部历史消息的字符预算 */
-export const PLANNING_CHAT_MAX_TOTAL_CHARS = 4000;
+/** 全部历史消息的字符预算，超出后从最早的消息开始丢 */
+export const PLANNING_CHAT_MAX_TOTAL_CHARS = 6000;
 
 /** 建议目标的最大长度：太长就不是「一句话目标」了，直接截断 */
 const GOAL_MAX_CHARS = 120;
