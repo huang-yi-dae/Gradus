@@ -20,7 +20,7 @@ import { Check } from "lucide-react";
 
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
-import { BLOOM_CONFIG, bloomChromatic, T } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromatic, bloomChromaticText, T } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
 import { Band, bandHeadingClass } from "./band";
@@ -120,6 +120,7 @@ export function LandingDemoBand() {
         <ul className="mt-4 flex flex-col">
           {visible.map((task) => {
             const color = bloomChromatic(task.level);
+            const textColor = bloomChromaticText(task.level);
             const config = BLOOM_CONFIG[task.level as keyof typeof BLOOM_CONFIG];
             const isDone = !!done[task.id];
             return (
@@ -143,7 +144,7 @@ export function LandingDemoBand() {
                   {task.title}
                 </span>
                 <span className="flex flex-none flex-col items-end">
-                  <b className="text-body-sm font-bold whitespace-nowrap" style={{ color }}>
+                  <b className="text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
                     {zh ? `第 ${task.level} 阶 · ${config.name}` : `L${task.level} ${config.name}`}
                   </b>
                   <span className="font-mono text-2xs whitespace-nowrap text-text-3">{zh ? task.hours.replace("h", " 小时") : task.hours}</span>

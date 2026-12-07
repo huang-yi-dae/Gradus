@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { getTasksWithSubtasks } from "@/lib/api/tasks";
-import { loadTasks, resetTasks } from "@/features/tasks/store";
+import { DEMO_TASK_ID, isDemoTaskId } from "@/features/demo/demo-task";
+import { getTaskWithSubtasks, loadTasks, resetTasks, upsertTaskWithSubtasks } from "@/features/tasks/store";
 import type { AnalysisEntry } from "./analysis-types";
 
 interface HomeDataOpts {
@@ -31,7 +32,10 @@ export function useHomeData({ userId, entries, hydrateFromDB, onLoggedOut }: Hom
     try {
       const tasks = await getTasksWithSubtasks(controller.signal);
       if (!current()) return;
+      // 演示任务只存在于客户端 store：整表重载会清空 store，重载前先取出、重载后再放回
+      const demoTask = getTaskWithSubtasks(DEMO_TASK_ID);
       loadTasks(tasks);
+      if (demoTask) upsertTaskWithSubtasks(demoTask);
       hydrateFromDB(tasks);
       setStatus({ userId, state: "ready" });
     } catch {
@@ -62,6 +66,8 @@ export function useHomeData({ userId, entries, hydrateFromDB, onLoggedOut }: Hom
     const previous = prevPhases.current;
     prevPhases.current = new Map(entries.map((entry) => [entry.taskId, entry.stream.phase]));
     const completed = entries.some((entry) => {
+      // 演示计划不落库：完成时不触发整表重载，避免多打一次 /api/tasks
+      if (isDemoTaskId(entry.taskId)) return false;
       const before = previous.get(entry.taskId);
       return entry.stream.phase === "done" && before !== undefined && before !== "done";
     });

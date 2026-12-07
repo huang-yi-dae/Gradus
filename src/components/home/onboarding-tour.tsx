@@ -7,13 +7,13 @@ import { HelpCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ONBOARDING_STORAGE_KEY, TOUR_STEPS } from "./tour-steps";
-import { getTourCardRect, getTourMaskRects } from "./tour-position";
+import { getTourCardRect, getTourMaskRects, getTourSpotlightRect } from "./tour-position";
 import { TourSpotlight } from "./tour-spotlight";
 import { TourCard } from "./tour-card";
 
 interface OnboardingTourProps {
   onStartExample?: (goal: string) => void;
-  onOpenNewTaskModal?: () => void;
+  onOpenNewTaskModal?: (goal?: string, demo?: boolean) => void;
 }
 
 /**
@@ -75,10 +75,10 @@ export function OnboardingTour({
   const handleTryExample = useCallback(
     (exampleText: string) => {
       handleClose();
-      if (onStartExample) {
-        onStartExample(exampleText);
-      } else if (onOpenNewTaskModal) {
-        onOpenNewTaskModal();
+      if (onOpenNewTaskModal) {
+        onOpenNewTaskModal(exampleText, true);
+      } else {
+        onStartExample?.(exampleText);
       }
     },
     [handleClose, onStartExample, onOpenNewTaskModal]
@@ -142,12 +142,15 @@ export function OnboardingTour({
 
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
+  const spotlightRect = targetRect
+    ? getTourSpotlightRect(targetRect, viewportWidth, viewportHeight)
+    : null;
 
   return (
     <>
       <TourSpotlight
         maskRects={getTourMaskRects(targetRect, viewportWidth, viewportHeight)}
-        targetRect={targetRect}
+        spotlightRect={spotlightRect}
         onVeilClick={handleClose}
       />
       <TourCard

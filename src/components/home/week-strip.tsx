@@ -7,7 +7,7 @@
  */
 
 import { addDays } from "@/lib/dates";
-import { BLOOM_CONFIG, PLAN_CHROMATIC, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, PLAN_CHROMATIC, bloomChromaticText } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { getSubtaskActualDates } from "./subtask-row";
@@ -54,7 +54,7 @@ export function WeekStrip({ rows }: Props) {
               if (count > best) { best = count; dominant = level; }
             }
             const levelName = dominant ? BLOOM_CONFIG[dominant as 1].name : "休整";
-            const levelColor = dominant ? bloomChromatic(dominant) : "var(--text-3)";
+            const levelColor = dominant ? bloomChromaticText(dominant) : "var(--text-3)";
 
             return (
               <div

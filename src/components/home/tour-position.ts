@@ -18,8 +18,18 @@ export interface TourCardRect {
   centered: boolean;
 }
 
+export interface TourSpotlightRect {
+  top: number;
+  left: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
 const CARD_WIDTH = 380;
 const EDGE_PADDING = 20;
+const SPOTLIGHT_PADDING = 6;
 /** z 阶：落在 Modal 阶梯（100→400）之上，引导进行时压住一切弹层 */
 export const TOUR_Z = { veil: 500, ring: 501, card: 502 } as const;
 
@@ -75,6 +85,27 @@ export function getTourCardRect(
   return { top: Math.round(posTop), left: Math.round(posLeft), width: CARD_WIDTH, centered: false };
 }
 
+/** 高亮孔与红框共用同一矩形，保证两者外缘完全一致 */
+export function getTourSpotlightRect(
+  targetRect: DOMRect,
+  viewportWidth: number,
+  viewportHeight: number
+): TourSpotlightRect {
+  const top = Math.max(0, targetRect.top - SPOTLIGHT_PADDING);
+  const left = Math.max(0, targetRect.left - SPOTLIGHT_PADDING);
+  const right = Math.min(viewportWidth, targetRect.right + SPOTLIGHT_PADDING);
+  const bottom = Math.min(viewportHeight, targetRect.bottom + SPOTLIGHT_PADDING);
+
+  return {
+    top,
+    left,
+    right,
+    bottom,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
+
 /** 四块窗帘：只覆盖目标外部，聚焦内容保持清晰 */
 export function getTourMaskRects(
   targetRect: DOMRect | null,
@@ -83,11 +114,8 @@ export function getTourMaskRects(
 ): TourMaskRect[] {
   if (!targetRect) return [{ inset: 0 }];
 
-  const pad = 8;
-  const spotTop = Math.max(0, targetRect.top - pad);
-  const spotBottom = Math.min(viewportHeight, targetRect.bottom + pad);
-  const spotLeft = Math.max(0, targetRect.left - pad);
-  const spotRight = Math.min(viewportWidth, targetRect.right + pad);
+  const { top: spotTop, bottom: spotBottom, left: spotLeft, right: spotRight } =
+    getTourSpotlightRect(targetRect, viewportWidth, viewportHeight);
 
   return [
     { top: 0, right: 0, left: 0, height: spotTop },

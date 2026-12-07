@@ -28,7 +28,7 @@ export const TOUR_STEPS: TourStep[] = [
     icon: Sparkles,
     preferredPlacement: "bottom",
     actionHint: "可点击下方按钮一键填入精选示例试用：",
-    exampleGoal: "精通 Python 异步编程与 asyncio 实战",
+    exampleGoal: "从零学习脚本编程，能编写简单程序",
   },
   {
     targetSelector: "#nav-rail-group",

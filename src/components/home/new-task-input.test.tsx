@@ -77,3 +77,56 @@ test.each([
     }
   }
 });
+
+test("演示模式预填目标、绕过额度且提交内置演示标记", async () => {
+  const browser = new Window({ url: "https://example.test/app" });
+  const globals = {
+    window: browser, document: browser.document, navigator: browser.navigator,
+    Element: browser.Element, HTMLElement: browser.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  const previous = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
+  const originalFetch = globalThis.fetch;
+  const request = mock(async () => Response.json({}));
+  globalThis.fetch = request as unknown as typeof fetch;
+  const container = browser.document.createElement("div");
+  browser.document.body.appendChild(container);
+  const root = createRoot(container as unknown as Element);
+  const onSubmit = mock();
+  try {
+    updateCurrentUser(null);
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <NewTaskInput
+            onClose={() => {}}
+            onSubmit={onSubmit}
+            initialGoal="从零学习脚本编程，能编写简单程序"
+            demo
+          />
+        </I18nextProvider>,
+      );
+    });
+    const dialog = browser.document.querySelector('[role="dialog"]');
+    const textarea = dialog?.querySelector("textarea");
+    expect(textarea?.value).toBe("从零学习脚本编程，能编写简单程序");
+    expect(textarea?.readOnly).toBe(true);
+    expect(dialog?.textContent).toContain("不调用 AI 或搜索");
+    const submit = Array.from(dialog?.querySelectorAll("button") ?? [])
+      .find((button) => button.textContent?.includes("开始演示"));
+    expect(submit?.disabled).toBe(false);
+    await act(async () => { submit?.click(); });
+    expect(onSubmit).toHaveBeenCalledWith("从零学习脚本编程，能编写简单程序", [], true);
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    globalThis.fetch = originalFetch;
+    await browser.close();
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});

@@ -28,12 +28,14 @@ import { useCreditBalance } from "./use-credit-balance";
 
 interface Props {
   onClose: () => void;
-  onSubmit: (goal: string, tags?: string[]) => void;
+  onSubmit: (goal: string, tags?: string[], demo?: boolean) => void;
+  initialGoal?: string;
+  demo?: boolean;
 }
 
-export function NewTaskInput({ onClose, onSubmit }: Props) {
+export function NewTaskInput({ onClose, onSubmit, initialGoal = "", demo = false }: Props) {
   const { t } = useTranslation(undefined, { lng: "zh-CN" });
-  const [goal, setGoal] = useState("");
+  const [goal, setGoal] = useState(initialGoal);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showTagEditor, setShowTagEditor] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -42,12 +44,13 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
   const urlHint = detectedUrl ? detectUrlHint(detectedUrl) : null;
   const filled = !!goal.trim();
   // 额度已校验且为 0 时拦住提交：否则任务会建出来、分析却 403，留下一堆没有计划的僵尸任务
-  const balance = useCreditBalance();
-  const quotaExhausted = balance === 0;
+  const balance = useCreditBalance(!demo);
+  const quotaExhausted = !demo && balance === 0;
 
   const handleSubmit = () => {
     if (!filled || quotaExhausted) return;
-    onSubmit(goal.trim(), selectedTags);
+    if (demo) onSubmit(goal.trim(), selectedTags, true);
+    else onSubmit(goal.trim(), selectedTags);
     onClose();
   };
 
@@ -75,7 +78,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
       footer={
         <>
           <Mono className="hidden text-text-3 sm:block">
-            按回车键开始分析 · 按住上档键再按回车键换行
+            {demo ? "演示模式使用内置数据" : "按回车键开始分析 · 按住上档键再按回车键换行"}
           </Mono>
           <div className="flex gap-2.5">
             <Button variant="secondary" size="sm" onClick={onClose}>
@@ -89,11 +92,13 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
             >
               <Sparkles size={13} />
               <span>
-                {urlHint
-                  ? t("newTask.submitWithUrl", {
-                      label: t(`newTask.platforms.${urlHint.type}.label`),
-                    })
-                  : t("newTask.submit")}
+                {demo
+                  ? "开始演示"
+                  : urlHint
+                    ? t("newTask.submitWithUrl", {
+                        label: t(`newTask.platforms.${urlHint.type}.label`),
+                      })
+                    : t("newTask.submit")}
               </span>
             </Button>
           </div>
@@ -121,6 +126,7 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
       <Textarea
         ref={ref}
         value={goal}
+        readOnly={demo}
         onChange={(e) => setGoal(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -138,8 +144,14 @@ export function NewTaskInput({ onClose, onSubmit }: Props) {
 
       {urlHint && <NewTaskUrlHint hint={urlHint} />}
 
-      {/* 额度提示：提交前告诉用户还能生成几次，用完怎么办（FB-03） */}
-      <NewTaskQuotaHint balance={balance} />
+      {/* 演示模式不请求额度接口，也不消耗规划次数 */}
+      {demo ? (
+        <p className="rounded-field bg-error-soft px-3 py-2 text-caption text-text-2">
+          演示模式：使用内置计划数据，不调用 AI 或搜索，也不消耗规划次数。
+        </p>
+      ) : (
+        <NewTaskQuotaHint balance={balance} />
+      )}
 
       {/* 折叠式标签选择器：手机上默认紧凑，不占主输入视线 */}
       <div className="border-t border-bd-card pt-2">

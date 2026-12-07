@@ -1,4 +1,4 @@
-import { BLOOM_CHROMATIC } from "@/lib/design-tokens";
+import { BLOOM_CHROMATIC, BLOOM_CHROMATIC_TEXT } from "@/lib/design-tokens";
 import { Card } from "@/components/ui/card";
 import { Mono } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
@@ -21,6 +21,7 @@ export interface StepCardProps {
  */
 export function StepCard({ no, title, body, level = 1 }: StepCardProps) {
   const color = BLOOM_CHROMATIC[Math.min(6, Math.max(1, level))];
+  const textColor = BLOOM_CHROMATIC_TEXT[Math.min(6, Math.max(1, level))];
 
   return (
     <Card
@@ -40,7 +41,7 @@ export function StepCard({ no, title, body, level = 1 }: StepCardProps) {
         style={{ background: color }}
         aria-hidden="true"
       />
-      <Mono className="block" style={{ color }}>
+      <Mono className="block" style={{ color: textColor }}>
         {no}
       </Mono>
       <h4 className="mt-3.5 mb-2 text-title font-bold">{title}</h4>

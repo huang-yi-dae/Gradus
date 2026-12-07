@@ -22,6 +22,8 @@ interface AiGenerationRitualModalProps {
   /** 流水线阶段：idle/intent/search/plan/validate/revise/saving/done/error */
   phase: Phase;
   failedFrom?: Phase;
+  /** 演示模式：阶段动画来自内置数据，不调用 AI 或搜索 */
+  demo?: boolean;
   onMinimize?: () => void;
   onClose?: () => void;
   /** 规划完成后的收尾动作（宿主页可选注入，未提供时成功态给出回面板入口） */
@@ -41,6 +43,7 @@ export function AiGenerationRitualModal({
   goal,
   phase,
   failedFrom,
+  demo = false,
   onMinimize,
   onClose,
   onDone,
@@ -85,12 +88,14 @@ export function AiGenerationRitualModal({
             : "px-6 pb-3 pt-3.5"
         }
         icon={<GradusLogo size={15} />}
-        title={zh ? "智能规划流程" : "AI 规划流水线"}
-        eyebrow="INTENT → RESOURCE → PLAN → VALIDATE"
-        aria-label={zh ? "智能规划流程" : "AI 规划流水线"}
+        title={demo ? "演示 · 智能规划流程" : zh ? "智能规划流程" : "AI 规划流水线"}
+        eyebrow={demo ? "DEMO · INTENT → RESOURCE → PLAN → VALIDATE" : "INTENT → RESOURCE → PLAN → VALIDATE"}
+        aria-label={demo ? "演示 · 智能规划流程" : zh ? "智能规划流程" : "AI 规划流水线"}
         footer={
           <>
-            <Mono className="text-text-3">规划期间可继续操作，取消不会删除已有任务</Mono>
+            <Mono className="text-text-3">
+              {demo ? "演示模式：使用内置计划数据，不调用 AI 或搜索，也不消耗规划次数" : "规划期间可继续操作，取消不会删除已有任务"}
+            </Mono>
             <div className="flex gap-2.5">
               {dismiss && (
                 <Button variant="outline" size="sm" onClick={dismiss}>
@@ -107,7 +112,7 @@ export function AiGenerationRitualModal({
         }
       >
         {done ? (
-          <RitualDoneState goal={goal} onAction={onDone} />
+          <RitualDoneState goal={goal} onAction={onDone} demo={demo} />
         ) : (
           <>
             <RitualPipeline phase={phase} failedFrom={failedFrom} />

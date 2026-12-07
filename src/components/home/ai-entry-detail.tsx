@@ -25,10 +25,14 @@ interface Props {
   onRemove: (taskId: string) => void;
   onToggleSubtask: (taskId: string, subtaskId: string, current: boolean) => void;
   onJumpToSubtask?: (subtaskId: string) => void;
+  /** 演示模式：内置示例计划，底部提供「结束演示并清除示例数据」 */
+  demo?: boolean;
+  onStopDemo?: () => void;
 }
 
 export function AiEntryDetail({
   entry, adjustment, onAdjustmentChange, onRegen, onRemove, onToggleSubtask, onJumpToSubtask,
+  demo = false, onStopDemo,
 }: Props) {
   const [showResources, setShowResources] = useState(false);
   const task = entry.task;
@@ -48,6 +52,25 @@ export function AiEntryDetail({
 
   return (
     <div className="flex flex-col gap-3">
+      {/* 演示模式提示：说明数据来源，并给出明确的结束入口 */}
+      {demo && (
+        <div className="flex flex-col gap-2 rounded-field border border-dashed border-bd-check bg-cream-light px-3 py-2.5">
+          <Eyebrow kind="label" className="mb-0 text-text-3">演示模式 · 示例数据</Eyebrow>
+          <p className="text-body leading-[20px] text-text-2">
+            当前展示的是内置示例计划，不调用 AI 或搜索，也不消耗规划次数。
+          </p>
+          <Button
+            id="demo-stop"
+            variant="outline"
+            size="xs"
+            className="self-start"
+            onClick={() => onStopDemo?.()}
+          >
+            <Trash2 size={12} /> 结束演示并清除示例数据
+          </Button>
+        </div>
+      )}
+
       {/* 进度：黄色仅用于「进行中」推进条 */}
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -107,6 +130,7 @@ export function AiEntryDetail({
         />
         <div className="flex gap-2">
           <Button
+            id={demo ? "demo-regen-plan" : undefined}
             variant="default"
             size="xs"
             className="flex-1 rounded-field"
@@ -114,9 +138,11 @@ export function AiEntryDetail({
           >
             <RotateCcw size={12} /> 按意见重排
           </Button>
-          <Button variant="outline" size="xs" onClick={() => onRemove(entry.taskId)}>
-            <Trash2 size={12} /> 移除
-          </Button>
+          {!demo && (
+            <Button variant="outline" size="xs" onClick={() => onRemove(entry.taskId)}>
+              <Trash2 size={12} /> 移除
+            </Button>
+          )}
         </div>
       </div>
 

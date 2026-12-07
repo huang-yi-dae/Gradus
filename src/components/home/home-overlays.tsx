@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { SubtaskWithTask, TaskWithSubtasks } from "@/lib/api/tasks";
+import { isDemoTaskId } from "@/features/demo/demo-task";
 import type { NavView } from "@/components/layout/nav-items";
 import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
@@ -16,6 +17,7 @@ import { MilestoneUnlockModal } from "./milestone-unlock-modal";
 import { PostponeDialog } from "./postpone-dialog";
 import { DeletePlanModal } from "./delete-plan-modal";
 import { OnboardingTour } from "./onboarding-tour";
+import { DemoTour } from "./demo-tour";
 import { PlanDetailModal } from "./plan-detail-modal";
 
 export interface HomeOverlaysProps {
@@ -34,12 +36,13 @@ export interface HomeOverlaysProps {
 /** 首页弹窗与控制台模块栈（全部走 ui/modal 阶梯，见各弹层组件）。 */
 export function HomeOverlaysStack(props: HomeOverlaysProps) {
   const router = useRouter();
-  const { overlays, subtaskActions, panel, detailSubtask } = props;
-  const {
+  const { overlays, subtaskActions, panel, detailSubtask } = props;  const {
     commandPaletteOpen,
     setCommandPaletteOpen,
     showInput,
     setShowInput,
+    inputPreset,
+    setInputPreset,
     setDetailSubtaskId,
     congrats,
     setCongrats,
@@ -62,10 +65,17 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
     handleConfirmDelete,
   } = subtaskActions;
 
-  const runNewGoal = (goal: string, tags: string[] = []) => {
+  const runNewGoal = (goal: string, tags: string[] = [], demo = false) => {
     setRitualMinimized(false);
+    if (demo) {
+      panel.startDemo();
+      return;
+    }
     panel.startAnalysis(goal, tags);
   };
+
+  // 演示收尾引导：演示计划生成后自动接手，引导走完「采纳建议 → 重排 → 看详情 → 结束」
+  const demoEntry = panel.entries.find((entry) => isDemoTaskId(entry.taskId));
 
   return (
     <>
@@ -82,6 +92,8 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
         <NewTaskInput
           onClose={() => setShowInput(false)}
           onSubmit={runNewGoal}
+          initialGoal={inputPreset?.goal}
+          demo={inputPreset?.demo}
         />
       )}
 
@@ -167,6 +179,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
             goal={activeEntry.taskTitle || activeEntry.rawInput || "学习任务深度规划"}
             phase={activeEntry.stream.phase}
             failedFrom={activeEntry.stream.failedFrom}
+            demo={isDemoTaskId(activeEntry.taskId)}
             onMinimize={() => setRitualMinimized(true)}
             onClose={() => setRitualMinimized(true)}
           />
@@ -197,8 +210,18 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
 
       {/* 🧭 新用户 1-2-3 步气泡高亮引导 (Step-by-step Onboarding Tour) */}
       <OnboardingTour
-        onStartExample={runNewGoal}
-        onOpenNewTaskModal={() => setShowInput(true)}
+        onOpenNewTaskModal={(goal, demo) => {
+          setInputPreset(goal ? { goal, demo: Boolean(demo) } : null);
+          setShowInput(true);
+        }}
+      />
+
+      {/* 🎬 演示收尾引导：采纳建议 → 按意见重排 → 看任务详情 → 结束演示 */}
+      <DemoTour
+        active={Boolean(demoEntry)}
+        phase={demoEntry?.stream.phase}
+        detailOpen={Boolean(detailSubtask)}
+        onFinish={panel.stopDemo}
       />
     </>
   );

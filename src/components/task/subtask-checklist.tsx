@@ -5,7 +5,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { Check } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Mono } from "@/components/ui/eyebrow";
-import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
+import { BLOOM_CONFIG, bloomChromatic, bloomChromaticText } from "@/lib/design-tokens";
 import { deepHoursOf } from "@/lib/workload";
 import { cn } from "@/utils/utils";
 import { SubtaskMark } from "./subtask-mark";
@@ -54,6 +54,7 @@ export function SubtaskChecklist({
           const level = Math.min(6, Math.max(1, v.bloomLevel ?? 1));
           const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG];
           const color = bloomChromatic(level);
+          const textColor = bloomChromaticText(level);
           const daily = deepHoursOf({
             durationDays: v.durationDays,
             deepWorkHours: v.deepWorkHours,
@@ -106,7 +107,7 @@ export function SubtaskChecklist({
               </button>
 
               <div className="text-right">
-                <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color }}>
+                <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
                   L{level} {config.name}
                 </b>
                 <Mono className="mt-0.5 block text-micro whitespace-nowrap text-text-3">

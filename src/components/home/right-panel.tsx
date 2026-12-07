@@ -56,6 +56,8 @@ export interface RightPanelProps {
   ) => void;
   /** 点击子任务 → 跳到对应日期卡片并高亮（#subtask-card-{id}） */
   onJumpToSubtask?: (subtaskId: string) => void;
+  /** 结束演示并清除示例数据 */
+  onStopDemo?: () => void;
   /** 进入该视图时右栏的默认收展状态；用户手动切换后覆盖默认值 */
   defaultCollapsed?: boolean;
   onResumeGeneration?: () => void;
@@ -76,6 +78,7 @@ export function RightPanel({
   onRequestDelete,
   onToggleSubtask,
   onJumpToSubtask,
+  onStopDemo,
   defaultCollapsed = false,
   onResumeGeneration,
   revealRequestId = 0,
@@ -127,6 +130,7 @@ export function RightPanel({
       removeEntry={handleRemove}
       onToggleSubtask={onToggleSubtask}
       onJumpToSubtask={onJumpToSubtask}
+      onStopDemo={onStopDemo}
       nodeSize={nodeSize}
     />
   );

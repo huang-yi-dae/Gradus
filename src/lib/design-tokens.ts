@@ -154,6 +154,36 @@ export const BLOOM_CHROMATIC: Record<number, string> = {
   6: "#344C67",
 };
 
+/** 浅色面上的层级文字色：保留色相，同时满足 WCAG 4.5:1 */
+export const BLOOM_CHROMATIC_TEXT_LIGHT: Record<number, string> = {
+  1: "#456357",
+  2: "#6E5B16",
+  3: "#8A4A18",
+  4: "#A8331B",
+  5: "#7A3E2E",
+  6: "#344C67",
+};
+
+/** 深色面上的层级文字色：与浅色文字色分开，避免主题切换后对比度倒退 */
+export const BLOOM_CHROMATIC_TEXT_DARK: Record<number, string> = {
+  1: "#A9C1B7",
+  2: "#D8C784",
+  3: "#E2A46E",
+  4: "#F08A70",
+  5: "#D69A86",
+  6: "#9FB8D4",
+};
+
+/** 层级文字色 CSS 变量：随 .dark 切换，回退值等于浅色面真源 */
+export const BLOOM_CHROMATIC_TEXT: Record<number, string> = {
+  1: "var(--bloom-text-1, #456357)",
+  2: "var(--bloom-text-2, #6E5B16)",
+  3: "var(--bloom-text-3, #8A4A18)",
+  4: "var(--bloom-text-4, #A8331B)",
+  5: "var(--bloom-text-5, #7A3E2E)",
+  6: "var(--bloom-text-6, #344C67)",
+};
+
 /** 层级色浅底（标签、行悬停），与 BLOOM_CHROMATIC 同源 */
 export const BLOOM_CHROMATIC_TINT: Record<number, string> = {
   1: "#7898881F",
@@ -167,5 +197,10 @@ export const BLOOM_CHROMATIC_TINT: Record<number, string> = {
 export function bloomChromatic(level: number): string {
   const safe = Math.min(6, Math.max(1, level));
   return BLOOM_CHROMATIC[safe] ?? BLOOM_CHROMATIC[3];
+}
+
+export function bloomChromaticText(level: number): string {
+  const safe = Math.min(6, Math.max(1, level));
+  return BLOOM_CHROMATIC_TEXT[safe] ?? BLOOM_CHROMATIC_TEXT[3];
 }
 

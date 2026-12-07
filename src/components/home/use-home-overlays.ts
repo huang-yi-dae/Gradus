@@ -27,7 +27,12 @@ export function useHomeOverlays(
   archivedTasks: TaskWithSubtasks[] = [],
 ) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  const [showInput, setShowInput] = useState(false);
+  const [showInput, setShowInputState] = useState(false);
+  const [inputPreset, setInputPreset] = useState<{ goal: string; demo: boolean } | null>(null);
+  const setShowInput = useCallback((open: boolean) => {
+    setShowInputState(open);
+    if (!open) setInputPreset(null);
+  }, []);
   const [detailSubtaskId, setDetailSubtaskId] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [activeSubtaskId, setActiveSubtaskId] = useState<string | null>(null);
@@ -104,6 +109,8 @@ export function useHomeOverlays(
     setCommandPaletteOpen,
     showInput,
     setShowInput,
+    inputPreset,
+    setInputPreset,
     detailSubtaskId,
     setDetailSubtaskId,
     detailTaskId,

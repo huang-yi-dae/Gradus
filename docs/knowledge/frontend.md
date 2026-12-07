@@ -24,7 +24,7 @@
 
 ## 设计与验收
 
-通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)
+通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。新手引导的遮罩高亮孔与朱红聚焦框共用 `getTourSpotlightRect()` 的矩形，确保两者外缘一致。演示收尾引导（[demo-tour](../../src/components/home/demo-tour.tsx)）复用同一套聚光灯、气泡卡与定位算法，步数与末步文案由 [tour-card](../../src/components/home/tour-card.tsx) 的 `totalSteps` / `lastLabel` 参数化；演示相关锚点 id 为 `#demo-fill-adjustment`、`#demo-regen-plan`、`#demo-stop`，第三步落在今日路线的 `#subtask-card-demo-subtask-2`。重排动画与任务详情弹层的层级高于引导，遇到这两者时引导整体让位（动画结束或弹层关闭后回到当前步），避免遮罩压暗规划弹层或任务详情。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)
 
 ### UI 替换与残留检查
 

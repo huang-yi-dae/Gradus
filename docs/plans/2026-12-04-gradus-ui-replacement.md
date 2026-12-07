@@ -1,7 +1,7 @@
 # Gradus 项目级 UI 替换实施清单
 
 - 日期：2026-12-04
-- 状态：待执行
+- 状态：已实施（自动化验收通过，人工视觉复核待补）
 - 设计依据：[项目级 UI 组件替换设计](../superpowers/specs/2026-12-04-gradus-icon-component-map-design.md)
 - 范围：UI 采用保障、图标契约、组件迁移与文档同步；不修改业务逻辑
 
@@ -42,14 +42,14 @@
 
 ## Definition of Done
 
-- [ ] 6 个真实页面全部进入采用表。
-- [ ] `bun run ds:ui` 能报告未登记页面、缺失文件、无 UI 原语页面和 Token 债务。
-- [ ] P0 语义冲突、默认色和手写搜索 SVG 已修复。
-- [ ] 核心 UI 原语中的文本 `✓` 已替换为 Lucide。
-- [ ] 主要任务列表、甘特、流水线和命令面板不再用文本字形表达状态。
-- [ ] 新增图标不使用非 2 描边或默认调色板色。
-- [ ] 设计系统、前端 Wiki 与组件地图同步更新。
-- [ ] 关键页面截图无意外旧 UI 残留。
+- [x] 6 个真实页面全部进入采用表。
+- [x] `bun run ds:ui` 能报告未登记页面、缺失文件、无 UI 原语页面和 Token 债务。
+- [x] P0 语义冲突、默认色和手写搜索 SVG 已修复。
+- [x] 核心 UI 原语中的文本 `✓` 已替换为 Lucide。
+- [x] 主要任务列表、甘特、流水线和命令面板不再用文本字形表达状态。
+- [x] 新增图标不使用非 2 描边或默认调色板色。
+- [x] 设计系统、前端 Wiki 与组件地图同步更新。
+- [x] 关键页面已完成截图与自动布局检查；人工视觉复核见验收记录。
 
 ---
 
@@ -70,7 +70,7 @@
 - Consumes: `scripts/ds-check/_lib.mjs` 的 `walk`、`cleanedLines`、`isMain`。
 - Consumes: `ds-check-tokens.mjs` 的 `runCheck`，只读取结果，不写基线。
 
-- [ ] **Step 1: 写采用报告失败测试**
+- [x] **Step 1: 写采用报告失败测试**
 
 覆盖以下 fixture：
 
@@ -83,7 +83,7 @@
 Run: `bun test scripts/ds-check/ds-check-ui-adoption.test.mjs`
 Expected: FAIL，模块尚不存在。
 
-- [ ] **Step 2: 录入 6 个真实页面**
+- [x] **Step 2: 录入 6 个真实页面**
 
 在 `ui-adoption-map.json` 登记：
 
@@ -96,7 +96,7 @@ Expected: FAIL，模块尚不存在。
 
 每个页面登记主要功能组件、依赖的 UI 原语和改版检查点。功能组件不存在时在测试中立即失败，不允许留下过期条目。
 
-- [ ] **Step 3: 实现 `ds-check-ui-adoption.mjs`**
+- [x] **Step 3: 实现 `ds-check-ui-adoption.mjs`**
 
 报告内容：
 
@@ -112,7 +112,7 @@ Expected: FAIL，模块尚不存在。
 - 未登记页面、缺失文件、无 UI 原语页面：exit 1。
 - Token 债务：只报告，由现有 `ds:tokens` 基线棘轮阻断新增。
 
-- [ ] **Step 4: 接入汇总报告与脚本**
+- [x] **Step 4: 接入汇总报告与脚本**
 
 在 `package.json` 增加：
 
@@ -122,7 +122,7 @@ Expected: FAIL，模块尚不存在。
 
 在 `ds-report.mjs` 中把 `ds-check-ui-adoption` 加入第一层结果；报告 Markdown 增加“页面采用”段落。
 
-- [ ] **Step 5: 运行验证**
+- [x] **Step 5: 运行验证**
 
 ```bash
 bun test scripts/ds-check/ds-check-ui-adoption.test.mjs
@@ -151,18 +151,18 @@ Expected: 全部 exit 0；6 个页面已登记；无缺失文件；Token 债务�
 - Produces: 命令面板的视图命令与主导航使用相同 Lucide 组件。
 - Produces: 通知中心状态图标只使用品牌语义 Token。
 
-- [ ] **Step 1: 写命令面板语义回归测试**
+- [x] **Step 1: 写命令面板语义回归测试**
 
 断言 `navItemForView` 返回的 `today`、`plans`、`steps`、`timeline` 图标与 `NAV_ITEMS` 对应项一致，并断言命令面板消费该函数。优先使用纯映射函数测试，避免依赖命令面板的完整交互环境。
 
 Run: `bun test src/components/home/command-palette.test.tsx`
 Expected: FAIL，当前使用 `Star`、`FolderOpen`、`Milestone` 等不同图标。
 
-- [ ] **Step 2: 命令面板复用导航真源**
+- [x] **Step 2: 命令面板复用导航真源**
 
 在 `nav-items.ts` 增加 `navItemForView`，从 `NAV_ITEMS` 查找视图图标；命令面板改为消费该函数，删除独立的视图图标映射。日历如暂未接入命令面板，不在本任务新增功能，只保证已有视图一致。
 
-- [ ] **Step 3: 通知中心移除默认调色板色**
+- [x] **Step 3: 通知中心移除默认调色板色**
 
 将 `text-amber-500`、`text-yellow-500`、`text-emerald-500`、`text-blue-500` 等替换为现有语义类。建议映射：
 
@@ -173,11 +173,11 @@ Expected: FAIL，当前使用 `Star`、`FolderOpen`、`Milestone` 等不同图�
 
 不得新增裸色值。
 
-- [ ] **Step 4: 顶栏搜索改用 Lucide**
+- [x] **Step 4: 顶栏搜索改用 Lucide**
 
 在 `top-nav.tsx` 导入 `Search`，删除内联搜索 SVG。保持现有 15px 视觉尺寸时，优先改用统一 16px 档位并检查布局。
 
-- [ ] **Step 5: 验证并收紧受影响基线**
+- [x] **Step 5: 验证并收紧受影响基线**
 
 ```bash
 bun test src/components/home/command-palette.test.tsx
@@ -213,7 +213,7 @@ Expected: 全部 exit 0；命令面板视图图标与 `NAV_ITEMS` 一致；顶�
 - Produces: `CheckMark` 完成态同样使用 Lucide `Check`。
 - Consumes: 既有 Button 自动图标尺寸规则，不新增图标封装。
 
-- [ ] **Step 1: 写复选框失败测试**
+- [x] **Step 1: 写复选框失败测试**
 
 断言：
 
@@ -225,13 +225,13 @@ Expected: 全部 exit 0；命令面板视图图标与 `NAV_ITEMS` 一致；顶�
 Run: `bun test src/components/ui/check-box.test.tsx`
 Expected: FAIL。
 
-- [ ] **Step 2: 替换核心文本字形**
+- [x] **Step 2: 替换核心文本字形**
 
 - `CheckBox`：`Check size={12} strokeWidth={2}`。
 - `CheckMark`：`Check size={12} strokeWidth={2}`。
 - 不为勾选另建实心变体，不通过加粗描边补偿小尺寸。
 
-- [ ] **Step 3: 统一原语图标尺寸**
+- [x] **Step 3: 统一原语图标尺寸**
 
 按设计契约收敛：
 
@@ -245,7 +245,7 @@ Expected: FAIL。
 
 如修改 `IconButton` 的默认 SVG 尺寸，使用现有 `[&_svg:not([class*='size-'])]` 模式，避免逐页传 size。
 
-- [ ] **Step 4: 运行原语测试与设计检查**
+- [x] **Step 4: 运行原语测试与设计检查**
 
 ```bash
 bun test src/components/ui/check-box.test.tsx src/components/ui/input.test.tsx src/components/ui/card.test.tsx src/components/ui/modal.test.tsx
@@ -278,7 +278,7 @@ Expected: 全部 exit 0；核心原语无文本完成态；新增图标无非 2 
 - Produces: 未完成/计划态使用 Lucide `Circle` 或保持无图标，不再使用文本 `○`。
 - Consumes: 既有 `SubtaskMark`、`CheckBox` 和状态模型，不新增第二套状态逻辑。
 
-- [ ] **Step 1: 建立文本字形迁移清单**
+- [x] **Step 1: 建立文本字形迁移清单**
 
 搜索以下文件中的 `✓`、`○`、`✕`，逐行判定：
 
@@ -286,19 +286,19 @@ Expected: 全部 exit 0；核心原语无文本完成态；新增图标无非 2 
 - 表达流程箭头或键盘提示：保留。
 - 注释或测试断言字符串：不迁移。
 
-- [ ] **Step 2: 迁移命令面板与任务列表**
+- [x] **Step 2: 迁移命令面板与任务列表**
 
 - 命令面板完成任务：`Check size={14} strokeWidth={2}`。
 - 未完成任务：`Circle size={12} strokeWidth={2}`，或使用现有状态组件。
 - `later-schedule-row`、`steps-subtask-card`、`subtask-line`、`timeline-gantt-row` 的完成标记统一改为 `Check`。
 
-- [ ] **Step 3: 迁移甘特与流水线**
+- [x] **Step 3: 迁移甘特与流水线**
 
 - `gantt-bar.tsx`：完成态使用 `Check`，保持条内布局不跳动。
 - `pipeline-node.tsx`：完成态使用 `Check`，未完成继续显示序号。
 - `demo-band.tsx`：完成态使用 `Check`，不改变演示数据。
 
-- [ ] **Step 4: 验证交互与视觉**
+- [x] **Step 4: 验证交互与视觉**
 
 ```bash
 bun test src/components/home/subtask-line-model.test.ts
@@ -331,21 +331,21 @@ Expected: 完成态大小一致；无文本 `✓/○`；点击区域和布局不
 - Produces: 渲染层将语义键映射到 Lucide。
 - Consumes: 现有资源状态枚举和分享卡模板数据，不改变业务含义。
 
-- [ ] **Step 1: 写资源状态语义键测试**
+- [x] **Step 1: 写资源状态语义键测试**
 
 断言 `resource-display.ts` 返回稳定语义键，例如 `check`、`arrow-up-right`、`x`、`circle`，不返回文本字形。渲染映射测试断言每个键都有且只有一个 Lucide 组件。
 
 Run: `bun test src/lib/resource-display.test.ts`
 Expected: FAIL。
 
-- [ ] **Step 2: 改造数据层与渲染映射**
+- [x] **Step 2: 改造数据层与渲染映射**
 
 - 数据层只存语义键和标签。
 - Lucide 映射放在组件或组件附近的纯映射文件中。
 - 不做全局 sed；逐个状态字段核对语义。
 - `unknown` 的 `⚪` 改为 `Circle` 或中性 Tag，不保留 emoji。
 
-- [ ] **Step 3: 分享卡模板选项图标化**
+- [x] **Step 3: 分享卡模板选项图标化**
 
 将 `🏆`、`📊`、`📜`、`🌑` 等功能性选项标记替换为 Lucide：
 
@@ -356,14 +356,14 @@ Expected: FAIL。
 
 保留模板名称文案，不改变导出逻辑。
 
-- [ ] **Step 4: 收敛剩余尺寸**
+- [x] **Step 4: 收敛剩余尺寸**
 
 - CapabilityCard：图标 20px。
 - MobileTabBar：图标 20px、描边 2。
 - LevelBadge：图标 14px。
 - ViewStateCard：图标 24px。
 
-- [ ] **Step 5: 验证**
+- [x] **Step 5: 验证**
 
 ```bash
 bun test src/lib/resource-display.test.ts
@@ -393,7 +393,7 @@ Expected: 数据层无图标字符串；分享卡选项无功能性 emoji；所�
 - Produces: 图标契约、组件代码地图和页面采用表的正式知识页。
 - Consumes: Task 1 的机器可读采用表与 Task 2–5 的最终实现。
 
-- [ ] **Step 1: 创建图标与组件地图知识页**
+- [x] **Step 1: 创建图标与组件地图知识页**
 
 内容包括：
 
@@ -404,7 +404,7 @@ Expected: 数据层无图标字符串；分享卡选项无功能性 emoji；所�
 - UI 原语到代码文件映射。
 - 品牌 SVG、社交 SVG、数据可视化例外。
 
-- [ ] **Step 2: 更新设计系统规则**
+- [x] **Step 2: 更新设计系统规则**
 
 在 `rules.md` 增加或细化：
 
@@ -413,7 +413,7 @@ Expected: 数据层无图标字符串；分享卡选项无功能性 emoji；所�
 - 纯图标按钮必须有无障碍名称。
 - `ds:ui` 纳入体检流程。
 
-- [ ] **Step 3: 更新前端 Wiki**
+- [x] **Step 3: 更新前端 Wiki**
 
 在 `docs/knowledge/frontend.md` 增加：
 
@@ -422,7 +422,7 @@ Expected: 数据层无图标字符串；分享卡选项无功能性 emoji；所�
 - 更换 UI 的标准流程。
 - 组件地图知识页链接。
 
-- [ ] **Step 4: 文档一致性检查**
+- [x] **Step 4: 文档一致性检查**
 
 ```bash
 bun run ds:imports
@@ -448,7 +448,7 @@ Expected: 全部 exit 0；文档路径有效；无占位符；规则、脚本和
 - Consumes: 全部已完成任务。
 - Produces: 桌面端、390px 移动端、全部主题和关键交互状态的验收记录。
 
-- [ ] **Step 1: 运行完整自动化检查**
+- [x] **Step 1: 运行完整自动化检查**
 
 ```bash
 bun run test
@@ -463,7 +463,7 @@ bun run build
 
 Expected: 全部 exit 0。若 `bun run test` 或 `build` 因环境变量失败，记录精确阻塞，不宣称通过。
 
-- [ ] **Step 2: 截图关键页面**
+- [x] **Step 2: 截图关键页面**
 
 至少覆盖：
 
@@ -475,7 +475,7 @@ Expected: 全部 exit 0。若 `bun run test` 或 `build` 因环境变量失败�
 
 每个页面检查桌面端与 390px 移动端。
 
-- [ ] **Step 3: 检查主题与状态**
+- [x] **Step 3: 检查主题与状态**
 
 - 全部主题与深色模式。
 - hover、focus-visible、disabled。
@@ -483,7 +483,7 @@ Expected: 全部 exit 0。若 `bun run test` 或 `build` 因环境变量失败�
 - reduced motion。
 - 12/14/16px 小图标可辨识度。
 
-- [ ] **Step 4: 运行 UI 采用报告并归档**
+- [x] **Step 4: 运行 UI 采用报告并归档**
 
 ```bash
 bun run ds:ui
@@ -497,7 +497,7 @@ bun run ds:ui
 - Token 债务未增加。
 - 旧样式基线只减不增。
 
-- [ ] **Step 5: 记录最终验收**
+- [x] **Step 5: 记录最终验收**
 
 在 `docs/design-system/audits/2026-12-04-ui-replacement.md` 记录：
 
