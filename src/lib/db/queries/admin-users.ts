@@ -59,8 +59,9 @@ export async function listAdminUsers(
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
 
   // 访客临时账号由 middleware 自动创建，数量远多于真实用户；默认折叠，
-  // 否则后台列表会被 temp-xxx@anon.local 淹没。
-  const tempClause = options.includeTemp
+  // 否则后台列表会被 temp-xxx@anon.local 淹没。带关键词搜索时不过滤，
+  // 让管理员能按邮箱直接定位某个访客号。
+  const tempClause = options.includeTemp || keyword
     ? undefined
     : sql`(${users.email} IS NULL OR (${users.email} NOT LIKE 'temp-%' AND ${users.email} NOT LIKE '%@anon.local'))`;
 
@@ -179,8 +180,9 @@ export class AdminAccountError extends Error {
 }
 
 export interface CreateAccountInput {
-  email: string;
-  password: string;
+  accountType: "normal" | "temp";
+  email?: string;
+  password?: string;
   name?: string | null;
   membershipTier: "free" | "pro" | "premium";
   membershipDays: number;
@@ -189,7 +191,10 @@ export interface CreateAccountInput {
 
 export async function createAdminAccount(input: CreateAccountInput): Promise<AdminUserRow> {
   await ensureSchema().catch(() => undefined);
-  const email = input.email.trim();
+  const isTemp = input.accountType === "temp";
+  const email = isTemp
+    ? `temp-admin-${randomUUID().slice(0, 8)}@anon.local`
+    : (input.email ?? "").trim();
   const emailLower = email.toLowerCase();
 
   const existing = await db
@@ -202,9 +207,10 @@ export async function createAdminAccount(input: CreateAccountInput): Promise<Adm
   }
 
   const id = randomUUID();
-  const passwordHash = await hashPassword(input.password);
+  const passwordHash = isTemp ? "" : await hashPassword(input.password ?? "");
+  const membershipTier = isTemp ? "free" : input.membershipTier;
   const expiresAt =
-    input.membershipDays > 0 && input.membershipTier !== "free"
+    !isTemp && input.membershipDays > 0 && membershipTier !== "free"
       ? new Date(Date.now() + input.membershipDays * 24 * 60 * 60 * 1000)
       : null;
 
@@ -214,19 +220,20 @@ export async function createAdminAccount(input: CreateAccountInput): Promise<Adm
       id,
       email,
       emailLower,
-      name: input.name?.trim() || null,
+      name: input.name?.trim() || (isTemp ? "临时测试账号" : null),
       passwordHash,
-      membershipTier: input.membershipTier,
+      membershipTier,
       membershipExpiresAt: expiresAt,
     })
     .returning();
 
-  if (input.credits > 0) {
+  const credits = isTemp ? 0 : input.credits;
+  if (credits > 0) {
     await db.insert(aiCreditGrants).values({
       userId: id,
       source: "admin",
-      total: input.credits,
-      remaining: input.credits,
+      total: credits,
+      remaining: credits,
       expiresAt: null,
     });
   }
@@ -240,8 +247,28 @@ export async function createAdminAccount(input: CreateAccountInput): Promise<Adm
     membershipExpiresAt: toIso(created.membershipExpiresAt),
     createdAt: toIso(created.createdAt) ?? new Date().toISOString(),
     taskCount: 0,
-    creditBalance: input.credits > 0 ? input.credits : 0,
+    creditBalance: credits > 0 ? credits : 0,
   };
+}
+
+/** 访客临时账号判定，与 membership/quota.ts 同口径。 */
+export async function getGuestSessionTarget(userId: string) {
+  const [row] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      name: users.name,
+      passwordHash: users.passwordHash,
+      sessionVersion: users.sessionVersion,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row) return null;
+  const isGuest =
+    row.passwordHash === "" &&
+    (!row.email || row.email.startsWith("temp-") || row.email.includes("@anon.local"));
+  return { ...row, isGuest };
 }
 
 async function requireTarget(userId: string) {

@@ -12,9 +12,27 @@ describe("创建测试账号的入参约束", () => {
       email: "test-01@example.com",
       password: "Gradus-test-2026",
     });
+    expect(parsed.accountType).toBe("normal");
     expect(parsed.membershipTier).toBe("free");
     expect(parsed.membershipDays).toBe(0);
     expect(parsed.credits).toBe(0);
+  });
+
+  it("临时用户不需要邮箱和密码", () => {
+    const parsed = createAccountSchema.safeParse({ accountType: "temp" });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("临时用户不接受会员等级和额度", () => {
+    expect(
+      createAccountSchema.safeParse({ accountType: "temp", membershipTier: "pro" }).success,
+    ).toBe(false);
+    expect(createAccountSchema.safeParse({ accountType: "temp", credits: 5 }).success).toBe(false);
+  });
+
+  it("普通用户必须给邮箱和密码", () => {
+    expect(createAccountSchema.safeParse({ accountType: "normal" }).success).toBe(false);
+    expect(createAccountSchema.safeParse({ accountType: "normal", email: "a@b.co" }).success).toBe(false);
   });
 
   it("拒绝不合法邮箱和过短密码", () => {

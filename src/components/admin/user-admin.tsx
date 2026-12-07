@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, RefreshCw, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { ArrowRightLeft, KeyRound, RefreshCw, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -120,6 +120,7 @@ export function UserAdmin() {
   const [detailNonce, setDetailNonce] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<AdminUser | null>(null);
+  const [switchTarget, setSwitchTarget] = React.useState<AdminUser | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -225,6 +226,27 @@ export function UserAdmin() {
       refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "网络异常，请稍后重试");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function switchIdentity() {
+    if (!switchTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/users/${switchTarget.id}/session`, { method: "POST" });
+      const data = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "切换身份失败");
+        setSwitchTarget(null);
+        return;
+      }
+      window.location.href = data.redirect ?? "/app";
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "网络异常，请稍后重试");
+      setSwitchTarget(null);
     } finally {
       setBusy(false);
     }
@@ -504,6 +526,24 @@ export function UserAdmin() {
                 onUnban={async () => runAction(detail.user.id, { action: "unban" }, "账号已恢复")}
               />
 
+              {isGuestAccount(detail.user) ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-field border border-bd-card bg-cream-light px-3 py-2.5">
+                  <p className="max-w-[440px] text-micro text-text-2">
+                    访客临时账号没有密码。切换后当前管理员会话会被替换，回后台需要重新登录。
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    disabled={busy}
+                    onClick={() => setSwitchTarget(detail.user)}
+                  >
+                    <ArrowRightLeft size={13} aria-hidden="true" />
+                    以访客身份进入工作区
+                  </Button>
+                </div>
+              ) : null}
+
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-field border border-error/20 bg-error-soft px-3 py-2.5">
                 <p className="text-micro text-error">
                   删除会连同任务、额度、通知一起移除，无法恢复。
@@ -525,6 +565,20 @@ export function UserAdmin() {
       </Modal>
 
       <ConfirmDialog
+        open={Boolean(switchTarget)}
+        onClose={() => setSwitchTarget(null)}
+        onConfirm={switchIdentity}
+        title="切换到访客身份？"
+        message={
+          switchTarget
+            ? `将以 ${switchTarget.name || switchTarget.email || switchTarget.id} 的身份打开工作区，当前管理员会话会被替换。`
+            : undefined
+        }
+        hint="看完访客界面后，用管理员邮箱重新登录即可回到后台。"
+        confirmLabel="切换过去"
+      />
+
+      <ConfirmDialog
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
@@ -539,6 +593,12 @@ export function UserAdmin() {
         destructive
       />
     </div>
+  );
+}
+
+function isGuestAccount(user: { email: string | null }): boolean {
+  return Boolean(
+    user.email && (user.email.startsWith("temp-") || user.email.includes("@anon.local")),
   );
 }
 
@@ -820,6 +880,7 @@ function CreateAccountForm({
   onError: (message: string) => void;
   setBusy: (value: boolean) => void;
 }) {
+  const [accountType, setAccountType] = React.useState<"normal" | "temp">("normal");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [name, setName] = React.useState("");
@@ -827,14 +888,16 @@ function CreateAccountForm({
   const [days, setDays] = React.useState("30");
   const [credits, setCredits] = React.useState("10");
 
+  const isTemp = accountType === "temp";
   const dayCount = Number(days);
   const creditCount = Number(credits);
-  const canSubmit =
-    email.trim().length > 2 &&
-    password.trim().length >= 8 &&
-    Number.isFinite(creditCount) &&
-    creditCount >= 0 &&
-    (tier === "free" || (Number.isFinite(dayCount) && dayCount >= 1));
+  const canSubmit = isTemp
+    ? true
+    : email.trim().length > 2 &&
+      password.trim().length >= 8 &&
+      Number.isFinite(creditCount) &&
+      creditCount >= 0 &&
+      (tier === "free" || (Number.isFinite(dayCount) && dayCount >= 1));
 
   async function submit() {
     if (!canSubmit) return;
@@ -844,12 +907,13 @@ function CreateAccountForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim(),
-          password: password.trim(),
+          accountType,
+          email: isTemp ? undefined : email.trim(),
+          password: isTemp ? undefined : password.trim(),
           name: name.trim() || undefined,
-          membershipTier: tier,
-          membershipDays: tier === "free" ? 0 : Math.round(dayCount),
-          credits: Math.round(creditCount),
+          membershipTier: isTemp ? "free" : tier,
+          membershipDays: isTemp || tier === "free" ? 0 : Math.round(dayCount),
+          credits: isTemp ? 0 : Math.round(creditCount),
         }),
       });
       const data = (await res.json()) as { ok?: boolean; user?: AdminUser; error?: string };
@@ -857,7 +921,11 @@ function CreateAccountForm({
         onError(data.error ?? "创建账号失败");
         return;
       }
-      onCreated(`已创建测试账号 ${data.user?.email ?? email.trim()}`);
+      onCreated(
+        isTemp
+          ? `已创建访客临时账号 ${data.user?.email ?? ""}`
+          : `已创建测试账号 ${data.user?.email ?? email.trim()}`,
+      );
     } catch (err) {
       onError(err instanceof Error ? err.message : "网络异常，请稍后重试");
     } finally {
@@ -867,75 +935,120 @@ function CreateAccountForm({
 
   return (
     <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-micro text-text-3">邮箱</span>
-          <Input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="test-01@example.com"
-            className="h-11 text-caption"
-            autoComplete="off"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-micro text-text-3">初始密码（至少 8 位）</span>
-          <Input
-            type="text"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Gradus-test-2026"
-            className="h-11 text-caption"
-            autoComplete="new-password"
-          />
-        </label>
+        <fieldset className="space-y-1.5">
+          <legend className="text-micro text-text-3">账号类型</legend>
+          <div className="flex flex-wrap gap-2">
+            {([
+              { value: "normal", label: "普通用户", hint: "邮箱加密码，可正常登录" },
+              { value: "temp", label: "临时用户", hint: "无密码，访客身份，用完可删" },
+            ] as const).map((option) => {
+              const active = accountType === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setAccountType(option.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    "rounded-field border px-3 py-2 text-left transition-colors duration-150",
+                    active
+                      ? "border-ink bg-cream-light text-ink"
+                      : "border-bd-card bg-card text-text-2 hover:border-bd-check",
+                  )}
+                >
+                  <span className="block text-caption font-bold">{option.label}</span>
+                  <span className="block text-micro text-text-3">{option.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {isTemp ? (
+          <p className="rounded-field border border-bd-card bg-cream-light px-3 py-2 text-micro leading-relaxed text-text-2">
+            临时用户没有密码和邮箱，创建后可在详情里切换到该身份，用来复现访客能看到的界面与配额。
+          </p>
+        ) : null}
+
+        {isTemp ? null : (
+          <>
+            <label className="block space-y-1">
+              <span className="text-micro text-text-3">邮箱</span>
+              <Input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="test-01@example.com"
+                className="h-11 text-caption"
+                autoComplete="off"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-micro text-text-3">初始密码（至少 8 位）</span>
+              <Input
+                type="text"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Gradus-test-2026"
+                className="h-11 text-caption"
+                autoComplete="new-password"
+              />
+            </label>
+          </>
+        )}
+
         <label className="block space-y-1">
           <span className="text-micro text-text-3">昵称（可选）</span>
           <Input
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="测试同学"
+            placeholder={isTemp ? "留空则显示「临时测试账号」" : "测试同学"}
             className="h-11 text-caption"
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-micro text-text-3">会员等级</span>
-            <select
-              className={cn(selectClass, "w-full")}
-              value={tier}
-              onChange={(event) => setTier(event.target.value as "free" | "pro" | "premium")}
-            >
-              <option value="free">普通</option>
-              <option value="pro">专业版</option>
-              <option value="premium">尊享版</option>
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-micro text-text-3">有效天数</span>
-            <Input
-              type="number"
-              min={1}
-              max={3650}
-              value={days}
-              onChange={(event) => setDays(event.target.value)}
-              className="h-11 text-caption"
-              disabled={tier === "free"}
-            />
-          </label>
-        </div>
-        <label className="block space-y-1">
-          <span className="text-micro text-text-3">赠送 AI 规划次数</span>
-          <Input
-            type="number"
-            min={0}
-            max={100000}
-            value={credits}
-            onChange={(event) => setCredits(event.target.value)}
-            className="h-11 text-caption"
-          />
-        </label>
+
+        {isTemp ? null : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-micro text-text-3">会员等级</span>
+                <select
+                  className={cn(selectClass, "w-full")}
+                  value={tier}
+                  onChange={(event) => setTier(event.target.value as "free" | "pro" | "premium")}
+                >
+                  <option value="free">普通</option>
+                  <option value="pro">专业版</option>
+                  <option value="premium">尊享版</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-micro text-text-3">有效天数</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  value={days}
+                  onChange={(event) => setDays(event.target.value)}
+                  className="h-11 text-caption"
+                  disabled={tier === "free"}
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-micro text-text-3">赠送 AI 规划次数</span>
+              <Input
+                type="number"
+                min={0}
+                max={100000}
+                value={credits}
+                onChange={(event) => setCredits(event.target.value)}
+                className="h-11 text-caption"
+              />
+            </label>
+          </>
+        )}
 
         <div className="flex items-center justify-end gap-2 border-t border-bd-card pt-3">
           <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>

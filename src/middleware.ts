@@ -28,7 +28,7 @@ import { readSessionCookieFromRequest, buildSetSessionCookie } from "@/lib/auth/
 export const config = {
   matcher: [
     // OAuth redirects own their cookies; other public auth/cron endpoints are excluded too.
-    "/api/((?!auth/register|auth/login|auth/oauth/|auth/reset-password|user/account/|notifications/cron|cron/resource-recheck|calendar/subscribe|payments/alipay/notify).*)",
+    "/api/((?!auth/register|auth/login|auth/oauth/|auth/reset-password|user/account/|notifications/cron|cron/resource-recheck|calendar/subscribe|payments/alipay/notify|admin/users/[^/]+/session).*)",
   ],
 };
 

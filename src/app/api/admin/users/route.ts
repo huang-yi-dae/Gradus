@@ -54,7 +54,8 @@ export async function POST(request: Request) {
   }
 
   const adminEmail = configuredAdminEmail();
-  if (adminEmail && parsed.data.email.trim().toLowerCase() === adminEmail) {
+  const requestedEmail = parsed.data.email?.trim().toLowerCase();
+  if (adminEmail && requestedEmail && requestedEmail === adminEmail) {
     return NextResponse.json(
       { ok: false, error: "该邮箱是管理员保留邮箱，请换一个测试邮箱" },
       { status: 400, headers },
