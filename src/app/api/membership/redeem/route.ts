@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { redeemMembershipCode } from "@/lib/membership/redeem";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { invalidateMembershipSnapshot } from "@/lib/membership/snapshot-cache";
+import { invalidateWatchaQuotaBalance } from "@/lib/commerce/watcha-quota";
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -29,6 +31,10 @@ export async function POST(request: NextRequest) {
   if (!result.ok) {
     return NextResponse.json(result, { status: 400 });
   }
+
+  // 权益刚变：把会员快照与第三方余额缓存一起作废，随后的刷新要看到新档位
+  invalidateMembershipSnapshot(auth.user.id);
+  invalidateWatchaQuotaBalance(auth.user.id);
 
   return NextResponse.json(result, { status: 200 });
 }

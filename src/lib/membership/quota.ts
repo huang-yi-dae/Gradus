@@ -393,13 +393,21 @@ export interface UserQuotaSummary {
   };
 }
 
-export async function getUserQuotaSummary(userId: string): Promise<UserQuotaSummary> {
-  const user = await getUserById(userId);
+/**
+ * 汇总配额。`preloadedUser` 给已经拿到用户行的调用方用（例如 route 里 requireAuth
+ * 刚查过），省掉一次重复查询；两者一起并行发出，不必等用户行回来再数任务。
+ */
+export async function getUserQuotaSummary(
+  userId: string,
+  preloadedUser?: User | null,
+): Promise<UserQuotaSummary> {
+  const [user, taskCount] = await Promise.all([
+    preloadedUser === undefined ? getUserById(userId) : Promise.resolve(preloadedUser ?? undefined),
+    countUnarchivedPlans(userId),
+  ]);
   const tier = getUserEffectiveTier(user);
   const tierConfig = TIER_CONFIGS[tier];
   const todayStr = getBeijingDateString();
-
-  const taskCount = await countUnarchivedPlans(userId);
 
   let genCount = user?.aiGenerateCount ?? 0;
   let adjCount = user?.aiAdjustCount ?? 0;

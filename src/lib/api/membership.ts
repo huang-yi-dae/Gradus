@@ -29,9 +29,13 @@ export interface MembershipResponse {
   }>;
 }
 
-export async function fetchUserMembership(): Promise<MembershipResponse | null> {
+/**
+ * 拉取会员快照。服务端有 10 秒快照缓存，`fresh` 用于「刚付完款 / 刚兑换」这类
+ * 必须看到最新余额的场景，绕过服务端与第三方余额缓存。
+ */
+export async function fetchUserMembership(options: { fresh?: boolean } = {}): Promise<MembershipResponse | null> {
   try {
-    const res = await request("/api/user/membership");
+    const res = await request(options.fresh ? "/api/user/membership?fresh=1" : "/api/user/membership");
     if (!res.ok) return null;
     const json = (await res.json()) as MembershipResponse;
     return json.ok ? json : null;

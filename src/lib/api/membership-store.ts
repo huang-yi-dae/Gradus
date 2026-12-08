@@ -68,7 +68,7 @@ export function refreshMembership(
   emit({ userId, data: cached, loading: true, error: false });
 
   const entry = { userId, rerun: false } as NonNullable<typeof inflight>;
-  const promise = fetchUserMembership()
+  const promise = fetchUserMembership({ fresh: options.rerun === true })
     .then((data) => {
       if (snapshot.userId !== userId) return data;
       emit({
