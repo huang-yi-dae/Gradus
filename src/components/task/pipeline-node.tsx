@@ -32,7 +32,7 @@ export function PipelineNode({ index, state, name, eyebrow }: PipelineNodeProps)
         className={cn(
           "grid h-9 w-9 place-items-center rounded-full hairline font-mono text-body font-bold not-italic",
           "motion-safe:transition-[background-color,border-color,color,box-shadow] duration-300 ease-out",
-          state === "todo" && "border-bd-check bg-white text-text-3",
+          state === "todo" && "border-bd-check bg-card text-text-3",
           state === "done" && "border-ink bg-ink text-cream",
           state === "failed" && "border-error bg-card text-error",
           state === "live" &&

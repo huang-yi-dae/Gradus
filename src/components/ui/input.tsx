@@ -30,7 +30,7 @@ export function Input({
         "w-full rounded-field border px-4 outline-none",
         onDark
           ? "border-bd-dark bg-on-dark/5 text-on-dark placeholder:text-on-dark-3 focus:border-accent focus:bg-on-dark/10"
-          : "border-bd-field bg-cream-light text-ink placeholder:text-text-3 focus:border-ink focus:bg-white focus:shadow-[0_0_0_3px_rgba(245,197,24,.28)]",
+          : "border-bd-field bg-cream-light text-ink placeholder:text-text-3 focus:border-ink focus:bg-popover focus:shadow-[0_0_0_3px_rgba(245,197,24,.28)]",
         "transition-[border-color,background-color,box-shadow] duration-[.16s] ease-out",
         size === "default" && "h-11 text-body-lg",
         size === "lg" && "h-14 text-base",
@@ -60,7 +60,7 @@ export function Textarea({
         "w-full rounded-field border px-4 py-3 text-body-lg leading-[1.6] outline-none resize-none",
         onDark
           ? "border-bd-dark bg-on-dark/5 text-on-dark placeholder:text-on-dark-3 focus:border-accent focus:bg-on-dark/10 focus:shadow-[0_0_0_3px_rgba(245,197,24,.28)]"
-          : "border-bd-field bg-cream-light text-ink placeholder:text-text-3 focus:border-ink focus:bg-white focus:shadow-[0_0_0_3px_rgba(245,197,24,.28)]",
+          : "border-bd-field bg-cream-light text-ink placeholder:text-text-3 focus:border-ink focus:bg-popover focus:shadow-[0_0_0_3px_rgba(245,197,24,.28)]",
         "transition-[border-color,background-color,box-shadow] duration-[.16s] ease-out",
         invalid && (onDark
           ? "border-error-on-dark focus:border-error-on-dark"

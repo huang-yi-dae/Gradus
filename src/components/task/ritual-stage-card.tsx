@@ -47,7 +47,7 @@ export function RitualStageCard({ phase, goal, failedFrom }: RitualStageCardProp
       <p className="mt-1 text-body leading-[20px] text-text-2">{zh ? stage.desc.replace("Bloom ", "布鲁姆").replace("URL ", "链接") : stage.desc}</p>
       <div className="mt-[11px] grid grid-cols-3 gap-px overflow-hidden rounded-icon border border-bd-field bg-bd-field">
         {stats.map((s) => (
-          <div key={s.label} className="min-w-0 bg-white p-[7px] text-center">
+          <div key={s.label} className="min-w-0 bg-card p-[7px] text-center">
             <b className="block truncate text-body font-bold">{s.value}</b>
             <Mono className="mt-[3px] block text-2xs text-text-3">{s.label}</Mono>
           </div>

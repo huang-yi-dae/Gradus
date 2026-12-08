@@ -34,14 +34,9 @@ function cssBlockVars(selector: RegExp): Record<string, string> {
 }
 
 const LIGHT = cssBlockVars(/^:root\s*\{[\s\S]*?\n\}/m);
-// CSS 自定义属性有继承：.dark 与各 data-theme 块只覆盖列出的变量，
-// 未列出的（如 --accent、--accent-ink）沿用 :root。这里显式合并出「有效值」。
+// CSS 自定义属性有继承：.dark 块只覆盖列出的变量，
+// 未列出的沿用 :root。这里显式合并出「有效值」。
 const DARK = { ...LIGHT, ...cssBlockVars(/^\.dark\s*\{[\s\S]*?\n\}/m) };
-const THEMED = {
-  forest: { ...LIGHT, ...cssBlockVars(/:root\[data-theme="forest"\]\s*\{[\s\S]*?\n\}/) },
-  ocean: { ...LIGHT, ...cssBlockVars(/:root\[data-theme="ocean"\]\s*\{[\s\S]*?\n\}/) },
-  rose: { ...LIGHT, ...cssBlockVars(/:root\[data-theme="rose"\]\s*\{[\s\S]*?\n\}/) },
-};
 
 /** 去掉行/块注释，避免文档注释里的示例 var(--x, …) 被误当成真源引用 */
 function stripComments(src: string): string {
@@ -136,9 +131,13 @@ describe("theme-config.ts ↔ globals.css 主题块", () => {
 
   test("cream ↔ :root", () => check("cream", THEMES.cream, LIGHT));
   test("ink ↔ .dark", () => check("ink", THEMES.ink, DARK));
-  test("forest ↔ [data-theme=forest]", () => check("forest", THEMES.forest, THEMED.forest));
-  test("ocean ↔ [data-theme=ocean]", () => check("ocean", THEMES.ocean, THEMED.ocean));
-  test("rose ↔ [data-theme=rose]", () => check("rose", THEMES.rose, THEMED.rose));
+
+  test("主题只保留奶油本色与墨黑暗面两档", () => {
+    expect(Object.keys(THEMES).sort()).toEqual(["cream", "ink"]);
+    for (const dead of ['[data-theme="forest"]', '[data-theme="ocean"]', '[data-theme="rose"]']) {
+      expect(css.includes(dead), `globals.css 仍含 ${dead}`).toBe(false);
+    }
+  });
 
   test("历史别名已清除：globals.css 不再定义 --color-bg 等迁移期变量", () => {
     for (const dead of ["--color-bg:", "--color-surface:", "--color-soft:", "--color-line:", "--color-accent-hover:", "--color-secondary-accent:"]) {

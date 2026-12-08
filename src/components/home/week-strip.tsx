@@ -61,7 +61,7 @@ export function WeekStrip({ rows }: Props) {
                 key={index}
                 className={cn(
                   "border-r border-bd-card px-1.5 py-3 last:border-r-0 sm:px-3",
-                  isToday && "text-cream"
+                  isToday && "text-on-dark"
                 )}
                 style={isToday ? { background: PLAN_CHROMATIC.vermilion } : undefined}
               >

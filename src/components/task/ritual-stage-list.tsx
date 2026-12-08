@@ -40,7 +40,7 @@ export function RitualStageList({ phase, failedFrom }: RitualStageListProps) {
               style={{ animationDelay: `${i * 0.07}s` }}
               className="grid motion-safe:animate-[fadeSlideUp_.34s_ease_both] grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-3 rounded-[11px] border border-bd-card bg-cream-light px-3 py-1.5"
             >
-              <span className="grid h-[27px] w-[27px] place-items-center rounded-tile border border-bd-card bg-white font-mono text-caption font-bold text-text-2">
+              <span className="grid h-[27px] w-[27px] place-items-center rounded-tile border border-bd-card bg-card font-mono text-caption font-bold text-text-2">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="flex min-w-0 items-baseline gap-2.5">

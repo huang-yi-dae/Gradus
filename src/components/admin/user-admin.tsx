@@ -101,7 +101,7 @@ function formatDate(iso: string | null | undefined) {
 
 /** 原生 select 也走同一套描边 token，避免后台出现浏览器默认样式。 */
 const selectClass =
-  "h-11 rounded-field border border-bd-field bg-cream-light px-3 text-caption text-ink outline-none focus:border-ink focus:bg-white";
+  "h-11 rounded-field border border-bd-field bg-cream-light px-3 text-caption text-ink outline-none focus:border-ink focus:bg-popover";
 
 export function UserAdmin() {
   const [queryInput, setQueryInput] = React.useState("");

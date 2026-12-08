@@ -37,7 +37,7 @@ const buttonVariants = cva(
         outline:
           "border-ink bg-transparent text-ink hover:bg-ink hover:text-cream",
         secondary:
-          "bg-cream-light text-ink border-bd-card hover:border-ink hover:bg-white",
+          "bg-cream-light text-ink border-bd-card hover:border-ink hover:bg-popover",
         /** 无底、悬停浅奶油 —— 用于图标按钮与关闭按钮 */
         ghost:
           "border-transparent bg-transparent text-text-2 hover:bg-cream-light hover:text-ink",
@@ -49,7 +49,7 @@ const buttonVariants = cva(
         /** App 内主按钮：radius 12、与 56 高输入框同高（靠 size 先声明才盖得住药丸角） */
         app: "border-ink bg-ink text-cream rounded-field hover:bg-black",
         /** 深底上的奶油按钮 */
-        cream: "border-cream bg-cream text-ink hover:bg-white",
+        cream: "border-cream bg-cream text-ink hover:bg-card",
         /** 深底描边按钮 */
         onDark:
           "border-bd-dark bg-transparent text-on-dark-2 hover:border-on-dark-3 hover:bg-white/5 hover:text-on-dark",

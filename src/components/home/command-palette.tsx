@@ -181,7 +181,7 @@ export function CommandPalette({
     },
     {
       id: "theme-ink",
-      title: zh ? "切换主题：墨黑深色带" : "切换主题：墨黑深色带 (Gradus Ink)",
+      title: zh ? "切换主题：拾级墨黑" : "切换主题：拾级墨黑 (Gradus Ink)",
       category: "系统设置",
       icon: Moon,
       action: () => {

@@ -19,7 +19,7 @@ export function Chip({ className, selected, type, ...props }: ChipProps) {
         "[&_svg:not([class*='size-'])]:size-3.5",
         "border bg-cream-light text-text-2",
         "transition-[border-color,color,background,transform] duration-[.16s] ease-out",
-        "hover:-translate-y-px hover:border-ink hover:bg-white hover:text-ink",
+        "hover:-translate-y-px hover:border-ink hover:bg-card hover:text-ink",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         selected && "border-ink bg-ink text-cream hover:bg-black hover:text-cream",
         className

@@ -62,19 +62,19 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
             <h3 id="appearance-heading" className="text-sm font-black text-ink">{zh ? "外观" : "Appearance"}</h3>
             {!zh && <span className="text-xs text-text-2">选择界面风格</span>}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-label="界面风格">
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="界面风格">
             {(Object.keys(THEMES) as ThemeId[]).map((id) => {
               const theme = THEMES[id];
               const selected = themeId === id;
               return (
                 <button key={id} type="button" onClick={() => setThemeId(id)} aria-pressed={selected}
-                  className="rounded-field border p-3 text-left transition-[border-color,scale] duration-150 hover:scale-[1.01] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  style={{ background: theme.soft, borderColor: selected ? theme.accent : theme.border, boxShadow: selected ? `0 0 0 1px ${theme.accent}` : undefined }}>
+                  className="rounded-field border bg-cream-light p-3 text-left transition-[border-color,scale] duration-150 hover:scale-[1.01] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  style={{ borderColor: selected ? theme.accent : "var(--bd-card)", boxShadow: selected ? `0 0 0 1px ${theme.accent}` : undefined }}>
                   <span className="flex items-center gap-2">
-                    <span className="size-3 rounded-full" style={{ background: theme.accent }} aria-hidden="true" />
-                    <span className="truncate text-xs font-black" style={{ color: theme.ink }}>{zh ? theme.name.split(" (")[0] : theme.nameEn}</span>
+                    <span className="size-6 shrink-0 rounded-tile border" style={{ background: theme.bg, borderColor: theme.line }} aria-hidden="true" />
+                    <span className="truncate text-xs font-black text-ink">{zh ? theme.name.split(" (")[0] : theme.nameEn}</span>
                   </span>
-                  {!zh && <span className="mt-1 block truncate text-[10px]" style={{ color: theme.muted }}>{theme.name}</span>}
+                  <span className="mt-1.5 block truncate text-2xs text-text-3">{theme.tagline}</span>
                 </button>
               );
             })}

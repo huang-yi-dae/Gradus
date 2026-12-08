@@ -27,12 +27,12 @@ export function CheckBox({
       }
       style={{ width: size, height: size }}
       className={cn(
-        "grid shrink-0 place-items-center rounded-tag hairline bg-white",
+        "grid shrink-0 place-items-center rounded-tag hairline bg-card",
         "transition-[background-color,border-color,transform] duration-[.16s] ease-out active:scale-90",
         state === "todo" && "border-bd-check hover:border-ink",
         state === "live" &&
           "border-accent hover:border-accent-deep",
-        state === "done" && "border-ink bg-ink",
+        state === "done" && "border-ink bg-ink text-cream",
         className
       )}
       {...props}
@@ -61,8 +61,8 @@ export function CheckMark({
       className={cn(
         "grid h-5 w-5 shrink-0 place-items-center rounded-full text-caption font-black",
         state === "done" && "bg-ink text-cream",
-        state === "live" && "border-2 border-accent bg-white text-ink",
-        state === "todo" && "hairline border-bd-check bg-white text-text-3",
+        state === "live" && "border-2 border-accent bg-card text-ink",
+        state === "todo" && "hairline border-bd-check bg-card text-text-3",
         className
       )}
     >
