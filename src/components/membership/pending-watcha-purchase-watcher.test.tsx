@@ -46,7 +46,7 @@ function routedFetch(access: Array<() => Response | Promise<Response>>) {
 let browser: Window;
 let root: Root;
 let success: ReturnType<typeof spyOn<typeof toast, "success">>;
-let failure: ReturnType<typeof spyOn<typeof toast, "error">>;
+let info: ReturnType<typeof spyOn<typeof toast, "info">>;
 
 beforeEach(() => {
   resetMembershipStore();
@@ -59,7 +59,7 @@ beforeEach(() => {
   root = createRoot(browser.document.body.firstElementChild as unknown as Element);
   updateCurrentUser(account("a"));
   success = spyOn(toast, "success").mockReturnValue("");
-  failure = spyOn(toast, "error").mockReturnValue("");
+  info = spyOn(toast, "info").mockReturnValue("");
   spyOn(globalThis, "setTimeout").mockImplementation((run, delay, ...args) => {
     const handle = realSetTimeout(run, delay, ...args);
     if (delay && delay >= 1200 && delay <= 30_000) {
@@ -127,17 +127,19 @@ test("第二次查询失败后退避并继续", async () => {
   expect(success).toHaveBeenCalledTimes(1);
 });
 
-test("检查 36 次仍没到账时给出明确结果并停止轮询", async () => {
+test("久未到账时只提示一次，但核对继续，不会清掉待核对意图", async () => {
   const { fn, calls } = routedFetch([pendingResponse]);
   globalThis.fetch = fn as unknown as typeof fetch;
   await mountWatcher();
-  await tick(1200);
-  for (let i = 1; i < 36; i++) await tick(5000);
-  expect(calls.access).toBe(36);
-  expect(timers.size).toBe(0);
-  expect(failure).toHaveBeenCalledTimes(1);
-  expect(String(failure.mock.calls[0]?.[0])).toContain("还没核对到这笔付款");
-  expect(readPendingWatchaPurchase("a")).toBeNull();
+  await tick(1200);                       // 第 1 次
+  for (let i = 2; i <= 24; i++) await tick(5000);   // 快速档到第 24 次
+  for (let i = 25; i <= 34; i++) await tick(30000); // 慢档到第 34 次，触发一次提示
+  expect(calls.access).toBe(34);
+  expect(info).toHaveBeenCalledTimes(1);
+  expect(String(info.mock.calls[0]?.[0])).toContain("还在等爱猹收确认");
+  expect(readPendingWatchaPurchase("a")).not.toBeNull();
+  // 34 次之后仍然排着下一轮慢档，不再「放弃并清除意图」
+  expect(timers.size).toBe(1);
 });
 
 test("账号切换后迟到的响应不会触发提示或清除意图", async () => {

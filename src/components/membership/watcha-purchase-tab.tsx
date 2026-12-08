@@ -4,11 +4,13 @@ import { displayError } from "@/lib/i18n/display-error";
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import { useState } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { auth, useSessionUser } from "@/lib/auth-shim";
 import { beginWatchaPurchase } from "@/lib/api/commerce";
+import { refreshMembership } from "@/lib/api/membership-store";
 import { markPendingWatchaPurchase } from "@/lib/commerce/pending-purchase";
 import { COMMERCE_PRODUCTS, type ProductSku } from "@/lib/commerce/catalog";
 import { WatchaPayDialog, prefersMobileApp } from "./watcha-pay-dialog";
@@ -38,6 +40,19 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
   const userId = useSessionUser((s) => s.auth.user?.id);
   const [busySku, setBusySku] = useState<ProductSku | null>(null);
   const [payEntry, setPayEntry] = useState<{ name: string; price: string; url: string; qrUrl: string | null } | null>(null);
+
+  // 二维码挂在屏幕上时，用户扫完付款不会离开这个页面：
+  // 这里自己按 20s 的节奏补刷权益快照（最多约 15 分钟），让「可用次数」当场就变。
+  useEffect(() => {
+    if (!payEntry || !userId) return;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+      if (ticks > 45) { clearInterval(timer); return; }
+      void refreshMembership(userId, { rerun: true });
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [payEntry, userId]);
 
   async function purchase(sku: ProductSku) {
     if (!userId) return;

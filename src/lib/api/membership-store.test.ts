@@ -63,3 +63,24 @@ test("请求失败时保留上一次确认的数据并标记错误", async () =>
   expect(getMembershipSnapshot().error).toBe(true);
   expect(getMembershipSnapshot().loading).toBe(false);
 });
+
+test("付款到账时要求补刷：旧请求在飞也会在落地后再取一次新余额", async () => {
+  let resolveFirst: ((value: Response) => void) | undefined;
+  let calls = 0;
+  globalThis.fetch = mock(async () => {
+    calls += 1;
+    if (calls === 1) return new Promise<Response>((done) => { resolveFirst = done; });
+    return Response.json(body("u1", 13));
+  }) as unknown as typeof fetch;
+
+  const first = refreshMembership("u1");
+  const second = refreshMembership("u1", { rerun: true });
+  expect(calls).toBe(1);
+
+  resolveFirst?.(Response.json(body("u1", 3)));
+  await Promise.all([first, second]);
+  await new Promise((r) => setTimeout(r, 0));
+
+  expect(calls).toBe(2);
+  expect(getMembershipSnapshot().data?.commerce?.balance).toBe(13);
+});

@@ -22,7 +22,7 @@ const EMPTY: MembershipSnapshot = { userId: null, data: null, loading: false, er
 
 let snapshot: MembershipSnapshot = EMPTY;
 const listeners = new Set<() => void>();
-let inflight: { userId: string; promise: Promise<MembershipResponse | null> } | null = null;
+let inflight: { userId: string; promise: Promise<MembershipResponse | null>; rerun: boolean } | null = null;
 
 function emit(next: MembershipSnapshot): void {
   snapshot = next;
@@ -52,13 +52,22 @@ export function resetMembershipStore(): void {
   emit(EMPTY);
 }
 
-export function refreshMembership(userId: string | null): Promise<MembershipResponse | null> {
+export function refreshMembership(
+  userId: string | null,
+  options: { rerun?: boolean } = {},
+): Promise<MembershipResponse | null> {
   if (!userId) return Promise.resolve(null);
-  if (inflight && inflight.userId === userId) return inflight.promise;
+  if (inflight && inflight.userId === userId) {
+    // 付款到账后常常正好撞上一次还在飞的旧请求，它的结果可能是付款前的余额；
+    // 明确要求补刷时标记一次，等它落地后立刻再取一遍。
+    if (options.rerun) inflight.rerun = true;
+    return inflight.promise;
+  }
 
   const cached = readMembershipCache(userId);
   emit({ userId, data: cached, loading: true, error: false });
 
+  const entry = { userId, rerun: false } as NonNullable<typeof inflight>;
   const promise = fetchUserMembership()
     .then((data) => {
       if (snapshot.userId !== userId) return data;
@@ -71,9 +80,12 @@ export function refreshMembership(userId: string | null): Promise<MembershipResp
       return data;
     })
     .finally(() => {
-      if (inflight?.userId === userId) inflight = null;
+      if (inflight !== entry) return;
+      inflight = null;
+      if (entry.rerun) void refreshMembership(userId, { rerun: false });
     });
 
-  inflight = { userId, promise };
+  entry.promise = promise;
+  inflight = entry;
   return promise;
 }
