@@ -11,7 +11,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
 
 import { useCallback, useEffect, useRef } from "react";
 import { BLOOM_CONFIG, bloomChromatic } from "@/lib/design-tokens";
-import { addDays, diffDays } from "@/lib/dates";
+import { addDays, chinaToday, diffDays } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
@@ -31,10 +31,6 @@ interface TimelineViewProps {
 const BLOOM_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 const WEEKDAY = ["日", "一", "二", "三", "四", "五", "六"];
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 function monthDay(date: Date): string {
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
@@ -52,7 +48,7 @@ export function TimelineView({
   const todayCellRef = useRef<HTMLSpanElement>(null);
 
   // 跨任务排序/布局只消费数据层派生的 absoluteStart/End（相对 startDay 不做跨任务比较）。
-  const today0 = startOfDay(new Date());
+  const today0 = chinaToday();
   const dated = subtasks
     .filter((s) => !!s.absoluteStart)
     .sort((a, b) => {

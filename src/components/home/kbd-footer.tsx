@@ -7,6 +7,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
  */
 
 import { getResolvedLocale } from "@/i18n";
+import { chinaToday } from "@/lib/dates";
 import { Mono } from "@/components/ui/eyebrow";
 import { Kbd } from "./kbd";
 import { TourHelpButton } from "./onboarding-tour";
@@ -20,7 +21,7 @@ const KEYS: Array<[string, string]> = [
 
 export function KbdFooter() {
   const zh = useChinese();
-  const todayStr = new Date().toLocaleDateString(zh ? "zh-CN" : getResolvedLocale(), {
+  const todayStr = chinaToday().toLocaleDateString(zh ? "zh-CN" : getResolvedLocale(), {
     year: "numeric",
     month: "long",
     day: "numeric",

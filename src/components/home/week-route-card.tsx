@@ -9,7 +9,7 @@
  * 不编造层级。
  */
 
-import { addDays } from "@/lib/dates";
+import { addDays, chinaToday } from "@/lib/dates";
 import { T, bloomChromatic } from "@/lib/design-tokens";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import type { UserStats } from "./use-user-stats";
@@ -21,12 +21,8 @@ interface Props {
   stats: UserStats | null;
 }
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 export function WeekRouteCard({ rows, stats }: Props) {
-  const today = startOfDay(new Date());
+  const today = chinaToday();
   const monday = addDays(today, -((today.getDay() + 6) % 7));
   const sunday = addDays(monday, 6);
 

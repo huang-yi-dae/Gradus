@@ -6,7 +6,7 @@
  * 今天用朱砂底反白，与甘特的今日列同一语言。
  */
 
-import { addDays } from "@/lib/dates";
+import { addDays, chinaToday } from "@/lib/dates";
 import { BLOOM_CONFIG, PLAN_CHROMATIC, bloomChromaticText } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
@@ -18,12 +18,8 @@ interface Props {
   rows: SubtaskWithTask[];
 }
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 export function WeekStrip({ rows }: Props) {
-  const today = startOfDay(new Date());
+  const today = chinaToday();
   const offset = (today.getDay() + 6) % 7;
   const monday = addDays(today, -offset);
   const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));

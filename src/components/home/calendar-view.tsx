@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { downloadCalendar } from "@/lib/api/calendar";
 import { buildCalendarMonth, calendarDateKey, calendarRange } from "@/lib/calendar/calendar-model";
+import { chinaToday } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { cn } from "@/utils/utils";
@@ -22,7 +23,7 @@ export function CalendarView({ rows, selectedDate, onSelectDate, onOpen }: {
   onOpen: (row: SubtaskWithTask) => void;
 }) {
   const zh = useChinese();
-  const today = calendarDateKey(new Date())!;
+  const today = calendarDateKey(chinaToday())!;
   const [month, setMonth] = useState((selectedDate ?? today).slice(0, 7));
   const [downloading, setDownloading] = useState(false);
   const cells = buildCalendarMonth(rows, month);
