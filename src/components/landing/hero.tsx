@@ -33,7 +33,7 @@ export function LandingHero({ commerceEnabled = false }: { commerceEnabled?: boo
               aria-hidden
               className="size-[7px] shrink-0 animate-pulse rounded-full bg-accent [animation-duration:1.8s]"
             />
-            版本 {PRODUCT_VERSION} · 今日学习路线滚动与六色界面更新
+            版本 {PRODUCT_VERSION} · 中文官网、法务页与问题反馈
           </Badge>
 
           <Heading level={1} spec="hero" className="mt-3.5">

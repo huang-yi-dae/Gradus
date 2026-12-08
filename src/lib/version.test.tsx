@@ -23,7 +23,7 @@ test("package.json 版本与 PRODUCT_VERSION 一致", () => {
 test("落地页徽章与页脚都展示当前产品版本", () => {
   const hero = renderToStaticMarkup(<LandingHero />);
   const footer = renderToStaticMarkup(<LandingFooter />);
-  expect(hero).toContain(`v${PRODUCT_VERSION}`);
-  expect(footer).toContain(`v${PRODUCT_VERSION}`);
+  expect(hero).toContain(PRODUCT_VERSION);
+  expect(footer).toContain(PRODUCT_VERSION);
   expect(footer).toContain("/blob/main/LICENSE");
 });

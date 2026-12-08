@@ -31,6 +31,7 @@
 ## 验证
 
 - 常规改动至少跑与影响范围相符的测试；发布前必须通过 `bun run lint` 与 `bun run build`。
+- 推送前检查落地页「最近更新了什么」（`src/components/landing/whats-new.tsx`）是否需要追加本轮条目；需要就一并递增 `package.json`、`src/lib/version.ts`、`docs/PRD.md` 的产品版本号，条目只写用户能感知的变化。
 - 改设计令牌或界面时，按需运行 `audit:tokens`、`audit:design`、`audit:parity`、`audit:modals`、`audit:colors` 以及 `ds:tokens`、`ds:imports`、`ds:vars`、`ds:ui`。这些检查和探针入口见开发参考。
 - 部署或推送到会触发部署的分支前，按 [部署 Runbook §7.2](./DEPLOY.md#72-生产库迁移漂移核查生产库必做) 只读核对目标数据库的迁移账本和待发布版本所需的表结构。记录差异，先处理本次版本依赖的缺失结构，再发布。
 - 部署或改动环境变量时，跑 `bun run check:env`（加 `-- --connect` 实测数据库）；部署流程以 `DEPLOY.md` 的 Runbook 为准，平台参数先实时查官方文档再执行。
