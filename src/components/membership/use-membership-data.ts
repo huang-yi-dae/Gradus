@@ -49,7 +49,11 @@ export function useMembershipData(enabled = true): UseMembershipDataResult {
   }, [enabled, userId]);
 
   return {
-    ...snapshot,
+    // 快照属于哪个账号就只给哪个账号看：本地缓存可能在换账号后仍是上一个用户的数据
+    userId: snapshot.userId === userId ? snapshot.userId : userId,
+    data: snapshot.userId === userId ? snapshot.data : null,
+    loading: snapshot.userId === userId ? snapshot.loading : false,
+    error: snapshot.userId === userId ? snapshot.error : false,
     refresh: () => {
       void refreshMembership(userId);
     },

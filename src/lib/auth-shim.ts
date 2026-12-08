@@ -13,6 +13,7 @@ import {
   getCurrentUserSnapshot,
 } from "@/lib/auth/user-provider";
 import { fetchMe, logoutSession } from "@/lib/api/auth";
+import { resetMembershipStore } from "@/lib/api/membership-store";
 import type { CurrentUserView } from "@/lib/auth/current-user";
 import type { User } from "@/lib/db/schema";
 
@@ -144,6 +145,8 @@ export const auth = {
     }
     // Clear local user state so the UI updates immediately.
     updateCurrentUser(null);
+    // 权益快照落过盘：退出时一起清掉，下一个人登录不能看到上一个人的额度
+    resetMembershipStore();
   },
 
   /**

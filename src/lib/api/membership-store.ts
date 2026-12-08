@@ -20,12 +20,47 @@ export interface MembershipSnapshot {
 
 const EMPTY: MembershipSnapshot = { userId: null, data: null, loading: false, error: false };
 
-let snapshot: MembershipSnapshot = EMPTY;
+/**
+ * 落盘一份快照。
+ *
+ * 刷新要等一次网络往返（从国内到部署区三四百毫秒起步），但打开会员中心是同步动作：
+ * 上次确认过的额度写进本地，重开页面后先按它渲染，后台再补刷。换账号时靠
+ * `snapshot.userId` 校验，绝不把上一个人的额度给下一个人看。
+ */
+const STORAGE_KEY = "gradus_membership_snapshot_v1";
+
+function readPersistedSnapshot(): MembershipSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { userId?: unknown; data?: unknown };
+    if (typeof parsed.userId !== "string") return null;
+    const data = parsed.data as MembershipResponse | undefined;
+    if (!data || data.ok !== true) return null;
+    return { userId: parsed.userId, data, loading: false, error: false };
+  } catch {
+    return null;
+  }
+}
+
+function persistSnapshot(userId: string | null, data: MembershipResponse | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (userId && data) window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, data }));
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 隐私模式或配额满：内存快照照样可用，不必因此报错
+  }
+}
+
+let snapshot: MembershipSnapshot = readPersistedSnapshot() ?? EMPTY;
 const listeners = new Set<() => void>();
 let inflight: { userId: string; promise: Promise<MembershipResponse | null>; rerun: boolean } | null = null;
 
-function emit(next: MembershipSnapshot): void {
+function emit(next: MembershipSnapshot, options: { persist?: boolean } = {}): void {
   snapshot = next;
+  if (options.persist !== false) persistSnapshot(next.userId, next.data);
   for (const listener of listeners) listener();
 }
 

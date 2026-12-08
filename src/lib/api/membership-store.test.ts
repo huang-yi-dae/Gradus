@@ -84,3 +84,30 @@ test("付款到账时要求补刷：旧请求在飞也会在落地后再取一�
   expect(calls).toBe(2);
   expect(getMembershipSnapshot().data?.commerce?.balance).toBe(13);
 });
+
+test("确认过的快照写进本地，重置时清掉", async () => {
+  const saved = new Map<string, string>();
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => { saved.set(key, value); },
+      removeItem: (key: string) => { saved.delete(key); },
+    },
+  };
+
+  try {
+    globalThis.fetch = mock(async () => Response.json(body("u1", 21))) as unknown as typeof fetch;
+    await refreshMembership("u1");
+
+    const persisted = saved.get("gradus_membership_snapshot_v1");
+    expect(persisted).toBeTruthy();
+    expect(JSON.parse(persisted!).userId).toBe("u1");
+    expect(JSON.parse(persisted!).data.commerce.balance).toBe(21);
+
+    resetMembershipStore();
+    expect(saved.has("gradus_membership_snapshot_v1")).toBe(false);
+  } finally {
+    (globalThis as { window?: unknown }).window = originalWindow;
+  }
+});
