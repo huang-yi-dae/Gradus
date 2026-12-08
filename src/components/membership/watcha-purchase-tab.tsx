@@ -22,8 +22,8 @@ interface Props {
 }
 
 const packs = [
-  { sku: "pack10", name: "AI 规划 10 次包", count: 10 },
-  { sku: "pack30", name: "AI 规划 30 次包", count: 30 },
+  { sku: "pack10", name: "AI 规划额度 10 次包", count: 10 },
+  { sku: "pack30", name: "AI 规划额度 30 次包", count: 30 },
 ] as const;
 
 /**
@@ -86,9 +86,7 @@ export function WatchaPurchaseTab({ balance, balanceVerified, paymentReady,
                 <h3 className="text-body-lg font-bold text-ink">{zh ? pack.name.replace("AI ", "") : pack.name}</h3>
                 <p className="text-title-md font-bold text-ink">{price}</p>
               </div>
-              <p className="text-body-sm text-text-2">
-                包含 {pack.count} 次规划额度。可用次数以爱猹收权益余额为准，使用规则以平台商品说明为准。
-              </p>
+
             </div>
             <Button variant="app" size="sm" disabled={!paymentReady || !canPurchase || busySku !== null}
               onClick={() => purchase(pack.sku)}>

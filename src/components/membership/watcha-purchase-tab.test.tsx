@@ -16,8 +16,10 @@ test("观猹购买页签直接显示价格", () => {
   );
   expect(markup).toContain("¥9.90");
   expect(markup).toContain("¥24.90");
-  expect(markup).toContain("AI 规划 10 次包");
-  expect(markup).toContain("AI 规划 30 次包");
+  // 卡片里那句「可用次数以爱猹收权益余额为准」已按反馈去掉
+  expect(markup).not.toContain("可用次数以爱猹收权益余额为准");
+  expect(markup).toContain("规划额度 10 次包");
+  expect(markup).toContain("规划额度 30 次包");
 });
 
 test("未就绪时按钮给出明确状态而不是静默", () => {

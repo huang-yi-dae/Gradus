@@ -22,7 +22,6 @@ import {
 import { toast } from "sonner";
 import { auth } from "@/lib/auth-shim";
 import {
-  fetchUserMembership,
   redeemCode,
   type MembershipResponse,
 } from "@/lib/api/membership";
@@ -30,6 +29,8 @@ import { TIER_CONFIGS, type MembershipTier } from "@/lib/membership/tiers";
 import { CodeManagerTab } from "./code-manager-tab";
 import { PurchaseTab } from "./purchase-tab";
 import { WatchaPurchaseTab } from "./watcha-purchase-tab";
+import { MembershipSkeleton } from "./membership-skeleton";
+import { useMembershipData } from "./use-membership-data";
 import { useSessionUser } from "@/lib/auth-shim";
 import { isAdminUser } from "@/lib/auth/admin-shared";
 import { Modal } from "@/components/ui/modal";
@@ -54,11 +55,13 @@ export function MembershipModal({
   const [activeTab, setActiveTab] = useState<MembershipModalTab>(
     initialTab === "manage" && !isAdmin ? "overview" : initialTab,
   );
-  const [data, setData] = useState<MembershipResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
   const [redeemInput, setRedeemInput] = useState("");
   const [redeeming, setRedeeming] = useState(false);
+
+  const membership = useMembershipData(open);
+  const data = membership.data;
+  const loading = membership.loading;
+  const loadError = membership.error;
 
   useEffect(() => {
     if (open) {
@@ -67,18 +70,11 @@ export function MembershipModal({
         initialTab === "manage" && !isAdmin ? "overview" : initialTab;
       setActiveTab(targetTab);
       /* eslint-enable react-hooks/set-state-in-effect */
-      loadMembership();
     }
   }, [open, initialTab, isAdmin]);
 
-  async function loadMembership() {
-    setLoading(true);
-    setLoadError(false);
-    // fetchUserMembership 失败时返回 null（不抛异常），null 即为加载失败信号
-    const res = await fetchUserMembership();
-    setData(res);
-    setLoadError(res === null);
-    setLoading(false);
+  function loadMembership() {
+    membership.refresh();
   }
 
   async function handleRedeem(codeToUse?: string) {
@@ -100,7 +96,7 @@ export function MembershipModal({
       setRedeemInput("");
       // 刷新用户 auth 态和会员数据
       await auth.refresh();
-      await loadMembership();
+      loadMembership();
       setActiveTab("overview");
     } catch {
       toast.error("网络异常，请稍后再试");
@@ -219,13 +215,7 @@ export function MembershipModal({
 
       {/* Scrollable Content Body */}
       <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-6 [scrollbar-width:thin]">
-        {loading && !data ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <Loader2 className="h-7 w-7 animate-spin mb-2 text-primary" />
-            <p className="text-xs">加载会员权益信息中…</p>
-          </div>
-        ) : (
-          <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait">
             {activeTab === "overview" && (
               <motion.div
                 key="overview"
@@ -299,9 +289,7 @@ export function MembershipModal({
                     </button>
                   </div>
                 ) : !data ? (
-                  <div className="rounded-xl border border-border bg-muted/20 p-5 text-center text-xs text-muted-foreground">
-                    正在加载配额信息…
-                  </div>
+                  <MembershipSkeleton />
                 ) : (
                   <>
                     <div>
@@ -769,7 +757,6 @@ export function MembershipModal({
               </motion.div>
             )}
           </AnimatePresence>
-        )}
       </div>
     </Modal>
   );

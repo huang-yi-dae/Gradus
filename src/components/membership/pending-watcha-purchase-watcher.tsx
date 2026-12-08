@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { fetchWatchaAccess } from "@/lib/api/commerce";
+import { refreshMembership } from "@/lib/api/membership-store";
 import { auth, useSessionUser } from "@/lib/auth-shim";
 import {
   clearPendingWatchaPurchase, PENDING_WATCHA_PURCHASE_EVENT, readPendingWatchaPurchase,
@@ -18,7 +19,7 @@ const CHECK_TIMEOUT_MS = 15_000;
 export function PendingWatchaPurchaseWatcher() {
   const userId = useSessionUser((s) => s.auth.user?.id);
   const returnPage = usePathname() === "/payment/return";
-  const budget = useRef({ intentId: "", attempts: 0, errors: 0 });
+  const budget = useRef({ intentId: "", attempts: 0, errors: 0, gaveUp: false });
 
   useEffect(() => {
     if (!userId || returnPage) return;
@@ -37,14 +38,23 @@ export function PendingWatchaPurchaseWatcher() {
         return;
       }
       if (budget.current.intentId !== pending.intentId) {
-        budget.current = { intentId: pending.intentId, attempts: 0, errors: 0 };
+        budget.current = { intentId: pending.intentId, attempts: 0, errors: 0, gaveUp: false };
         clearTimeout(timer);
         timer = undefined;
         request?.abort();
       }
       const { attempts, errors } = budget.current;
       const delay = nextPurchasePollDelay(attempts, errors);
-      if (timer !== undefined || request || delay === null) return;
+      // 轮询用尽还没核到：给一句明确结果，别让人对着弹窗干等
+      if (delay === null) {
+        if (!budget.current.gaveUp) {
+          budget.current.gaveUp = true;
+          clearPendingWatchaPurchase(pending.userId, pending.intentId);
+          toast.error("还没核对到这笔付款。权益到账偶尔会延迟几分钟，可在会员中心刷新查看。");
+        }
+        return;
+      }
+      if (timer !== undefined || request) return;
       timer = setTimeout(() => {
         timer = undefined;
         void check();
@@ -69,7 +79,9 @@ export function PendingWatchaPurchaseWatcher() {
         current.errors = 0;
         if (deriveWatchaReturnState(result, "", pending) === "available") {
           clearPendingWatchaPurchase(pending.userId, pending.intentId);
-          toast.success(`检测到可用权益 · 当前 ${result.remaining ?? 0} 次`);
+          toast.success(`购买成功 · 当前可用 ${result.remaining ?? 0} 次规划`);
+          // 到账后把会员快照更新一遍，页面上的可用次数当场就变，不用退出重进
+          void refreshMembership(pending.userId);
         }
       } catch {
         if (!controller.signal.aborted) current.errors += 1;
