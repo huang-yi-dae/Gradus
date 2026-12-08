@@ -48,7 +48,7 @@ export function TimelineView({
   const zh = useChinese();
   const { scrollRef, scrollProps } = useGanttDragScroll();
   const { isMobile } = useResponsive();
-  const labelWidth = isMobile ? 164 : 240;
+  const labelWidth = isMobile ? 128 : 240;
   const todayCellRef = useRef<HTMLSpanElement>(null);
 
   // 跨任务排序/布局只消费数据层派生的 absoluteStart/End（相对 startDay 不做跨任务比较）。
@@ -86,7 +86,7 @@ export function TimelineView({
   }, [todayIdx, dayCount, scrollRef]);
 
   return (
-    <div className="flex min-h-full flex-col px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]">
+    <div className="flex min-h-full flex-col px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-0">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-5">
         <div className="min-w-0">
           {!zh && <Eyebrow>GLOBAL TIMELINE / {dayCount} DAYS</Eyebrow>}
@@ -101,7 +101,7 @@ export function TimelineView({
           <Button variant="outline" size="sm" className="mt-3" onClick={onOpenCalendar}>打开月历</Button>
         </div>
 
-        <div className="text-right">
+        <div className="w-full text-left sm:w-auto sm:text-right">
           <div className="font-chromatic text-title-lg leading-none text-ink">{rangeLabel}</div>
           <div className="mt-2 font-mono text-caption tracking-[.06em] text-text-2">
             {rows.length} 项子任务 · {dayCount} 天
@@ -130,6 +130,15 @@ export function TimelineView({
         ))}
       </div>
 
+      {subtasks.length > 0 && (
+        <p className="mt-2 text-caption text-text-3 md:hidden">左右滑动查看完整时间轴</p>
+      )}
+
+      {subtasks.length === 0 ? (
+        <div className="mt-3 border border-ink px-5 py-12 text-center text-body leading-relaxed text-text-2">
+          {zh ? "暂无可排期的子任务。可在今日路线新建学习目标。" : "还没有可以排期的子任务。先在「今日路线」写下一个目标，AI 会把阶梯铺到日历上。"}
+        </div>
+      ) : (
       <div className="mt-3 border border-ink">
         <div
           ref={scrollRef}
@@ -194,14 +203,10 @@ export function TimelineView({
               );
             })}
 
-            {subtasks.length === 0 && (
-              <p className="px-5 py-12 text-center text-body leading-relaxed text-text-2">
-                {zh ? "暂无可排期的子任务。可在今日路线新建学习目标。" : "还没有可以排期的子任务。先在「今日路线」写下一个目标，AI 会把阶梯铺到日历上。"}
-              </p>
-            )}
           </div>
         </div>
       </div>
+      )}
 
       <footer className="mt-3 flex flex-wrap justify-between gap-3 font-mono text-caption text-text-2">
         <span>

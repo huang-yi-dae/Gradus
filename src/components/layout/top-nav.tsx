@@ -10,7 +10,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
  * → 右侧日期 / 新建 / 通知 / 搜索 / 主题 / 账户。左侧纵向侧栏已移除，
  * 其全部功能入口都收编到本条：新建（#nav-btn-new-plan）、主导航（#nav-rail-group /
  * #nav-item-<view>，onboarding-tour 锚点勿改）、通知、命令面板、明暗切换与登录入口。
- * 移动端（<640px）导航由 MobileTabBar 底部 Tab 承担，本条只保留品牌与账户簇。
+ * 小屏与平板（<768px）导航由 MobileTabBar 底部 Tab 承担，本条只保留品牌与账户簇。
  */
 
 import React, { useEffect, useState } from "react";
@@ -65,7 +65,7 @@ export function TopNav({
 
   return (
     <header
-      className="flex h-[60px] flex-none items-center gap-2 border-b px-3 sm:h-[76px] sm:gap-6 sm:px-10"
+      className="flex h-[60px] flex-none items-center gap-2 border-b px-3 md:h-[76px] md:gap-4 md:px-6 lg:gap-6 lg:px-10"
       style={{ background: T.bg, borderColor: T.lineCheck }}
     >
       {/* 品牌：三级台阶（顶点朱红）+ 衬线字标 */}
@@ -75,7 +75,7 @@ export function TopNav({
         aria-label={zh ? "拾级首页" : "拾级 Gradus 首页"}
       >
         <GradusLogo size={26} />
-        <span className="truncate whitespace-nowrap font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink sm:text-title-lg">
+        <span className="truncate whitespace-nowrap font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink lg:text-title-lg">
           拾级 · 时间色谱
         </span>
       </Link>
@@ -84,7 +84,7 @@ export function TopNav({
           id 约定：#nav-rail-group 与 #nav-item-<view> 由 onboarding-tour 定位高亮，勿改。 */}
       <nav
         id="nav-rail-group"
-        className="hidden items-center gap-6 self-stretch sm:ml-12 sm:flex"
+        className="hidden items-center gap-3 self-stretch md:ml-4 md:flex md:gap-4 lg:ml-12 lg:gap-6"
         aria-label="主导航"
       >
         {NAV_ITEMS.map((item) => {
@@ -137,9 +137,9 @@ export function TopNav({
       )}
 
       {/* 右侧簇：日期 / 等级徽章 / 新建 / 通知 / 搜索 / 主题 / 账户 */}
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
         {dateLabel && (
-          <span className="hidden whitespace-nowrap font-chromatic text-body-sm tracking-[1px] text-text-2 md:inline">
+          <span className="hidden whitespace-nowrap font-chromatic text-body-sm tracking-[1px] text-text-2 lg:inline">
             {dateLabel}
           </span>
         )}
@@ -157,11 +157,11 @@ export function TopNav({
           onClick={onNewPlan}
           title={zh ? "新建学习任务" : "新建学习任务 (N)"}
           aria-label="新建学习任务"
-          className="flex size-[32px] shrink-0 items-center justify-center gap-1.5 text-body-sm font-bold transition-transform duration-[.16s] ease-out hover:-translate-y-px sm:h-[34px] sm:w-auto sm:px-3"
+          className="flex size-[32px] shrink-0 items-center justify-center gap-1.5 text-body-sm font-bold transition-transform duration-[.16s] ease-out hover:-translate-y-px max-md:hidden md:h-[34px] md:w-auto md:px-3"
           style={{ background: T.ink, color: T.bg }}
         >
           <Plus size={13} strokeWidth={2} />
-          <span className="hidden sm:inline">新建</span>
+          <span className="hidden lg:inline">新建</span>
         </button>
 
         <span className="flex w-[32px] shrink-0 items-center [&>div]:w-full sm:w-[34px]">
@@ -178,7 +178,7 @@ export function TopNav({
           <Search size={16} aria-hidden="true" />
         </IconButton>
 
-        <ThemeToggle className="size-[32px] rounded-none sm:size-[34px]" />
+        <ThemeToggle className="size-[32px] rounded-none max-[360px]:hidden sm:size-[34px]" />
 
         {commerceEnabled && <PurchaseCreditsButton compact />}
         <UserBadge compact />

@@ -37,24 +37,24 @@ export function BrandPageShell({
       data-slot="page-canvas"
       className="min-h-screen bg-cream pb-[var(--safe-bottom)] pt-[var(--safe-top)]"
     >
-      <nav className="flex items-center justify-between gap-4 border-b border-bd-card bg-card px-7 py-3.5">
+      <nav className="flex items-center justify-between gap-4 border-b border-bd-card bg-card px-4 py-3.5 sm:px-7">
         <Link
           href="/app"
           title="返回今日面板"
-          className="inline-flex items-center gap-[9px]"
+          className="inline-flex min-w-0 items-center gap-[9px]"
         >
           {/* 品牌：三级台阶（顶点朱红）+ 衬线字标 */}
           <GradusLogo size={26} />
-          <b className="font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink sm:text-title-lg">
+          <b className="truncate font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink sm:text-title-lg">
             拾级 · 时间色谱
           </b>
         </Link>
         {railHref ? (
-          <Link href={railHref}>
+          <Link href={railHref} className="shrink-0 whitespace-nowrap">
             <Mono className="text-text-3 underline">{zh && railLabel === "TASK DETAIL" ? "任务详情" : railLabel}</Mono>
           </Link>
         ) : (
-          <Mono className="text-text-3">{zh && railLabel === "TASK DETAIL" ? "任务详情" : railLabel}</Mono>
+          <Mono className="shrink-0 whitespace-nowrap text-text-3">{zh && railLabel === "TASK DETAIL" ? "任务详情" : railLabel}</Mono>
         )}
       </nav>
 

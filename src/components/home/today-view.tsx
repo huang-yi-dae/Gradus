@@ -67,7 +67,7 @@ export function TodayView(props: Props) {
   return (
     <div id="today-task-area" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {/* 移动端底部让位给悬浮 tab bar（含 iOS 安全区） */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-5 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col lg:overflow-hidden lg:pb-0 [scrollbar-width:thin]">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-5 max-lg:pb-[calc(148px+env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col lg:overflow-hidden lg:pb-0 [scrollbar-width:thin]">
         <div
           className="grid min-h-full grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
           style={{ background: T.bg }}

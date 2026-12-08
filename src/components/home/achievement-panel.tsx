@@ -20,24 +20,29 @@ export function AchievementPanel({ stats, metrics }: Props) {
   const goal = weekGoalOf(stats);
 
   return (
-    <div className="mt-6 grid grid-cols-3 gap-3 border-y border-bd-card py-5">
-      <div>
-        <strong className="block font-chromatic text-display-sm leading-none text-ink">
+    <div className="mt-6 grid grid-cols-3 gap-2 border-y border-bd-card py-5 sm:gap-3">
+      <div className="min-w-0">
+        <strong className="block font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
           {String(metrics.todayPending).padStart(2, "0")}
         </strong>
-        <span className="mt-2 block text-body-sm text-text-2">今日待完成</span>
+        <span className="mt-1.5 block leading-tight text-body-sm text-text-2">今日待完成</span>
       </div>
-      <div>
-        <strong className="block font-chromatic text-display-sm leading-none text-ink">
-          {metrics.todayHours > 0 ? (zh ? `${metrics.todayHours} 小时` : `${metrics.todayHours}h`) : "—"}
+      <div className="min-w-0">
+        <strong className="flex flex-wrap items-baseline gap-x-1 font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
+          {metrics.todayHours > 0 ? (
+            <>
+              <span className="whitespace-nowrap">{metrics.todayHours}</span>
+              <span className="text-body-sm font-normal text-text-2 sm:text-body">{zh ? "小时" : "h"}</span>
+            </>
+          ) : "—"}
         </strong>
-        <span className="mt-2 block text-body-sm text-text-2">今日深度工时</span>
+        <span className="mt-1.5 block leading-tight text-body-sm text-text-2">今日深度工时</span>
       </div>
-      <div>
-        <strong className="block font-chromatic text-display-sm leading-none text-ink">
+      <div className="min-w-0">
+        <strong className="block font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
           {String(stats.streak).padStart(2, "0")}
         </strong>
-        <span className="mt-2 block text-body-sm text-text-2">连续学习 · 天</span>
+        <span className="mt-1.5 block leading-tight text-body-sm text-text-2">连续学习 · 天</span>
       </div>
       <p className="col-span-3 mt-1 font-mono text-micro tracking-[.08em] text-text-3">
         本周完成 {stats.weekCount} / {goal} 项 · 累计 {stats.totalCompleted} 阶

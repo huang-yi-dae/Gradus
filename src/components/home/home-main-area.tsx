@@ -90,7 +90,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
       )}
 
       {((currentView === "today" && props.showingCalendarDay && props.calendarDate) || currentView === "calendar") && (
-        <div className="min-h-0 flex-1 overflow-y-auto max-sm:pb-20">
+        <div className="min-h-0 flex-1 overflow-y-auto max-lg:pb-[calc(148px+env(safe-area-inset-bottom,0px))]">
           {props.loadError ? <ViewStateCard kind="error" onRetry={props.onRetry} />
             : props.fetching ? <ViewLoadingState />
             : currentView === "today" && props.calendarDate ? (
@@ -106,7 +106,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
       {/* VIEW 2: 所有计划 (All Plans) */}
       {currentView === "plans" && (
         <div
-          className="max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]"
+          className="max-lg:pb-[calc(148px+env(safe-area-inset-bottom,0px))]"
           style={{ flex: 1, overflowY: "auto" }}
         >
           {props.loadError ? (
@@ -137,7 +137,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
       {/* VIEW 3: 拾级天梯 (Ascending Steps) */}
       {currentView === "steps" && (
         <div
-          className="max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]"
+          className="max-lg:pb-[calc(148px+env(safe-area-inset-bottom,0px))]"
           style={{ flex: 1, overflowY: "auto" }}
         >
           {props.loadError ? (
@@ -161,7 +161,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
       {/* VIEW 4: 时间甘特图 (Timeline) */}
       {currentView === "timeline" && (
         <div
-          className="max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]"
+          className="max-lg:pb-[calc(148px+env(safe-area-inset-bottom,0px))]"
           style={{ flex: 1, overflowY: "auto" }}
         >
           {props.loadError ? (

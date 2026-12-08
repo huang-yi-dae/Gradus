@@ -53,7 +53,7 @@ export function AscendingStepsView({
   );
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-[calc(84px+env(safe-area-inset-bottom,0px))]">
+    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-6 max-sm:pb-0">
       <header className="grid gap-6 border-b-2 border-ink pb-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <div className="min-w-0">
           {!zh && <Eyebrow>BLOOM&apos;S TAXONOMY / COGNITIVE ATLAS</Eyebrow>}
@@ -67,7 +67,7 @@ export function AscendingStepsView({
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 md:w-auto md:flex-nowrap md:justify-start md:gap-4">
           <div className="text-right">
             <div className="font-chromatic text-display-sm leading-none text-ink">
               {completedTotal}

@@ -87,7 +87,8 @@ export function RightPanel({
   stats = null,
 }: RightPanelProps) {
   const zh = useChinese();
-  const { isMobile } = useResponsive();
+  const { isMobile, isTablet } = useResponsive();
+  const useDrawer = isMobile || isTablet;
   const [manualCollapsed, setManualCollapsed] = useState<boolean | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const collapsed = manualCollapsed ?? defaultCollapsed;
@@ -100,18 +101,18 @@ export function RightPanel({
     /* eslint-disable react-hooks/set-state-in-effect */
     if (runningCount > 0) {
       setManualCollapsed(false);
-      if (isMobile) setSheetOpen(true);
+      if (useDrawer) setSheetOpen(true);
     }
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [runningCount, isMobile]);
+  }, [runningCount, useDrawer]);
 
   useEffect(() => {
     if (revealRequestId === 0) return;
     /* eslint-disable react-hooks/set-state-in-effect */
     setManualCollapsed(false);
-    if (isMobile) setSheetOpen(true);
+    if (useDrawer) setSheetOpen(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [revealRequestId, isMobile]);
+  }, [revealRequestId, useDrawer]);
 
   // 「移除」优先走 home-page 的删除确认流程（级联删除任务），无回调时仅摘除条目
   const handleRemove = (taskId: string) => {
@@ -153,8 +154,8 @@ export function RightPanel({
     );
   }
 
-  // ── 移动端：悬浮 pill 入口 + <Modal placement="bottom"> 底部抽屉（drawer 层 150） ──
-  if (isMobile) {
+  // ── 小屏与平板：悬浮 pill 入口 + <Modal placement="bottom"> 底部抽屉（drawer 层 150） ──
+  if (useDrawer) {
     return (
       <>
         <Button
@@ -164,7 +165,7 @@ export function RightPanel({
           aria-expanded={sheetOpen}
           className={cn(
             // 抬到 TabBar（56px+safe-area）之上，避免整体被盖（体检报告 2026-09-26 阻断#4）
-            "fixed right-[26px] bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[40] h-auto gap-2.5 border-ink bg-ink py-3 pr-4 pl-3",
+            "fixed right-4 bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[40] h-auto gap-2.5 border-ink bg-ink py-3 pr-4 pl-3 md:right-6 md:bottom-12",
             "text-body font-bold text-cream shadow-[0_22px_46px_-18px_rgba(14,13,11,.45)]",
           )}
         >
@@ -219,7 +220,10 @@ export function RightPanel({
         collapsed ? "w-9" : "w-[350px]",
       )}
     >
-      <div className="flex flex-none items-center gap-2 border-b border-bd-card px-3 py-3">
+      <div className={cn(
+        "flex flex-none items-center gap-2 border-b border-bd-card py-3",
+        collapsed ? "justify-center px-0" : "px-3",
+      )}>
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 font-chromatic text-body font-bold text-ink">

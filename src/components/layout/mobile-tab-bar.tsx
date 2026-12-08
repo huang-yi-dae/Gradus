@@ -20,7 +20,7 @@ const PILL =
 const INDICATOR = "h-[3px] w-4 rounded-[2px]";
 
 /**
- * 移动端底部 Tab（§6：侧边栏收成底部 Tab）。
+ * 小屏与平板底部 Tab（§6：侧边栏收成底部 Tab）。
  * 品牌语言：白底 + 1px 描边分隔线，激活态墨色 pill + 点缀黄指示条，
  * 保留 iOS 安全区内边距与「新建」快捷入口。
  */
@@ -36,7 +36,7 @@ export function MobileTabBar({
       className={
         "fixed inset-x-0 bottom-0 z-50 flex touch-manipulation items-center justify-around " +
         "gap-0 border-t border-bd-card bg-card px-1 select-none " +
-        "h-[calc(56px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] sm:hidden"
+        "h-[calc(56px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] md:hidden"
       }
       aria-label="移动端底部主导航"
     >

@@ -26,7 +26,7 @@ export function TodayIntro({ stats, metrics, narrow }: Props) {
   const zh = useChinese();
   return (
     <section
-      className="flex flex-col border-b border-bd-card px-6 py-6 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0"
+      className="flex flex-col border-b border-bd-card px-5 py-6 sm:px-6 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-8"
       style={{ background: T.bg }}
     >
       <div>

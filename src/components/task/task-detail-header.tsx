@@ -43,8 +43,8 @@ export function TaskDetailHeader({
   const done = status === "done";
 
   return (
-    <header className="mb-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2.5">
-      <div className="min-w-0 flex-1">
+    <header className="mb-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2.5 max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
+      <div className="min-w-0 flex-1 max-lg:w-full">
         <Eyebrow>{zh ? `任务 · ${status === "done" ? "已完成" : status === "draft" ? "待规划" : "进行中"}` : EYEBROW[status] ?? "Task · 进行中"}</Eyebrow>
         <Heading
           level={2}
@@ -56,7 +56,7 @@ export function TaskDetailHeader({
         </Heading>
         <Mono className="mt-1.5 block break-words text-text-3">{meta}</Mono>
       </div>
-      <div className="flex flex-none items-center gap-2.5">
+      <div className="flex flex-none items-center gap-2.5 max-lg:w-full max-lg:justify-stretch">
         {readOnly ? (
           <Tag className="rounded-none px-3 py-1.5 text-body-sm">
             {zh ? "已归档 · 只读" : "Archived · Read only"}
@@ -67,18 +67,18 @@ export function TaskDetailHeader({
             <Link
               href="/app"
               title={zh ? "回到今日面板重新发起规划" : "回到今日面板重新发起 AI 规划"}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "max-lg:flex-1" })}
             >
               <Sparkles size={14} />
               {zh ? "重新规划" : "AI 重新规划"}
             </Link>
             {done ? (
-              <Button size="sm" onClick={onReopen}>
+              <Button size="sm" onClick={onReopen} className="max-lg:flex-1">
                 <RotateCcw size={14} />
                 重新开启
               </Button>
             ) : (
-              <Button size="sm" onClick={onMarkDone}>
+              <Button size="sm" onClick={onMarkDone} className="max-lg:flex-1">
                 <Check size={14} />
                 标记完成
               </Button>

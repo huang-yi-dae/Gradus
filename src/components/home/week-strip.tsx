@@ -35,7 +35,7 @@ export function WeekStrip({ rows }: Props) {
       </div>
 
       <div className="overflow-x-auto">
-        <div className="grid min-w-[640px] grid-cols-7 border-t border-bd-card">
+        <div className="grid min-w-0 grid-cols-7 border-t border-bd-card">
           {days.map((day, index) => {
             const isToday = day.getTime() === today.getTime();
             const dayRows = rows.filter((row) => {
@@ -60,12 +60,12 @@ export function WeekStrip({ rows }: Props) {
               <div
                 key={index}
                 className={cn(
-                  "border-r border-bd-card px-3 py-3 last:border-r-0",
+                  "border-r border-bd-card px-1.5 py-3 last:border-r-0 sm:px-3",
                   isToday && "text-cream"
                 )}
                 style={isToday ? { background: PLAN_CHROMATIC.vermilion } : undefined}
               >
-                <strong className="block font-chromatic text-body leading-none">
+                <strong className="block whitespace-nowrap font-chromatic text-body leading-none">
                   {isToday ? "今天" : WEEKDAYS[index]}
                 </strong>
                 <span

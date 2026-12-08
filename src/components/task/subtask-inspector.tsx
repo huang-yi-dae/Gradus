@@ -35,8 +35,8 @@ export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: 
   const zh = useChinese();
   if (!view) {
     return (
-      <aside className="sticky top-0">
-        <Card className="gap-0 p-[22px]" aria-label="子任务详情">
+      <aside className="lg:sticky lg:top-0">
+        <Card className="gap-0 p-4 sm:p-[22px]" aria-label="子任务详情">
           <Eyebrow kind="label">子任务详情</Eyebrow>
           <p className="text-body leading-[23px] text-text-2">
             从左侧清单点击任意一行，这里会显示它的排期、认知层级、学习资源与行动项。

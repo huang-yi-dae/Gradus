@@ -13,6 +13,7 @@ import type { ThemeId } from "@/lib/theme-config";
 import { openMembershipModalWithFeedback } from "@/components/membership/global-membership-modal";
 import { useSessionUser } from "@/lib/auth-shim";
 import { isAdminUser } from "@/lib/auth/admin-shared";
+import { useResponsive } from "./use-responsive";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -32,6 +33,7 @@ export function CommandPalette({
   onSwitchView,
 }: CommandPaletteProps) {
   const zh = useChinese();
+  const { isMobile } = useResponsive();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -250,7 +252,7 @@ export function CommandPalette({
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "center",
-          paddingTop: "12vh",
+          padding: isMobile ? "12px" : "12vh 0 0",
         }}
         onClick={onClose}
       >
@@ -275,11 +277,11 @@ export function CommandPalette({
           {/* 搜索输入栏 */}
           <div
             style={{
-              padding: "14px 18px",
+              padding: isMobile ? "12px 14px" : "14px 18px",
               borderBottom: `1px solid ${T.line}`,
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              gap: isMobile ? 8 : 12,
             }}
           >
             <Search size={16} style={{ color: T.muted }} />
@@ -292,9 +294,10 @@ export function CommandPalette({
                 setSelectedIndex(0);
               }}
               onKeyDown={handleKeyInPalette}
-              placeholder="输入操作指令、搜索任务或切换视图..."
+              placeholder={isMobile ? "搜索指令或任务..." : "输入操作指令、搜索任务或切换视图..."}
               style={{
                 flex: 1,
+                minWidth: 0,
                 border: "none",
                 background: "transparent",
                 outline: "none",
@@ -305,22 +308,24 @@ export function CommandPalette({
             />
             <kbd
               style={{
-                fontSize: 11,
+                fontSize: isMobile ? 10 : 11,
                 background: T.soft,
-                padding: "2px 6px",
+                padding: isMobile ? "2px 5px" : "2px 6px",
                 borderRadius: 4,
                 color: T.muted,
                 fontFamily: "var(--mono)",
+                flexShrink: 0,
+                whiteSpace: "nowrap",
               }}
             >
-              {zh ? "退出键" : "ESC"}
+              {isMobile ? "ESC" : zh ? "退出键" : "ESC"}
             </kbd>
           </div>
 
           {/* 结果列表 */}
           <div
             style={{
-              maxHeight: 360,
+              maxHeight: isMobile ? "min(58vh, 360px)" : 360,
               overflowY: "auto",
               padding: "8px",
               display: "flex",
@@ -337,7 +342,7 @@ export function CommandPalette({
                   onClick={item.action}
                   onMouseEnter={() => setSelectedIndex(index)}
                   style={{
-                    padding: "9px 12px",
+                    padding: isMobile ? "9px 10px" : "9px 12px",
                     borderRadius: 8,
                     background: isSelected ? T.soft : "transparent",
                     display: "flex",
@@ -357,7 +362,9 @@ export function CommandPalette({
                     }
                     <span
                       style={{
-                        fontSize: 13.5,
+                        flex: 1,
+                        minWidth: 0,
+                        fontSize: isMobile ? 13 : 13.5,
                         fontWeight: isSelected ? 600 : 500,
                         color: T.ink,
                         overflow: "hidden",

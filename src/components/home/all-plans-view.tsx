@@ -51,7 +51,7 @@ export function AllPlansView({
     : archivedTasks;
   return (
     <div
-      className="grid min-h-full grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)]"
+      className="grid min-h-full grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
       style={{ background: T.bg }}
     >
       <PlansIntro tasks={tasks} onNewPlan={onNewPlan} />

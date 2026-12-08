@@ -93,7 +93,7 @@ export function TaskDetailScreen({
         </Card>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-3.5 pb-[58px] max-lg:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-3.5 pb-[58px] max-lg:grid-cols-1 max-lg:pb-0">
         <div className="flex min-w-0 flex-col gap-3.5">
           <TaskDetailHeader
             status={task.status}
@@ -153,7 +153,7 @@ export function TaskDetailScreen({
         <AiPill
           // bottom-20（80px）：给吸顶详情面板的按钮行（42px + 内距）留净空，避免遮挡可点击区
           //（体检报告 2026-09-26 阻断#7；移动端顺带抬到 TabBar 之上）
-          className="fixed right-[26px] bottom-20 z-40"
+          className="static z-40 mt-4 w-full justify-center sm:fixed sm:right-[26px] sm:bottom-20 sm:mt-0 sm:w-auto"
           spinning={false}
           live={resTotals.ok < resTotals.total}
           label={

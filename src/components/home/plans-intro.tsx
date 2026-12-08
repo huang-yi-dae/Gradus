@@ -24,7 +24,7 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
   const totalHours = models.reduce((sum, model) => sum + model.totalHours, 0);
 
   return (
-    <section className="flex flex-col border-b border-bd-card px-6 py-6 lg:border-r lg:border-b-0 lg:px-8 lg:py-8">
+    <section className="flex flex-col border-b border-bd-card px-5 py-6 sm:px-6 lg:border-r lg:border-b-0 lg:px-8 lg:py-8">
       <div>
         {!zh && <Eyebrow>EVERY GOAL HAS ITS OWN COLOR</Eyebrow>}
         <Heading
@@ -40,24 +40,25 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
         </p>)}
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-3 border-y border-bd-card py-5">
-        <div>
-          <strong className="block font-chromatic text-display-sm text-ink">
+      <div className="mt-6 grid grid-cols-3 gap-2 border-y border-bd-card py-5 sm:gap-3">
+        <div className="min-w-0">
+          <strong className="block font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
             {String(activeCount).padStart(2, "0")}
           </strong>
-          <span className="mt-1 block text-body-sm text-text-2">进行中计划</span>
+          <span className="mt-1.5 block leading-tight text-body-sm text-text-2">进行中计划</span>
         </div>
-        <div>
-          <strong className="block font-chromatic text-display-sm text-ink">
+        <div className="min-w-0">
+          <strong className="block font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
             {String(totalSubtasks).padStart(2, "0")}
           </strong>
-          <span className="mt-1 block text-body-sm text-text-2">全部子任务</span>
+          <span className="mt-1.5 block leading-tight text-body-sm text-text-2">全部子任务</span>
         </div>
-        <div>
-          <strong className="block font-chromatic text-display-sm text-ink">
-            {totalHours.toFixed(1)}{zh ? " 小时" : "h"}
+        <div className="min-w-0">
+          <strong className="flex flex-wrap items-baseline gap-x-1 font-chromatic text-title-lg leading-none text-ink sm:text-display-sm">
+            <span className="whitespace-nowrap">{totalHours.toFixed(1)}</span>
+            <span className="text-body-sm font-normal text-text-2 sm:text-body">{zh ? "小时" : "h"}</span>
           </strong>
-          <span className="mt-1 block text-body-sm text-text-2">预计投入</span>
+          <span className="mt-1.5 block leading-tight text-body-sm text-text-2">预计投入</span>
         </div>
       </div>
 

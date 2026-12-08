@@ -26,6 +26,14 @@
 
 通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。新手引导的遮罩高亮孔与朱红聚焦框共用 `getTourSpotlightRect()` 的矩形，确保两者外缘一致。演示收尾引导（[demo-tour](../../src/components/home/demo-tour.tsx)）复用同一套聚光灯、气泡卡与定位算法，步数与末步文案由 [tour-card](../../src/components/home/tour-card.tsx) 的 `totalSteps` / `lastLabel` 参数化；演示相关锚点 id 为 `#demo-fill-adjustment`、`#demo-regen-plan`、`#demo-stop`，第三步落在今日路线的 `#subtask-card-demo-subtask-2`。重排动画与任务详情弹层的层级高于引导，遇到这两者时引导整体让位（动画结束或弹层关闭后回到当前步），避免遮罩压暗规划弹层或任务详情。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)
 
+### 移动端布局
+
+小屏与平板（<768px）主导航由 [MobileTabBar](../../src/components/layout/mobile-tab-bar.tsx) 承担，顶部导航只保留品牌与账户簇；768px 以上恢复横向主导航，快捷键脚注也在该断点显示。AI 面板在 ≤1024px 时使用悬浮入口和底部抽屉，>1024px 时使用桌面右侧栏。`/app` 主滚动容器与 TodayView 自身滚动区在 `max-lg` 预留 `calc(148px + env(safe-area-inset-bottom))`，悬浮 AI 入口位于底部 Tab 或快捷键脚注上方。
+
+计划库、今日统计等三列数字区使用 `min-w-0`、可换行单位和响应式字号，避免固定左栏中的 `whitespace-nowrap` 溢出。本周色带使用 `min-w-0` 七列流式网格；时间轴有数据时保留 `min-w-[1180px]` 的容器内横向轨道并提示滑动，空态直接渲染全宽提示。命令面板在移动端缩短占位文案、使用紧凑 ESC 标识并压缩输入栏间距。任务详情在 `max-lg` 下将页头改为纵向堆叠，主操作按钮等分整行；总体进度卡改为单列，AI 胶囊在移动端进入正常文档流，`sm` 以上恢复固定浮标。
+
+验证覆盖 320、360、390、414、768、1024、1280、1440px 下的今日、计划、天梯、排期、日历视图，以及新建目标、命令面板和 AI 抽屉。检查 `document.documentElement.scrollWidth`，区分容器内有意横向滚动与页面级溢出。
+
 ### UI 替换与残留检查
 
 Gradus 的 UI 替换优先修改设计变量和 `src/components/ui/` 原语，不逐页复制样式。页面采用表在 `scripts/ds-check/ui-adoption-map.json`，运行 `bun run ds:ui` 可检查未登记页面、缺失组件、无 UI 原语页面和 Token 债务。图标直接使用 Lucide，描边由 `gradus/icon-stroke` Lint 规则统一约束为 2。完整契约见 [图标与组件代码地图](../design-system/icons-and-component-map.md)。
