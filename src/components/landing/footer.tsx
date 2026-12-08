@@ -1,6 +1,6 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
+import Link from "next/link";
 
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { Mono } from "@/components/ui/eyebrow";
@@ -11,7 +11,7 @@ import { BandWrap, wrapClass } from "./band-wrap";
 import { FootCol } from "./foot-col";
 import { FootSocial } from "./foot-social";
 import type { FootLink } from "./foot-anchor";
-import { APP_URL, appViewUrl, REPO_URL } from "./links";
+import { appViewUrl, APP_URL, REPO_URL } from "./links";
 
 const COLUMNS: { label: string; links: FootLink[] }[] = [
   {
@@ -25,7 +25,7 @@ const COLUMNS: { label: string; links: FootLink[] }[] = [
   {
     label: "资源",
     links: [
-      { text: "README", href: REPO_URL, external: true },
+      { text: "项目说明", href: REPO_URL, external: true },
       {
         text: "开发者指南",
         href: `${REPO_URL}/blob/main/AGENTS.md`,
@@ -44,7 +44,7 @@ const COLUMNS: { label: string; links: FootLink[] }[] = [
     links: [
       { text: "品牌标识", href: `${REPO_URL}/tree/main/output`, external: true },
       { text: "设计说明", href: `${REPO_URL}/tree/main/output`, external: true },
-      { text: "开源协议", href: `${REPO_URL}/blob/main/LICENSE`, external: true },
+      { text: "许可证（非商用）", href: `${REPO_URL}/blob/main/LICENSE`, external: true },
       { text: "联系方式", href: `${REPO_URL}/issues`, external: true },
     ],
   },
@@ -58,26 +58,20 @@ const LEGAL_LINK_CLASS =
  * 品牌 + 标语 / 三列链接两端分布 / 底栏版权、法条与社交图标。
  * 配色改为时间色谱：浅奶油底 + 墨字，顶部 2px 墨线收尾（与应用内接续排期色带同语言），
  * 不再是重构前的「深色带 + 黄字」。
+ *
+ * 隐私政策与服务条款是真实页面（/privacy、/terms），不再指向页内锚点或「筹备中」占位。
  */
 export function LandingFooter() {
-  const zh = useChinese();
   return (
     <footer className="border-t-2 border-ink bg-cream-light pt-20 text-ink">
       <BandWrap layout="foot">
         <div>
-          <GradusLogo size={22} showText={zh} />
-          {!zh && (<p className="mt-4 flex items-baseline gap-2.5">
-            <b className="font-chromatic text-[22px] font-extrabold tracking-[-.01em]">拾级</b>
-            <Mono className="text-micro tracking-[.24em] text-text-3">GRADUS</Mono>
-          </p>)}
-          {!zh && (<p className="mt-3 max-w-[340px] text-[14px] leading-[24px] text-text-2">
-            面向自主学习者的 AI 学习任务规划器。一步一步，走到你想去的地方。
-          </p>)}
+          <GradusLogo size={22} showText />
         </div>
 
         <div className="grid grid-cols-3 gap-8 pt-1.5">
           {COLUMNS.map((column) => (
-            <FootCol key={column.label} {...column} links={zh ? column.links.map((link) => ({ ...link, text: link.text === "README" ? "项目说明" : link.text })) : column.links} />
+            <FootCol key={column.label} {...column} />
           ))}
         </div>
       </BandWrap>
@@ -89,14 +83,14 @@ export function LandingFooter() {
           "min-[680px]:flex-row min-[680px]:items-center min-[680px]:justify-between min-[680px]:gap-6"
         )}
       >
-        <Mono className="text-text-3">{zh ? `版权 © 2026 拾级 · 版本 ${PRODUCT_VERSION}` : `Copyright 2026 Gradus · 拾级 · v${PRODUCT_VERSION}`}</Mono>
+        <Mono className="text-text-3">{`版权 © 2026 拾级 · 版本 ${PRODUCT_VERSION}`}</Mono>
         <nav className="flex gap-[22px]">
-          <a href="#sec-privacy" className={LEGAL_LINK_CLASS}>
+          <Link href="/privacy" className={LEGAL_LINK_CLASS}>
             隐私政策
-          </a>
-          <span className={LEGAL_LINK_CLASS} title="服务条款尚未发布">
-            服务条款（筹备中）
-          </span>
+          </Link>
+          <Link href="/terms" className={LEGAL_LINK_CLASS}>
+            服务条款
+          </Link>
         </nav>
         <FootSocial />
       </div>

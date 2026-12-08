@@ -1,8 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 
 import { Band, bandHeadingClass } from "./band";
@@ -12,25 +9,25 @@ import { StepCard } from "./step-card";
 const STEPS = [
   {
     level: 1,
-    no: "STEP 01",
+    no: "第 1 步",
     title: "说出目标",
     body: "一句模糊的话，或一门课、一本书、一篇论文的链接。",
   },
   {
     level: 2,
-    no: "STEP 02",
-    title: "AI 拆解",
+    no: "第 2 步",
+    title: "拆解任务",
     body: "意图解析 → 资源检索 → 计划生成，产出 4～8 个子任务。",
   },
   {
     level: 3,
-    no: "STEP 03",
+    no: "第 3 步",
     title: "核查修订",
-    body: "校验 Bloom 递进是否合理、资源是否真实可达，不合格就重排。",
+    body: "校验认知层级递进是否合理、资源是否真实可达，不合格就重排。",
   },
   {
     level: 4,
-    no: "STEP 04",
+    no: "第 4 步",
     title: "每天接着走",
     body: "完成一级，后面的日程自动接续，每天接着往下走。",
   },
@@ -41,20 +38,15 @@ const STEPS = [
  * 浅奶油交替带 + 四步流程白卡；1180px 以下两列、卡间箭头收起，680px 以下单列。
  */
 export function LandingHowItWorks() {
-  const zh = useChinese();
   return (
     <Band id="sec-how" tone="light">
       <BandWrap>
-        {!zh && <Eyebrow>How it works</Eyebrow>}
         <Heading level={2} spec="sec" className={bandHeadingClass}>
           四步，从一句话到一张甘特图
         </Heading>
         <div className="grid grid-cols-1 gap-5 min-[680px]:grid-cols-2 min-[1180px]:grid-cols-4">
           {STEPS.map((step) => (
-            <StepCard key={step.no} {...step}
-              no={zh ? `第 ${step.level} 步` : step.no}
-              title={zh ? step.title.replace("AI ", "智能") : step.title}
-              body={zh ? step.body.replace("Bloom ", "布鲁姆") : step.body} />
+            <StepCard key={step.no} {...step} />
           ))}
         </div>
       </BandWrap>

@@ -1,8 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 
 import { Band, bandHeadingClass } from "./band";
@@ -15,7 +12,7 @@ const FEED = [
     date: "2026.12.02",
     level: 6,
     title: "2.1.14：博查检索与调用顺序",
-    body: "新增博查检索。管理员可在个人中心调整检索来源和模型 API 的调用顺序，为学习计划配置优先来源和备用模型。",
+    body: "新增博查检索。管理员可在个人中心调整检索来源与模型接口的调用顺序，为学习计划配置优先来源和备用模型。",
   },
   {
     date: "2026.12.02",
@@ -33,7 +30,7 @@ const FEED = [
     date: "2026.12.02",
     level: 6,
     title: "2.1.1–2.1.11：规划、日历与问题修复",
-    body: "目标不明确时，AI 会先询问再规划。新增月历和私人日历导出，修复购买回跳误判、切换账号后旧任务残留和分析失败后进度显示异常。",
+    body: "目标不明确时，模型会先询问再规划。新增月历和私人日历导出，修复购买回跳误判、切换账号后旧任务残留和分析失败后进度显示异常。",
   },
   {
     date: "2026.11.27",
@@ -57,13 +54,13 @@ const FEED = [
     date: "2026.09.11",
     level: 3,
     title: "资源三维可信度校验",
-    body: "URL 存活、域名权威分、新鲜度并行校验，AI 不再凭空编造链接。",
+    body: "链接可用性、域名权威分、新鲜度并行校验，模型不再凭空编造链接。",
   },
   {
     date: "2026.09.03",
     level: 4,
     title: "自动核查修订",
-    body: "计划生成后跑一遍 VALIDATE，Bloom 层级跳跃或评分不足时自动重排。",
+    body: "计划生成后执行一遍核查，认知层级跳跃或评分不足时自动重排。",
   },
 ] as const;
 
@@ -72,20 +69,16 @@ const FEED = [
  * 左侧更新列表（版心 1fr 列，顶边一条细描边分隔行）+ 右侧 400px 深色开源卡。
  */
 export function LandingWhatsNew() {
-  const zh = useChinese();
   return (
     <Band id="sec-whatsnew">
       <BandWrap layout="split">
         <div>
-          {!zh && <Eyebrow>What&apos;s New</Eyebrow>}
           <Heading level={2} spec="sec" className={bandHeadingClass}>
             最近更新了什么
           </Heading>
           <ul className="border-t border-bd-card">
             {FEED.map((item) => (
-              <FeedItem key={item.title} {...item}
-                body={zh ? item.body.replace("API", "接口").replace("AI", "智能助手").replace("URL 存活", "链接可用性").replace("跑一遍 VALIDATE", "执行核查").replace("Bloom ", "布鲁姆") : item.body}
-              />
+              <FeedItem key={item.title} {...item} />
             ))}
           </ul>
         </div>

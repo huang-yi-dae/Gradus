@@ -1,7 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
 import { REPO_URL } from "./links";
 
 /** 社交图标沿用设计稿的内联 SVG 路径（图形，不是 emoji），尺寸由 [&>svg] 控制 */
@@ -43,14 +41,13 @@ const SOCIAL_CLASS = [
 
 /** 底栏社交图标组 —— 仅保留已验证的仓库与反馈入口。 */
 export function FootSocial() {
-  const zh = useChinese();
   return (
     <div className="flex gap-2.5">
       {ITEMS.map((item) => (
         <a
           key={item.label}
           href={item.href}
-          aria-label={zh ? item.labelZh ?? item.label : item.label}
+          aria-label={item.labelZh ?? item.label}
           className={SOCIAL_CLASS}
           target={item.href === "#" ? undefined : "_blank"}
           rel={item.href === "#" ? undefined : "noopener noreferrer"}

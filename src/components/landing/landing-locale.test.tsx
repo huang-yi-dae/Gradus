@@ -9,16 +9,19 @@ function renderHero(locale: "zh-CN" | "en-US") {
   return renderToStaticMarkup(<I18nextProvider i18n={instance}><LandingHero /></I18nextProvider>);
 }
 
-test("Chinese landing hero removes the subtitle and localizes navigation and preview labels", () => {
+test("落地页只出中文：中文偏好下没有英文眉题与英文预览标签", () => {
   const html = renderHero("zh-CN");
-  expect(html).not.toContain("面向自主学习者的 AI 学习任务规划器");
   expect(html).not.toContain("NEW GOAL");
+  expect(html).not.toContain("面向自主学习者的 AI 学习任务规划器");
   expect(html).toContain("新目标");
   expect(html).toContain("开始规划我的目标");
 });
 
-test("English mode retains the existing hero copy and preview labels", () => {
+test("落地页只出中文：英文偏好也不会回落成英文文案", () => {
   const html = renderHero("en-US");
-  expect(html).toContain("面向自主学习者的 AI 学习任务规划器");
-  expect(html).toContain("NEW GOAL");
+  expect(html).not.toContain("NEW GOAL");
+  expect(html).not.toContain("BYOK");
+  expect(html).toContain("新目标");
+  expect(html).toContain("开始规划我的目标");
+  expect(html).toContain("第 1 阶");
 });

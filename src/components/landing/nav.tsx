@@ -1,7 +1,6 @@
 "use client";
 
 import { PurchaseCreditsButton } from "@/components/membership/purchase-credits-button";
-import { useChinese } from "@/components/i18n/use-chinese";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -42,7 +41,6 @@ const NAV_LINK_CLASS = cn(
  * 因此用 IntersectionObserver 顶部哨兵判断吸顶态，不监听 window scroll。
  */
 export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
-  const zh = useChinese();
   const user = useSessionUser((state) => state.auth.user);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -99,7 +97,7 @@ export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
         >
           <Link
             href="/"
-            aria-label={zh ? "拾级首页" : "拾级 Gradus 首页"}
+            aria-label="拾级首页"
             className="flex items-center justify-self-start gap-2.5 text-title font-black tracking-[.01em]"
           >
             <GradusLogo size={20} />
@@ -126,7 +124,7 @@ export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
             {commerceEnabled && <PurchaseCreditsButton />}
             {user ? (
               <Link href={APP_URL} className="text-body-lg font-medium text-text-2 transition-colors duration-[.16s] hover:text-ink">
-                {zh ? "进入应用" : user.name || user.email || "进入产品"}
+                进入应用
               </Link>
             ) : (
               <button type="button" onClick={() => auth.login().catch(() => {})}

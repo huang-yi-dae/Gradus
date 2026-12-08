@@ -27,17 +27,17 @@ const resources = {
   "zh-CN": { translation: zhCN },
 } as const;
 
-// Fixed default for SSR — user preference is applied client-side after mount.
+// Fixed default for SSR — 产品中文优先；用户偏好由 I18nProvider 在挂载后接管。
 void i18n.use(initReactI18next).init({
   resources,
-  lng: "en-US",
+  lng: "zh-CN",
   fallbackLng: "en-US",
   supportedLngs: [...localeCodes],
   interpolation: { escapeValue: false },
 });
 
 export function syncDocumentLanguage(language: string) {
-  const locale = normalizeLocale(language) ?? "en-US";
+  const locale = normalizeLocale(language) ?? "zh-CN";
   if (typeof document !== "undefined") {
     document.documentElement.lang = locale;
   }
@@ -60,7 +60,7 @@ export const changeLocale = async (preference: LocalePreference) => {
 };
 
 export function getResolvedLocale(): LocaleCode {
-  return normalizeLocale(i18n.resolvedLanguage || i18n.language) ?? "en-US";
+  return normalizeLocale(i18n.resolvedLanguage || i18n.language) ?? "zh-CN";
 }
 
 /** Apply stored preference after hydration (call once from I18nProvider). */

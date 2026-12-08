@@ -22,6 +22,8 @@
 
 中文界面使用中文的按钮、状态、单位和无障碍名称，品牌英文名保留在浏览器标签页。中文模式省略页头或弹窗中的装饰性眉题和副标题，保留表单约束、操作说明和反馈。任务名称、描述、标签和资源数据按原文显示。新建目标弹窗及其中的网址识别提示在两种界面语言下均使用中文。[语言资源](../../src/i18n/locales/zh-CN.json) · [语言选择](../../src/components/i18n/language-switcher.tsx) · [新建目标弹窗](../../src/components/home/new-task-input.tsx)
 
+落地页只出中文：`src/components/landing/` 的文案按中文硬编码，不再随语言偏好回落到英文；服务端首屏默认语言也是中文，无偏好 cookie 时 `getServerLocale()` 返回 `zh-CN`。App 内部仍保留中英双语。法务页 `/privacy`、`/terms` 的正文分别在 [隐私条款](../../src/components/legal/privacy-sections.ts) 与 [服务条款](../../src/components/legal/terms-sections.ts)，页脚两个链接直接指向这两个路由，改动额度、付费或数据口径时三处一起核对。
+
 ## 设计与验收
 
 通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。新手引导的遮罩高亮孔与朱红聚焦框共用 `getTourSpotlightRect()` 的矩形，确保两者外缘一致。演示收尾引导（[demo-tour](../../src/components/home/demo-tour.tsx)）复用同一套聚光灯、气泡卡与定位算法，步数与末步文案由 [tour-card](../../src/components/home/tour-card.tsx) 的 `totalSteps` / `lastLabel` 参数化；演示相关锚点 id 为 `#demo-fill-adjustment`、`#demo-regen-plan`、`#demo-stop`，第三步落在今日路线的 `#subtask-card-demo-subtask-2`。重排动画与任务详情弹层的层级高于引导，遇到这两者时引导整体让位（动画结束或弹层关闭后回到当前步），避免遮罩压暗规划弹层或任务详情。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)

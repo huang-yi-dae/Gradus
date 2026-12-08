@@ -20,6 +20,28 @@
       "checkpoints": ["首屏", "能力卡", "价格区", "页脚"]
     },
     {
+      "route": "/privacy",
+      "entry": "src/app/privacy/page.tsx",
+      "components": [
+        "src/components/legal/legal-shell.tsx",
+        "src/components/legal/legal-section.tsx",
+        "src/components/legal/privacy-sections.ts"
+      ],
+      "primitives": ["Heading", "Eyebrow"],
+      "checkpoints": ["品牌栏", "条款分节", "联系入口"]
+    },
+    {
+      "route": "/terms",
+      "entry": "src/app/terms/page.tsx",
+      "components": [
+        "src/components/legal/legal-shell.tsx",
+        "src/components/legal/legal-section.tsx",
+        "src/components/legal/terms-sections.ts"
+      ],
+      "primitives": ["Heading", "Eyebrow"],
+      "checkpoints": ["品牌栏", "条款分节", "许可口径"]
+    },
+    {
       "route": "/app",
       "entry": "src/app/app/page.tsx",
       "components": [

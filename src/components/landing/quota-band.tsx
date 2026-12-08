@@ -1,7 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
 import { COMMERCE_PRODUCTS, DAILY_CREDITS, TRIAL_CREDITS } from "@/lib/commerce/catalog";
 import { TIER_CONFIGS } from "@/lib/membership/tiers";
 import { BLOOM_CHROMATIC } from "@/lib/design-tokens";
@@ -37,12 +35,10 @@ const PAID_PACKS = [
 ];
 
 export function LandingQuotaBand({ commerceEnabled }: { commerceEnabled: boolean }) {
-  const zh = useChinese();
   const freeTiers = commerceEnabled ? sharedCredits : separateQuotas;
   return (
     <Band id="sec-quota" tone="light">
       <BandWrap>
-        {!zh && <Eyebrow>Quota &amp; Pricing</Eyebrow>}
         <Heading level={2} spec="sec" className={bandHeadingClass}>
           先把额度说清楚，再让你开始
         </Heading>
@@ -81,7 +77,7 @@ export function LandingQuotaBand({ commerceEnabled }: { commerceEnabled: boolean
                 aria-hidden="true"
               />
               <div>
-                <p className="text-body font-bold text-ink">{zh ? `规划 ${pack.credits} 次包` : pack.name}</p>
+                <p className="text-body font-bold text-ink">规划 {pack.credits} 次包</p>
                 <p className="mt-1 text-body-sm leading-[22px] text-text-2">购买需登录，适用于首次规划和按意见重排</p>
               </div>
               <p className="font-chromatic text-title-lg leading-none font-bold text-error">

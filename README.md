@@ -17,7 +17,7 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.0-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Bun Runtime](https://img.shields.io/badge/Bun-1.3+-F472B6?style=flat-square&logo=bun&logoColor=white)](https://bun.sh/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL_+_Drizzle-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://orm.drizzle.team/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=flat-square)](./LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-4A6FA5?style=flat-square)](./LICENSE)
 
 [🌐 在线体验](https://gradus.dpdns.org/) · [📖 产品设计 (PRD)](./docs/PRD.md) · [项目 Wiki](./docs/knowledge/README.md) · [🛠️ 开发者指南 (AGENTS)](./AGENTS.md) · [🚀 自托管部署 (DEPLOY)](./DEPLOY.md)
 
@@ -329,4 +329,4 @@ bun run ds:ui        # 页面采用表、缺失组件与旧样式残留检查
 
 ## 📄 许可证
 
-本项目基于 [MIT License](./LICENSE) 协议开源。自托管部署前请先阅读许可证与 [部署文档](./DEPLOY.md) 中的密钥与数据说明。
+本项目以 [PolyForm Noncommercial 1.0.0](./LICENSE) 授权：源码公开，可以自行部署、修改与分发，个人学习、研究与内部自用免费；**不许商用**，对外提供商业服务需另行取得作者授权。自托管部署前请先阅读许可证与 [部署文档](./DEPLOY.md) 中的密钥与数据说明。

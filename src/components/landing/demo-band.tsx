@@ -1,7 +1,5 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
 /**
  * 可交互的迷你天梯样例（FB-09）
  *
@@ -18,7 +16,6 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { useState } from "react";
 import { Check } from "lucide-react";
 
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 import { BLOOM_CONFIG, bloomChromatic, bloomChromaticText, T } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
@@ -43,7 +40,6 @@ const DEMO_TASKS: readonly DemoTask[] = [
 ];
 
 export function LandingDemoBand() {
-  const zh = useChinese();
   const [done, setDone] = useState<Record<string, boolean>>({ d1: true });
   const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
 
@@ -56,14 +52,9 @@ export function LandingDemoBand() {
   return (
     <Band id="sec-demo">
       <BandWrap>
-        {!zh && <Eyebrow>Live Sample</Eyebrow>}
         <Heading level={2} spec="sec" className={bandHeadingClass}>
           这就是别人生成出来的东西
         </Heading>
-        {!zh && (<p className="mb-8 max-w-[68ch] font-chromatic text-body-lg leading-[27px] text-text-2">
-          一个真实目标的拆解结果：六级认知台阶，每一级都能勾、进度会实时变。
-          点台阶可以只看那一阶 —— 这就是拾级在做的事，只是这里用的是静态样例。
-        </p>)}
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {DEMO_TASKS.map((task) => {
@@ -88,7 +79,7 @@ export function LandingDemoBand() {
                 )}
               >
                 <span className="block font-mono text-2xs tracking-[.12em] text-text-3">
-                  {zh ? `第 ${task.level} 阶 · ${config.name}` : `L${task.level} ${config.nameEn.toUpperCase()}`}
+                  {`第 ${task.level} 阶 · ${config.name}`}
                 </span>
                 <span className="mt-2 block font-chromatic text-title-sm leading-none text-ink">
                   {config.name}
@@ -145,9 +136,9 @@ export function LandingDemoBand() {
                 </span>
                 <span className="flex flex-none flex-col items-end">
                   <b className="text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
-                    {zh ? `第 ${task.level} 阶 · ${config.name}` : `L${task.level} ${config.name}`}
+                    {`第 ${task.level} 阶 · ${config.name}`}
                   </b>
-                  <span className="font-mono text-2xs whitespace-nowrap text-text-3">{zh ? task.hours.replace("h", " 小时") : task.hours}</span>
+                  <span className="font-mono text-2xs whitespace-nowrap text-text-3">{task.hours.replace("h", " 小时")}</span>
                 </span>
               </li>
             );
