@@ -45,6 +45,13 @@ export async function GET(request: NextRequest) {
   // 校验 state 防 CSRF
   const savedState = request.cookies.get("watcha_oauth_state")?.value;
   if (!savedState || !state || savedState !== state) {
+    // 区分「没带 cookie」和「带了但值不一致」：前者多为换了浏览器、
+    // 在 *.vercel.app 预览域名发起、或超过 state 有效期。
+    console.error("[Watcha OAuth] State mismatch:", {
+      host: request.nextUrl.host,
+      hasCookie: Boolean(savedState),
+      hasState: Boolean(state),
+    });
     return oauthError(origin, "state_mismatch");
   }
 
@@ -78,14 +85,20 @@ export async function GET(request: NextRequest) {
       token_type?: string;
       openid?: string;
       error?: string;
+      error_description?: string;
       message?: string;
     };
 
     if (!tokenRes.ok || !tokenData.access_token) {
       console.error("[Watcha OAuth] Token exchange failed:", tokenData);
+      // 观猹把可读原因放在 error_description（例如「Token 生成失败: invalid authorize code」），
+      // 以前只取 message/error，用户端只能看到 invalid_grant 这类代码。
       return oauthError(
         origin,
-        tokenData.message || tokenData.error || "token_exchange_failed"
+        tokenData.error_description ||
+          tokenData.message ||
+          tokenData.error ||
+          "token_exchange_failed"
       );
     }
 

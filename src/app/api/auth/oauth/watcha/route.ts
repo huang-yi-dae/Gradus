@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { watchaRedirectUri } from "@/lib/auth/watcha-redirect";
 
+/** state cookie 有效期（秒）。观猹扫码/短信登录耗时较长，留足 15 分钟。 */
+const WATCHA_OAUTH_STATE_MAX_AGE = 900;
+
 /**
  * GET /api/auth/oauth/watcha
  * 引导用户跳转到观猹（Watcha.cn）OAuth 2.0 授权页面
@@ -41,12 +44,13 @@ export async function GET(request: NextRequest) {
   authUrl.searchParams.set("state", state);
 
   const response = NextResponse.redirect(authUrl.toString());
-  // 设置临时 state cookie 用于回调校验（5分钟有效）
+  // 设置临时 state cookie 用于回调校验。观猹登录要扫码或收短信，5 分钟常常不够，
+  // 过期后回跳会直接判成 state_mismatch，所以放宽到 15 分钟。
   response.cookies.set("watcha_oauth_state", state, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 300,
+    maxAge: WATCHA_OAUTH_STATE_MAX_AGE,
     secure: process.env.NODE_ENV === "production",
   });
   if (isBinding) {
@@ -54,7 +58,7 @@ export async function GET(request: NextRequest) {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: 300,
+      maxAge: WATCHA_OAUTH_STATE_MAX_AGE,
       secure: process.env.NODE_ENV === "production",
     });
   } else {

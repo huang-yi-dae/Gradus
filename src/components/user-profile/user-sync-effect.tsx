@@ -33,11 +33,17 @@ export function UserSyncEffect() {
     } else if (authError) {
       const errorMsg =
         authError === "state_mismatch"
-          ? "授权状态校验失败，请重试"
+          ? "授权状态已失效，请回到登录页重新点一次「观猹登录」，并在同一个浏览器里完成"
           : authError === "watcha_oauth_not_configured"
           ? (zh ? "观猹授权登录尚未配置" : "观猹 OAuth 尚未配置")
           : authError === "watcha_account_already_bound"
           ? "该观猹账号已绑定到其他拾级账户"
+          : authError === "missing_authorization_code"
+          ? "观猹没有返回授权码，请重新登录"
+          : authError === "watcha_userinfo_failed"
+          ? "已通过观猹授权，但读取观猹用户信息失败，请重试"
+          : authError === "unable_to_get_watcha_user_id"
+          ? "观猹没有返回用户 ID，请联系观猹确认授权配置"
           : decodeURIComponent(authError);
       toast.error(`观猹授权登录失败：${errorMsg}`);
       url.searchParams.delete("auth_error");
