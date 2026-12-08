@@ -93,7 +93,7 @@ export function CertificateRecordView({ code, year, record }: Props) {
           <div className="mt-8 flex items-start gap-3 rounded-card border border-bd-card bg-card px-4 py-4">
             <SearchX size={18} className="mt-0.5 flex-none text-text-3" aria-hidden="true" />
             <p className="text-body-sm leading-6 text-text-2">
-              这个编号在系统里查不到对应记录。请核对证书上的编号是否完整（形如 GRD-2026-XXXXXX-XXXX），
+              这个编号在系统里查不到对应记录。请核对证书上的编号是否完整（形如 GRD-2026-XXXXXX-XXXX-XXXX），
               或把编号连同截图发到 2014596548@qq.com。
             </p>
           </div>
