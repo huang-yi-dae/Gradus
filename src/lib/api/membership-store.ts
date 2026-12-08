@@ -54,9 +54,25 @@ function persistSnapshot(userId: string | null, data: MembershipResponse | null)
   }
 }
 
-let snapshot: MembershipSnapshot = readPersistedSnapshot() ?? EMPTY;
+let snapshot: MembershipSnapshot = EMPTY;
+let hydrated = false;
 const listeners = new Set<() => void>();
 let inflight: { userId: string; promise: Promise<MembershipResponse | null>; rerun: boolean } | null = null;
+
+/**
+ * 挂载后再灌入本地快照。
+ *
+ * 不能在模块加载时读：服务端渲染没有 localStorage，首屏会渲染成空态，
+ * 客户端一上来就带着额度，两边文本对不上会触发 hydration 报错。
+ */
+export function hydrateMembershipSnapshot(userId: string | null): void {
+  if (hydrated) return;
+  hydrated = true;
+  if (!userId || snapshot.data) return;
+  const persisted = readPersistedSnapshot();
+  if (!persisted || persisted.userId !== userId) return;
+  emit(persisted, { persist: false });
+}
 
 function emit(next: MembershipSnapshot, options: { persist?: boolean } = {}): void {
   snapshot = next;
@@ -84,6 +100,7 @@ export function readMembershipCache(userId: string | null): MembershipResponse |
 /** 丢掉缓存（换账号、退出登录时用） */
 export function resetMembershipStore(): void {
   inflight = null;
+  hydrated = false;
   emit(EMPTY);
 }
 

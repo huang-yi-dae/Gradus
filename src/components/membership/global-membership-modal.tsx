@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MembershipModal } from "./membership-modal";
-import { refreshMembership } from "@/lib/api/membership-store";
+import { hydrateMembershipSnapshot, refreshMembership } from "@/lib/api/membership-store";
 import { useSessionUser } from "@/lib/auth-shim";
 import {
   openMembershipModal,
@@ -26,7 +26,9 @@ export function GlobalMembershipModal() {
 
   // 登录后先悄悄取一次权益：等用户点开会员中心，数据已经在手里，不用再等接口
   useEffect(() => {
-    if (userId) void refreshMembership(userId);
+    if (!userId) return;
+    hydrateMembershipSnapshot(userId);
+    void refreshMembership(userId);
   }, [userId]);
 
   useEffect(() => {

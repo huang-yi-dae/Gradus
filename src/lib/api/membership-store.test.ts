@@ -2,6 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 
 import {
   getMembershipSnapshot,
+  hydrateMembershipSnapshot,
   readMembershipCache,
   refreshMembership,
   resetMembershipStore,
@@ -83,6 +84,35 @@ test("付款到账时要求补刷：旧请求在飞也会在落地后再取一�
 
   expect(calls).toBe(2);
   expect(getMembershipSnapshot().data?.commerce?.balance).toBe(13);
+});
+
+test("挂载后才灌入本地快照，且只认当前账号", () => {
+  const saved = new Map<string, string>();
+  saved.set("gradus_membership_snapshot_v1", JSON.stringify({ userId: "u1", data: body("u1", 9) }));
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => { saved.set(key, value); },
+      removeItem: (key: string) => { saved.delete(key); },
+    },
+  };
+
+  try {
+    // 模块加载时不读本地：首屏与 SSR 一致，都是空态
+    expect(getMembershipSnapshot().data).toBeNull();
+
+    hydrateMembershipSnapshot("u2");
+    expect(readMembershipCache("u2")).toBeNull();
+
+    resetMembershipStore();
+    // reset 会顺手清掉本地副本，重新放一份再验证按账号灌入
+    saved.set("gradus_membership_snapshot_v1", JSON.stringify({ userId: "u1", data: body("u1", 9) }));
+    hydrateMembershipSnapshot("u1");
+    expect(readMembershipCache("u1")?.commerce?.balance).toBe(9);
+  } finally {
+    (globalThis as { window?: unknown }).window = originalWindow;
+  }
 });
 
 test("确认过的快照写进本地，重置时清掉", async () => {
