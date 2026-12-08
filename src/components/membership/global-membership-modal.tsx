@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MembershipModal } from "./membership-modal";
+import { refreshMembership } from "@/lib/api/membership-store";
+import { useSessionUser } from "@/lib/auth-shim";
 import {
   openMembershipModal,
   registerOpenMembership,
@@ -20,6 +22,12 @@ export { openMembershipModal, type MembershipModalTab };
 export function GlobalMembershipModal() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<MembershipModalTab>("overview");
+  const userId = useSessionUser((s) => s.auth.user?.id ?? null);
+
+  // 登录后先悄悄取一次权益：等用户点开会员中心，数据已经在手里，不用再等接口
+  useEffect(() => {
+    if (userId) void refreshMembership(userId);
+  }, [userId]);
 
   useEffect(() => {
     registerOpenMembership((initialTab) => {
