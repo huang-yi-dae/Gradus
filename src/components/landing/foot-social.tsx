@@ -1,31 +1,16 @@
 "use client";
 
-import { REPO_URL } from "./links";
+import { GITHUB_PROFILE_URL } from "./links";
 
 /** 社交图标沿用设计稿的内联 SVG 路径（图形，不是 emoji），尺寸由 [&>svg] 控制 */
 const ITEMS = [
   {
-    label: "GitHub", labelZh: "项目源码",
-    href: REPO_URL,
+    label: "GitHub",
+    labelZh: "GitHub 主页",
+    href: GITHUB_PROFILE_URL,
     icon: (
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
         <path d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.5.8 1.2.8 2.1 0 3.1-1.8 3.7-3.6 4 .3.2.5.7.5 1.4v2.1c0 .2.1.5.5.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8z" />
-      </svg>
-    ),
-  },
-  {
-    label: "GitHub Issues", labelZh: "反馈问题",
-    href: `${REPO_URL}/issues`,
-    icon: (
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        aria-hidden="true"
-      >
-        <rect x="1" y="3" width="14" height="10" rx="2" />
-        <path d="M2 5l6 4 6-4" />
       </svg>
     ),
   },
@@ -39,7 +24,7 @@ const SOCIAL_CLASS = [
   "hover:border-ink hover:bg-cream hover:text-ink",
 ].join(" ");
 
-/** 底栏社交图标组 —— 仅保留已验证的仓库与反馈入口。 */
+/** 底栏社交图标组 —— 只留 GitHub 主页；反馈渠道收进「问题反馈」弹层。 */
 export function FootSocial() {
   return (
     <div className="flex gap-2.5">
@@ -49,8 +34,8 @@ export function FootSocial() {
           href={item.href}
           aria-label={item.labelZh ?? item.label}
           className={SOCIAL_CLASS}
-          target={item.href === "#" ? undefined : "_blank"}
-          rel={item.href === "#" ? undefined : "noopener noreferrer"}
+          target="_blank"
+          rel="noopener noreferrer"
         >
           {item.icon}
         </a>

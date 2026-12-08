@@ -8,29 +8,17 @@ import { PRODUCT_VERSION } from "@/lib/version";
 import { cn } from "@/utils/utils";
 
 import { BandWrap, wrapClass } from "./band-wrap";
+import { FeedbackEntry } from "./feedback-dialog";
 import { FootCol } from "./foot-col";
 import { FootSocial } from "./foot-social";
 import type { FootLink } from "./foot-anchor";
-import { appViewUrl, APP_URL, REPO_URL } from "./links";
+import { REPO_URL } from "./links";
 
 const COLUMNS: { label: string; links: FootLink[] }[] = [
-  {
-    label: "产品",
-    links: [
-      { text: "今日面板", href: APP_URL },
-      { text: "甘特视图", href: appViewUrl("timeline") },
-      { text: "资源校验", href: "#sec-cap" },
-    ],
-  },
   {
     label: "资源",
     links: [
       { text: "项目说明", href: REPO_URL, external: true },
-      {
-        text: "开发者指南",
-        href: `${REPO_URL}/blob/main/AGENTS.md`,
-        external: true,
-      },
       {
         text: "部署文档",
         href: `${REPO_URL}/blob/main/DEPLOY.md`,
@@ -45,7 +33,6 @@ const COLUMNS: { label: string; links: FootLink[] }[] = [
       { text: "品牌标识", href: `${REPO_URL}/tree/main/output`, external: true },
       { text: "设计说明", href: `${REPO_URL}/tree/main/output`, external: true },
       { text: "许可证（非商用）", href: `${REPO_URL}/blob/main/LICENSE`, external: true },
-      { text: "联系方式", href: `${REPO_URL}/issues`, external: true },
     ],
   },
 ];
@@ -55,11 +42,12 @@ const LEGAL_LINK_CLASS =
 
 /**
  * 8 · Footer —— 《品牌与产品设计说明》§2.8
- * 品牌 + 标语 / 三列链接两端分布 / 底栏版权、法条与社交图标。
+ * 品牌 + 标语 / 两列链接两端分布 / 底栏版权、法条与社交图标。
  * 配色改为时间色谱：浅奶油底 + 墨字，顶部 2px 墨线收尾（与应用内接续排期色带同语言），
  * 不再是重构前的「深色带 + 黄字」。
  *
- * 隐私政策与服务条款是真实页面（/privacy、/terms），不再指向页内锚点或「筹备中」占位。
+ * 导航口径：产品列与开发者指南已下线；反馈统一收进「问题反馈」弹层；
+ * 服务条款待定，暂时只挂隐私政策。
  */
 export function LandingFooter() {
   return (
@@ -69,9 +57,11 @@ export function LandingFooter() {
           <GradusLogo size={22} showText />
         </div>
 
-        <div className="grid grid-cols-3 gap-8 pt-1.5">
+        <div className="grid grid-cols-2 gap-8 pt-1.5">
           {COLUMNS.map((column) => (
-            <FootCol key={column.label} {...column} />
+            <FootCol key={column.label} {...column}>
+              {column.label === "关于" ? <FeedbackEntry /> : null}
+            </FootCol>
           ))}
         </div>
       </BandWrap>
@@ -87,9 +77,6 @@ export function LandingFooter() {
         <nav className="flex gap-[22px]">
           <Link href="/privacy" className={LEGAL_LINK_CLASS}>
             隐私政策
-          </Link>
-          <Link href="/terms" className={LEGAL_LINK_CLASS}>
-            服务条款
           </Link>
         </nav>
         <FootSocial />
