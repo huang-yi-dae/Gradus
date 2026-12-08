@@ -18,9 +18,12 @@ interface RitualStageCardProps {
 /** 当前阶段卡：显示真实阶段，不按耗时伪造百分比。 */
 export function RitualStageCard({ phase, goal, failedFrom }: RitualStageCardProps) {
   const zh = useChinese();
-  const index = Math.min(stageIndexOf(phase === "error" && failedFrom ? failedFrom : phase), RITUAL_STAGES.length - 1);
+  // `stageIndexOf` 对 idle/running/clarification 返回 -1（它们不对应任何流水线阶段），
+  // 直接用它取数组会拿到 undefined 并在读 `stage.desc` 时崩掉整页，所以两侧都必须夹紧。
+  const rawIndex = stageIndexOf(phase === "error" && failedFrom ? failedFrom : phase);
+  const index = Math.max(0, Math.min(rawIndex, RITUAL_STAGES.length - 1));
   const stage = RITUAL_STAGES[index];
-  const activeIndex = stageIndexOf(phase);
+  const activeIndex = Math.max(stageIndexOf(phase), 0);
   const doneCount = RITUAL_STAGES.filter((_, i) => nodeState(i, phase, failedFrom) === "done").length;
   const remaining = Math.max(RITUAL_STAGES.length - doneCount, 0);
   const label = phase === "revise" ? "计划修订" : phase === "saving" ? "保存计划"
