@@ -42,6 +42,13 @@
       "checkpoints": ["品牌栏", "条款分节", "许可口径"]
     },
     {
+      "route": "/certificate/[code]",
+      "entry": "src/app/certificate/[code]/page.tsx",
+      "components": ["src/components/certificate/certificate-record-view.tsx"],
+      "primitives": ["Heading", "Eyebrow"],
+      "checkpoints": ["品牌栏", "核验结论", "记录明细", "任务详情"]
+    },
+    {
       "route": "/app",
       "entry": "src/app/app/page.tsx",
       "components": [

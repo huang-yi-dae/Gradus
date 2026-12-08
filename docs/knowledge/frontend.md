@@ -39,3 +39,11 @@
 ### UI 替换与残留检查
 
 Gradus 的 UI 替换优先修改设计变量和 `src/components/ui/` 原语，不逐页复制样式。页面采用表在 `scripts/ds-check/ui-adoption-map.json`，运行 `bun run ds:ui` 可检查未登记页面、缺失组件、无 UI 原语页面和 Token 债务。图标直接使用 Lucide，描边由 `gradus/icon-stroke` Lint 规则统一约束为 2。完整契约见 [图标与组件代码地图](../design-system/icons-and-component-map.md)。
+
+### 结业证书与分享海报
+
+分享卡弹层只有一条入口：[use-home-overlays](../../src/components/home/use-home-overlays.ts) 的 `handleGenerateCertificate` 与周报统计，在通关弹窗里点「生成证书」时写入 `ShareData`，由 [share-card-modal](../../src/components/share/share-card-modal.tsx) 渲染。卡片本体拆成 [certificate-card-body](../../src/components/share/certificate-card-body.tsx) 与 [weekly-report-card-body](../../src/components/share/weekly-report-card-body.tsx)，外框与复制/下载逻辑留在弹层里。
+
+卡片固定走浅色纸张，色值来自 [share-card-palette](../../src/components/share/share-card-palette.ts)，底层取 `design-tokens.ts` 的 `STATIC_TOKENS` 与 `BLOOM_CHROMATIC`：导出成图片后不随用户明暗主题变化，六级色块与站内时间色谱一致。弹层外框（标题栏、页签、底栏）用语义类跟随当前主题；2026-12-08 去掉了「典雅象牙 / 黑曜暗金」风格切换，只保留一套纸面。
+
+证书编号由任务 id 与用户 id 派生（`GRD-年份-任务前 6 位-任务后 4 位-用户前 4 位`，见 [certificate/code.ts](../../src/lib/certificate/code.ts)），不新建证书表。反查入口是 `/certificate/<编号>` 页面与 `GET /api/certificates/<编号>`，编号里的三段分别做前缀、后缀、前缀匹配落到 `tasks` 与 `users`，详情见 [queries/certificates.ts](../../src/lib/db/queries/certificates.ts)。反查页公开可读，因此邮箱只展示前两位加域名。注意任务 id 后 4 位是为演示数据里 `1a2b3c4d-…` 这类同头 id 准备的，改编号格式时同步更新 `code.test.ts`。

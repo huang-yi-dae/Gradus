@@ -8,6 +8,7 @@ import type { Level } from "@/lib/growth";
 import { planTotalHours } from "@/lib/workload";
 
 interface OverlayUser {
+  id?: string | null;
   name?: string | null;
   avatarUrl?: string | null;
 }
@@ -92,6 +93,8 @@ export function useHomeOverlays(
         type: "certificate",
         userName: user?.name || "自主学习者",
         userAvatar: user?.avatarUrl ?? undefined,
+        taskId: data.taskId,
+        userId: user?.id ?? undefined,
         taskTitle: data.taskTitle,
         subtasks: data.subtasks,
         totalDays: data.subtasks.reduce((sum, s) => sum + s.durationDays, 0),
