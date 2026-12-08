@@ -15,36 +15,33 @@ interface Props {
   onJumpToSubtask?: (id: string) => void;
   onFill: (text: string) => void;
   onDismiss: () => void;
-  /** 「填入调整意见」按钮的 DOM 锚点（演示引导用） */
-  fillButtonId?: string;
+  /** 演示模式下建议已自动写进调整框，不再给重复的动作按钮 */
+  hideActions?: boolean;
 }
 
-export function AiReviewHintRow({ hint, onJumpToSubtask, onFill, onDismiss, fillButtonId }: Props) {
+export function AiReviewHintRow({ hint, onJumpToSubtask, onFill, onDismiss, hideActions = false }: Props) {
   const canJump = !!hint.subtaskId && !!onJumpToSubtask;
   return (
     <li className="border-t border-bd-card py-2.5 first:border-t-0 first:pt-0">
       <p className="text-body-lg font-bold text-ink">{hint.title}</p>
       <p className="mt-1 text-body leading-[20px] text-text-2">{hint.body}</p>
-      <div className="mt-2.5 flex gap-2">
-        {canJump && (
-          <Button variant="default" size="xs" onClick={() => onJumpToSubtask?.(hint.subtaskId!)}>
-            <Crosshair size={12} /> 定位子任务
+      {!hideActions && (
+        <div className="mt-2.5 flex gap-2">
+          {canJump && (
+            <Button variant="default" size="xs" onClick={() => onJumpToSubtask?.(hint.subtaskId!)}>
+              <Crosshair size={12} /> 定位子任务
+            </Button>
+          )}
+          {hint.adjustment && (
+            <Button variant={canJump ? "outline" : "default"} size="xs" onClick={() => onFill(hint.adjustment!)}>
+              <NotebookPen size={12} /> 填入调整意见
+            </Button>
+          )}
+          <Button variant="outline" size="xs" onClick={onDismiss}>
+            忽略
           </Button>
-        )}
-        {hint.adjustment && (
-          <Button
-            id={fillButtonId}
-            variant={canJump ? "outline" : "default"}
-            size="xs"
-            onClick={() => onFill(hint.adjustment!)}
-          >
-            <NotebookPen size={12} /> 填入调整意见
-          </Button>
-        )}
-        <Button variant="outline" size="xs" onClick={onDismiss}>
-          忽略
-        </Button>
-      </div>
+        </div>
+      )}
     </li>
   );
 }

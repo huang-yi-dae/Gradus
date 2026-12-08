@@ -10,7 +10,7 @@ import { useChinese } from "@/components/i18n/use-chinese";
  * 外壳（<Card tone="soft"> / 右栏 / 移动抽屉）由 <RightPanel> 负责。
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AiEntryDetail } from "./ai-entry-detail";
 import { AiEntryTab } from "./ai-entry-tab";
 import { PlanClarification } from "./plan-clarification";
@@ -80,6 +80,17 @@ export function AiInspector({
     ? deriveReviewHints(focused).filter((hint) => !dismissed[focused.taskId]?.includes(hint.id))
     : [];
 
+  // 演示模式：把第一条修订建议直接写进调整框，观众不用先点「填入调整意见」，
+  // 视线可以直接落到「按意见重排」。每份演示计划只自动填一次，避免用户清空后被再次写入。
+  const demoAdjustment = isDemo ? hints.find((hint) => hint.adjustment)?.adjustment ?? "" : "";
+  const autoFilled = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!isDemo || !taskId || !demoAdjustment) return;
+    if (autoFilled.current.has(taskId)) return;
+    autoFilled.current.add(taskId);
+    setAdjustment(demoAdjustment);
+  }, [demoAdjustment, isDemo, taskId]);
+
   return (
     <div className="flex flex-col gap-3">
       <CardHeader className="mb-0">
@@ -136,7 +147,7 @@ export function AiInspector({
             <AiReviewHintRow
               key={h.id}
               hint={h}
-              fillButtonId={isDemo ? "demo-fill-adjustment" : undefined}
+              hideActions={isDemo}
               onJumpToSubtask={onJumpToSubtask}
               onFill={(text) => setAdjustment(text)}
               onDismiss={() => setDismissed((current) => ({

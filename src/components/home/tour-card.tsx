@@ -21,7 +21,7 @@ interface TourCardProps {
   onNext: () => void;
   onJumpTo: (index: number) => void;
   onTryExample: (goal: string) => void;
-  /** 总步数（默认新手引导的三步；演示引导为四步） */
+  /** 总步数（默认新手引导的三步；演示引导为三步） */
   totalSteps?: number;
   /** 末步主按钮文案（默认「开始探索」） */
   lastLabel?: string;

@@ -52,25 +52,6 @@ export function AiEntryDetail({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* 演示模式提示：说明数据来源，并给出明确的结束入口 */}
-      {demo && (
-        <div className="flex flex-col gap-2 rounded-field border border-dashed border-bd-check bg-cream-light px-3 py-2.5">
-          <Eyebrow kind="label" className="mb-0 text-text-3">演示模式 · 示例数据</Eyebrow>
-          <p className="text-body leading-[20px] text-text-2">
-            当前展示的是内置示例计划，不调用 AI 或搜索，也不消耗规划次数。
-          </p>
-          <Button
-            id="demo-stop"
-            variant="outline"
-            size="xs"
-            className="self-start"
-            onClick={() => onStopDemo?.()}
-          >
-            <Trash2 size={12} /> 结束演示并清除示例数据
-          </Button>
-        </div>
-      )}
-
       {/* 进度：黄色仅用于「进行中」推进条 */}
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -120,6 +101,11 @@ export function AiEntryDetail({
 
       {/* 调整意见 → 重新生成（真实调用 analyze?adjustment） */}
       <div className="flex flex-col gap-2">
+        {demo && (
+          <p className="text-body-sm leading-[20px] text-text-2">
+            已按上方的修订建议填好调整意见，直接点「按意见重排」。
+          </p>
+        )}
         <Textarea
           aria-label="调整意见"
           value={adjustment}
@@ -145,6 +131,25 @@ export function AiEntryDetail({
           )}
         </div>
       </div>
+
+      {/* 演示模式提示：说明数据来源，并给出明确的结束入口 */}
+      {demo && (
+        <div className="flex flex-col gap-2 rounded-field border border-dashed border-bd-check bg-cream-light px-3 py-2.5">
+          <Eyebrow kind="label" className="mb-0 text-text-3">演示模式 · 示例数据</Eyebrow>
+          <p className="text-body leading-[20px] text-text-2">
+            当前展示的是内置示例计划，不调用 AI 或搜索，也不消耗规划次数。
+          </p>
+          <Button
+            id="demo-stop"
+            variant="outline"
+            size="xs"
+            className="self-start"
+            onClick={() => onStopDemo?.()}
+          >
+            <Trash2 size={12} /> 结束演示并清除示例数据
+          </Button>
+        </div>
+      )}
 
       <p className="mt-1 border-t border-bd-card pt-2.5 font-mono text-2xs tracking-[.04em] text-text-3">
         子任务 {sum.subtaskCount} · 资源 {sum.resourceCount}（已校验 {sum.verifiedCount}）· 排期 {sum.totalDays} 天 · 总工时 {sum.deepHours}H

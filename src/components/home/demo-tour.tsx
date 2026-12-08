@@ -25,7 +25,7 @@ function isRunning(phase?: Phase): boolean {
 
 /**
  * 演示收尾引导（聚光灯 + 气泡卡片，复用新手引导的同一套视觉与定位算法）。
- * 四步：采纳修订建议 → 按意见重排 → 看子任务详情 → 结束演示并清除示例数据。
+ * 三步：按意见重排 → 看子任务详情 → 结束演示并清除示例数据。
  */
 export function DemoTour({ active, phase, detailOpen = false, onFinish }: DemoTourProps) {
   const [open, setOpen] = useState(false);
@@ -33,6 +33,8 @@ export function DemoTour({ active, phase, detailOpen = false, onFinish }: DemoTo
   const started = useRef(false);
   const suspended = useRef<number | null>(null);
   const hiddenByDetail = useRef(false);
+  /** 已为哪一步自动滚动过目标（每步只滚一次，避免与用户手动滚动打架） */
+  const scrolledForStep = useRef<number | null>(null);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const step = DEMO_TOUR_STEPS[currentStepIndex];
 
@@ -114,15 +116,25 @@ export function DemoTour({ active, phase, detailOpen = false, onFinish }: DemoTo
     if (!el && step.fallbackSelector) {
       el = document.querySelector(step.fallbackSelector) as HTMLElement | null;
     }
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setTargetRect(rect);
-        return;
-      }
+    if (!el) {
+      setTargetRect(null);
+      return;
+    }
+    let rect = el.getBoundingClientRect();
+    const visible = rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+    // 演示步骤的目标常在右栏或今日路线更靠下的位置，先把它滚进视口再打光，
+    // 否则聚光灯拿不到矩形，整块遮罩会盖住整页。每一步只自动滚动一次，之后交给用户。
+    if (!visible && scrolledForStep.current !== currentStepIndex) {
+      scrolledForStep.current = currentStepIndex;
+      el.scrollIntoView({ block: "center" });
+      rect = el.getBoundingClientRect();
+    }
+    if (rect.width > 0 && rect.height > 0) {
+      setTargetRect(rect);
+      return;
     }
     setTargetRect(null);
-  }, [open, step]);
+  }, [open, step, currentStepIndex]);
 
   useEffect(() => {
     if (!open) return;

@@ -74,7 +74,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
     panel.startAnalysis(goal, tags);
   };
 
-  // 演示收尾引导：演示计划生成后自动接手，引导走完「采纳建议 → 重排 → 看详情 → 结束」
+  // 演示收尾引导：演示计划生成后自动接手，引导走完「重排 → 看详情 → 结束」
   const demoEntry = panel.entries.find((entry) => isDemoTaskId(entry.taskId));
 
   return (
@@ -216,7 +216,7 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
         }}
       />
 
-      {/* 🎬 演示收尾引导：采纳建议 → 按意见重排 → 看任务详情 → 结束演示 */}
+      {/* 🎬 演示收尾引导：按意见重排 → 看任务详情 → 结束演示 */}
       <DemoTour
         active={Boolean(demoEntry)}
         phase={demoEntry?.stream.phase}
