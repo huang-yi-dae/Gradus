@@ -8,6 +8,7 @@ import { readSessionCookieFromRequest } from "@/lib/auth/cookie";
 import { oauthRedirect } from "@/lib/auth/oauth-response";
 import { sessionMatchesUser } from "@/lib/auth/session-version";
 import { adminConfigFingerprint, isManagedAdminAccount } from "@/lib/auth/admin-config";
+import { isAdminUser } from "@/lib/auth/admin";
 import { syncConfiguredAdmin } from "@/lib/auth/admin-login";
 import { watchaRedirectUri } from "@/lib/auth/watcha-redirect";
 import {
@@ -223,12 +224,12 @@ export async function GET(request: NextRequest) {
       adminConfig,
     });
 
-    // 6. 游客数据留给用户确认是否迁移，不在这里静默合并。
+    // 6. 管理员直接落到后台，普通账号回到家页；游客数据留给用户确认是否迁移。
     const guestPending =
       tempUserId && tempUserId !== finalUser.id
         ? await settleGuestAfterAuth(tempUserId, finalUser.id)
         : false;
-    const target = new URL("/?auth_success=1", origin);
+    const target = new URL(`${isAdminUser(finalUser) ? "/admin" : "/"}?auth_success=1`, origin);
     if (guestPending) target.searchParams.set("guest_pending", "1");
     const response = oauthRedirect(target, sessionToken);
     if (guestPending && tempUserId) {

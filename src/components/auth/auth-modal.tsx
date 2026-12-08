@@ -12,9 +12,11 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, UserPlus, LogIn, Send } from "lucide-react";
 import { auth } from "@/lib/auth-shim";
+import { isAdminUser } from "@/lib/auth/admin-shared";
 import { requestGuestMigrationCheck } from "@/lib/auth/guest-migration-signal";
 import {
   getAuthConfig,
@@ -41,6 +43,7 @@ export function AuthModal({
   onClose: () => void;
 }) {
   const zh = useChinese();
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [resetOpen, setResetOpen] = useState(false);
   const [name, setName] = useState("");
@@ -180,6 +183,11 @@ export function AuthModal({
 
       toast.success(mode === "register" ? "注册成功" : "登录成功");
       onClose();
+      // 管理员直接进后台，普通账号留在当前页面
+      if (isAdminUser(data.user)) {
+        router.push("/admin");
+        return;
+      }
       // 登录前如果是游客账号，交由全局提示询问是否迁移数据
       requestGuestMigrationCheck();
     } catch (err) {
