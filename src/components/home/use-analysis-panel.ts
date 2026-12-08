@@ -32,7 +32,7 @@ export function useAnalysisPanel() {
   const startAnalysis = useCallback(async (goal: string, tags: string[] = []) => {
     if (!goal.trim()) return;
     const userId = auth.user?.id;
-    if (!userId) return;
+    if (!userId) { toast.error("登录状态已失效，请重新登录再新建任务"); return; }
     abortAll(); const tempId = `temp-${Date.now()}`;
     try {
       const task = await createTask(goal.trim(), tags);
@@ -42,6 +42,9 @@ export function useAnalysisPanel() {
     } catch (error) {
       if (auth.user?.id !== userId) return;
       const errorMsg = error instanceof Error ? error.message : String(error);
+      // 建任务失败（容量/操作次数上限等）不能只往右栏塞一条失败条目：
+      // 弹层没起来时用户看不到任何反馈，会以为「点了没反应」。
+      toast.error("任务没有建起来，规划未开始", { description: errorMsg, duration: 8000 });
       setEntries((items) => [{ taskId: tempId, taskTitle: goal.trim(), rawInput: goal.trim(), tags, stream: { phase: "error", label: "创建失败", errorMsg }, task: null }, ...items]); setFocusedId(tempId);
     }
   }, [abortAll, run]);
@@ -84,10 +87,12 @@ export function useAnalysisPanel() {
             ? { ...item, taskId: task.id, task: { ...task, subtasks: [] } } : item));
           setFocusedId(task.id);
           await run(task.id, retry.goal, "");
-        } catch {
+        } catch (error) {
           if (auth.user?.id !== userId) return;
+          const errorMsg = error instanceof Error ? error.message : "任务创建失败，请稍后重试。";
+          toast.error("任务没有建起来，规划未开始", { description: errorMsg, duration: 8000 });
           setEntries((items) => items.map((item) => item.taskId === taskId
-            ? { ...item, stream: { phase: "error", label: "创建失败", errorMsg: "任务创建失败，请稍后重试。" } } : item));
+            ? { ...item, stream: { phase: "error", label: "创建失败", errorMsg } } : item));
         }
       })();
       return;

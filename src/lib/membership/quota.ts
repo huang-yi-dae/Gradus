@@ -87,7 +87,7 @@ export async function checkTaskCreationQuota(userId: string, tx: PlanTransaction
     const upgradeTip =
       tier === "free"
         ? "普通用户最多同时拥有 2 个学习任务。已达上限，请先归档已完成计划或删除已有计划，或升级专业版解锁更多任务容量！"
-        : `${tierName}最多同时拥有 ${limit} 个学习任务，当前已达上限。`;
+        : `${tierName} 最多同时拥有 ${limit} 个学习任务，当前已达上限。`;
     return {
       allowed: false,
       current,
