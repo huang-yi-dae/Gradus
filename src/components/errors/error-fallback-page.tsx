@@ -3,7 +3,8 @@
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Home, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -16,13 +17,48 @@ type ErrorFallbackPageProps = {
   reset: () => void;
 };
 
+/**
+ * reset() 有时退不出错误边界：错误来自客户端状态更新、或 RSC 载荷本身有问题时，
+ * 重新渲染会立刻再抛一次，用户看到的就是「点了重试没反应」。
+ * 因此重试除了 reset 之外还补一手：组件若在 900ms 后仍挂载着（说明边界没退出），
+ * 就整页重载一次。reset 成功时本组件会被卸载，定时器在清理阶段被取消，不会误重载。
+ */
+const RELOAD_FALLBACK_MS = 900;
+
 export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
   const zh = useChinese();
   const { t } = useTranslation();
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
+  const alive = useRef(true);
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     console.error("[app-error]", error);
   }, [error]);
+
+  const handleRetry = () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      // 先让边界重新渲染子树，再顺手刷新一遍服务端数据，避免用同一份坏载荷重放
+      reset();
+      router.refresh();
+    } catch {
+      // reset 本身抛错就直接靠下面的兜底重载
+    }
+    reloadTimer.current = setTimeout(() => {
+      if (alive.current) window.location.reload();
+    }, RELOAD_FALLBACK_MS);
+  };
 
   const showDetails =
     !zh && process.env.NODE_ENV === "development" && Boolean(error.message);
@@ -56,13 +92,20 @@ export function ErrorFallbackPage({ error, reset }: ErrorFallbackPageProps) {
         ) : null}
 
         <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button size="lg" className="gap-2" onClick={() => reset()}>
+          <Button size="lg" className="gap-2" onClick={handleRetry} disabled={retrying}>
             <RotateCcw className="size-4" strokeWidth={2} />
             {t("errors.generic.tryAgain")}
           </Button>
           <Link
             href="/app"
             className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gap-2")}
+            onClick={(event) => {
+              // 已经在 /app 时点它，客户端导航到同一路由可能是空转，这里整页重载一次
+              if (window.location.pathname === "/app") {
+                event.preventDefault();
+                window.location.reload();
+              }
+            }}
           >
             <Home className="size-4" strokeWidth={2} />
             {t("errors.generic.backHome")}
