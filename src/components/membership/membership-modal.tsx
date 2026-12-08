@@ -181,7 +181,7 @@ export function MembershipModal({
         >
           <Ticket className="h-4 w-4" />
           <span>兑换码激活</span>
-          <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] px-1.5 py-0.2 font-mono font-bold">
+          <span className="rounded-full bg-accent-soft text-accent-ink text-[10px] px-1.5 py-0.2 font-mono font-bold">
             福利
           </span>
         </button>
@@ -302,7 +302,7 @@ export function MembershipModal({
                         <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                              <Layers className="h-4 w-4 text-primary" />
+                              <Layers className="h-4 w-4 text-quota-task" />
                               <span>同时拥有任务容量</span>
                             </div>
                             <span className="font-mono text-xs font-bold text-foreground">
@@ -312,7 +312,7 @@ export function MembershipModal({
                           </div>
                           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-primary transition-all duration-300"
+                              className="h-full rounded-full bg-quota-task transition-all duration-300"
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -339,7 +339,7 @@ export function MembershipModal({
                         <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                              <Zap className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                              <Zap className="h-4 w-4 text-quota-ops" />
                               <span>今日新建+删除操作</span>
                             </div>
                             <span className="font-mono text-xs font-bold text-foreground">
@@ -349,7 +349,7 @@ export function MembershipModal({
                           </div>
                           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-blue-500 transition-all duration-300"
+                              className="h-full rounded-full bg-quota-ops transition-all duration-300"
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -382,7 +382,7 @@ export function MembershipModal({
                         <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                              <Sliders className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                              <Sliders className="h-4 w-4 text-quota-adjust" />
                               <span>今日提示词微调修改</span>
                             </div>
                             <span className="font-mono text-xs font-bold text-foreground">
@@ -392,7 +392,7 @@ export function MembershipModal({
                           </div>
                           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-amber-500 transition-all duration-300"
+                              className="h-full rounded-full bg-quota-adjust transition-all duration-300"
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -415,7 +415,7 @@ export function MembershipModal({
                         <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                              <Bot className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                              <Bot className="h-4 w-4 text-quota-generate" />
                               <span>{zh ? "今日规划生成" : "今日 AI 规划生成"}</span>
                             </div>
                             <span className="font-mono text-xs font-bold text-foreground">
@@ -425,7 +425,7 @@ export function MembershipModal({
                           </div>
                           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                              className="h-full rounded-full bg-quota-generate transition-all duration-300"
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -464,7 +464,7 @@ export function MembershipModal({
                             key={i}
                             className="flex items-center gap-2 text-muted-foreground"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" />
                             <span>{zh ? feat.replace(" AI ", "").replace("Bloom ", "布鲁姆") : feat}</span>
                           </div>
                         ))}
@@ -581,7 +581,7 @@ export function MembershipModal({
                     className={`rounded-2xl border p-4 space-y-3.5 flex flex-col justify-between ${
                       currentTier === "free"
                         ? "border-primary/50 bg-primary/5 shadow-xs"
-                        : "border-border bg-card"
+                        : "border-border bg-background"
                     }`}
                   >
                     <div className="space-y-3">
@@ -610,11 +610,11 @@ export function MembershipModal({
                           <span>最多同时拥有 2 个任务</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Bot className="h-3.5 w-3.5 text-emerald-500" />
+                          <Bot className="h-3.5 w-3.5 text-success" />
                           <span>{zh ? "每日 5 次规划全案拆解" : "每日 5 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Sliders className="h-3.5 w-3.5 text-amber-500" />
+                          <Sliders className="h-3.5 w-3.5 text-accent-ink" />
                           <span>每日 10 次提示词微调</span>
                         </div>
                       </div>
@@ -625,21 +625,21 @@ export function MembershipModal({
                   <div
                     className={`relative rounded-2xl border p-4 space-y-3.5 flex flex-col justify-between ${
                       currentTier === "pro"
-                        ? "border-emerald-500 bg-emerald-500/5 shadow-md"
-                        : "border-emerald-500/40 bg-card shadow-xs"
+                        ? "border-success bg-success/5 shadow-md"
+                        : "border-success/40 bg-background shadow-xs"
                     }`}
                   >
-                    <div className="absolute -top-2.5 right-4 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                    <div className="absolute -top-2.5 right-4 rounded-full bg-success px-2.5 py-0.5 text-[10px] font-bold text-cream shadow-xs">
                       深度推荐
                     </div>
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                        <span className="font-bold text-sm text-success">
                           {zh ? "专业版" : "专业版 Pro"}
                         </span>
                         {currentTier === "pro" && (
-                          <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-600 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-bold bg-success/15 text-success px-2 py-0.5 rounded-full">
                             当前使用中
                           </span>
                         )}
@@ -655,15 +655,15 @@ export function MembershipModal({
                       </p>
                       <div className="space-y-2 pt-2 border-t border-border text-xs">
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Layers className="h-3.5 w-3.5 text-emerald-500" />
+                          <Layers className="h-3.5 w-3.5 text-success" />
                           <span>最多同时拥有 5 个任务</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Bot className="h-3.5 w-3.5 text-emerald-500" />
+                          <Bot className="h-3.5 w-3.5 text-success" />
                           <span>{zh ? "每日 20 次规划全案拆解" : "每日 20 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Sliders className="h-3.5 w-3.5 text-amber-500" />
+                          <Sliders className="h-3.5 w-3.5 text-accent-ink" />
                           <span>每日 100 次提示词微调</span>
                         </div>
                       </div>
@@ -671,7 +671,7 @@ export function MembershipModal({
 
                     <button
                       onClick={() => setActiveTab("redeem")}
-                      className="w-full mt-2 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                      className="w-full mt-2 rounded-lg bg-ink py-2 text-xs font-semibold text-cream hover:opacity-90 transition-colors"
                     >
                       {zh ? "输入专业版兑换码" : "输入 Pro 兑换码"}
                     </button>
@@ -681,17 +681,17 @@ export function MembershipModal({
                   <div
                     className={`rounded-2xl border p-4 space-y-3.5 flex flex-col justify-between ${
                       currentTier === "premium"
-                        ? "border-amber-500 bg-amber-500/5 shadow-md"
-                        : "border-border bg-card"
+                        ? "border-accent-ink bg-accent-soft shadow-md"
+                        : "border-border bg-background"
                     }`}
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-amber-600 dark:text-amber-400">
+                        <span className="font-bold text-sm text-accent-ink">
                           {zh ? "尊享版" : "尊享版 Premium"}
                         </span>
                         {currentTier === "premium" && (
-                          <span className="text-[10px] font-bold bg-amber-500/15 text-amber-600 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-bold bg-accent-soft text-accent-ink px-2 py-0.5 rounded-full">
                             当前使用中
                           </span>
                         )}
@@ -707,15 +707,15 @@ export function MembershipModal({
                       </p>
                       <div className="space-y-2 pt-2 border-t border-border text-xs">
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Layers className="h-3.5 w-3.5 text-amber-500" />
+                          <Layers className="h-3.5 w-3.5 text-accent-ink" />
                           <span>最多同时拥有 10 个任务</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Bot className="h-3.5 w-3.5 text-amber-500" />
+                          <Bot className="h-3.5 w-3.5 text-accent-ink" />
                           <span>{zh ? "每日 100 次规划全案拆解" : "每日 100 次 AI 规划全案拆解"}</span>
                         </div>
                         <div className="flex items-center gap-2 text-foreground font-medium">
-                          <Sliders className="h-3.5 w-3.5 text-amber-500" />
+                          <Sliders className="h-3.5 w-3.5 text-accent-ink" />
                           <span>每日 500 次深度提示词微调</span>
                         </div>
                       </div>
@@ -723,7 +723,7 @@ export function MembershipModal({
 
                     <button
                       onClick={() => setActiveTab("redeem")}
-                      className="w-full mt-2 rounded-lg bg-amber-600 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition-colors"
+                      className="w-full mt-2 rounded-lg bg-ink py-2 text-xs font-semibold text-cream hover:opacity-90 transition-colors"
                     >
                       {zh ? "输入尊享版兑换码" : "输入 Premium 兑换码"}
                     </button>

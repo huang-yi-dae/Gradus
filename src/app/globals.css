@@ -52,6 +52,12 @@
   --color-error:        var(--error);
   --color-error-soft:   var(--error-soft);
 
+  /* 会员中心四项用量的时间色谱对位 */
+  --color-quota-task:     var(--quota-task);
+  --color-quota-ops:      var(--quota-ops);
+  --color-quota-adjust:   var(--quota-adjust);
+  --color-quota-generate: var(--quota-generate);
+
   /* Bloom 认知层级（暖灰阶梯 → 顶点黄） */
   --color-bloom-1: var(--bloom-1);
   --color-bloom-2: var(--bloom-2);
@@ -214,6 +220,12 @@
   --chart-4: #C9C3B2;
   --chart-5: var(--bd-card);
 
+  /* 会员中心四项用量 —— 时间色谱对位：青苔绿 / 金 / 赭 / 靛 */
+  --quota-task:     #3F6B2F;
+  --quota-ops:      #8A6200;
+  --quota-adjust:   #B4632A;
+  --quota-generate: #344C67;
+
   --sidebar:       #FFFFFF;
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--ink);
@@ -304,6 +316,12 @@
   --chart-3: #8FB4A7;
   --chart-4: #D8C784;
   --chart-5: #E2A46E;
+
+  /* 用量四色在深色面提亮一档，与 bloom 阶梯同源 */
+  --quota-task:     #8FB4A7;
+  --quota-ops:      #D8C784;
+  --quota-adjust:   #E2A46E;
+  --quota-generate: #9FB8D4;
 
   --sidebar:       #16130F;
   --sidebar-foreground: #F3EEE3;

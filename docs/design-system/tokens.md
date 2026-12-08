@@ -101,6 +101,7 @@ FB-19 起，**认知层级在暖纸底上的颜色不再用 Bloom 暖灰阶梯**
 - 消费方式：`<ChromaticTag level={n} />`（彩色层级标签）、`<ChromaticTrack levels={[...]} />`（六段色轨）。两者都在 `src/components/ui/`。
 - `--bloom-1..6`（暖灰阶梯）保留给**深底带与旧甘特三态**；暖纸底上一律用时间色谱。
 - 计划页自身的计划色谱是另一组（`PLAN_CHROMATIC`：朱砂 / 玉 / 金 / 赭 / 靛 / 赭红），只用于计划卡的强调与进度环。
+- 会员中心四项用量（任务容量 / 今日操作 / 提示词微调 / 规划生成）走 `--quota-task` `--quota-ops` `--quota-adjust` `--quota-generate`，即青苔绿 / 金 / 赭 / 靛；深色面对位提亮一档（`#8FB4A7` `#D8C784` `#E2A46E` `#9FB8D4`）。组件里用 `bg-quota-*` / `text-quota-*`，不要再写 `bg-blue-500` 这类原色。
 
 ## 2.2 深色面（`.dark`）
 

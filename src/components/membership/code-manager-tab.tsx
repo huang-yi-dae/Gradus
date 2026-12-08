@@ -190,11 +190,11 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
         <div className="rounded-xl border border-border bg-card p-3.5 flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-muted-foreground">有效可用码</div>
-            <div className="text-xl font-mono font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
+            <div className="text-xl font-mono font-extrabold text-success mt-0.5">
               {stats.activeCodes}
             </div>
           </div>
-          <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <div className="h-8 w-8 rounded-lg bg-success/10 flex items-center justify-center text-success">
             <ShieldCheck size={16} />
           </div>
         </div>
@@ -202,11 +202,11 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
         <div className="rounded-xl border border-border bg-card p-3.5 flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-muted-foreground">总兑换使用人次</div>
-            <div className="text-xl font-mono font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">
+            <div className="text-xl font-mono font-extrabold text-accent-ink mt-0.5">
               {stats.totalRedeemedCount}
             </div>
           </div>
-          <div className="h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
+          <div className="h-8 w-8 rounded-lg bg-accent-soft flex items-center justify-center text-accent-ink">
             <Sparkles size={16} />
           </div>
         </div>
@@ -302,7 +302,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                       onClick={() => setTier("pro")}
                       className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 font-medium transition-all ${
                         tier === "pro"
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold"
+                          ? "border-success bg-success/15 text-success font-bold"
                           : "border-border bg-card text-muted-foreground hover:bg-muted"
                       }`}
                     >
@@ -313,7 +313,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                       onClick={() => setTier("premium")}
                       className={`flex items-center justify-center gap-1.5 rounded-lg border p-2 font-medium transition-all ${
                         tier === "premium"
-                          ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold"
+                          ? "border-accent-ink bg-accent-soft text-accent-ink font-bold"
                           : "border-border bg-card text-muted-foreground hover:bg-muted"
                       }`}
                     >
@@ -455,17 +455,17 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3"
+            className="rounded-xl border border-success/40 bg-success/10 p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+              <div className="flex items-center gap-2 text-xs font-bold text-success">
+                <CheckCircle2 size={16} className="text-success" />
                 <span>本次成功生成 {newlyGenerated.length} 个激活码：</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleCopyBatch(newlyGenerated)}
-                  className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 shadow-xs"
+                  className="inline-flex items-center gap-1 rounded-md bg-success px-2.5 py-1 text-[11px] font-semibold text-cream hover:opacity-90 shadow-xs"
                 >
                   <Copy size={12} />
                   <span>一键复制全部</span>
@@ -483,11 +483,11 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
               {newlyGenerated.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-background/80 p-2.5"
+                  className="flex items-center justify-between rounded-lg border border-success/20 bg-background/80 p-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-foreground">{item.code}</span>
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.2 rounded-full font-sans font-semibold">
+                    <span className="text-[10px] bg-success/20 text-success px-1.5 py-0.2 rounded-full font-sans font-semibold">
                       {item.tier.toUpperCase()} · {item.durationDays}天
                     </span>
                   </div>
@@ -497,7 +497,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                     title="复制"
                   >
                     {copiedCode === item.code ? (
-                      <Check size={14} className="text-emerald-500" />
+                      <Check size={14} className="text-success" />
                     ) : (
                       <Copy size={14} />
                     )}
@@ -576,8 +576,8 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         item.tier === "premium"
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-accent-soft text-accent-ink"
+                          : "bg-success/15 text-success"
                       }`}
                     >
                       {item.tier === "premium" ? (zh ? "尊享版" : "尊享版 Premium") : (zh ? "专业版" : "专业版 Pro")}
@@ -589,7 +589,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                     </span>
 
                     {item.isActive && (
-                      <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.2 rounded-md text-[10px] font-medium">
+                      <span className="bg-success/10 text-success px-1.5 py-0.2 rounded-md text-[10px] font-medium">
                         有效可用
                       </span>
                     )}
@@ -623,7 +623,7 @@ export function CodeManagerTab({ onUseCodeInRedeemTab }: Props) {
                     title="复制激活码"
                   >
                     {copiedCode === item.code ? (
-                      <Check size={13} className="text-emerald-500" />
+                      <Check size={13} className="text-success" />
                     ) : (
                       <Copy size={13} />
                     )}
