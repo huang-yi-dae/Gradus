@@ -3,6 +3,7 @@ import "./globals.css";
 import { Noto_Sans_SC, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { GlobalAuthModal } from "@/components/auth/global-auth-modal";
+import { GuestMigrationHost } from "@/components/auth/guest-migration-host";
 import { GlobalMembershipModal } from "@/components/membership/global-membership-modal";
 import { PendingWatchaPurchaseWatcher } from "@/components/membership/pending-watcha-purchase-watcher";
 import { GlobalUpdateModal } from "@/components/update/global-update-modal";
@@ -115,6 +116,7 @@ export default async function RootLayout({
               <UserSyncEffect />
               {children}
               <GlobalAuthModal />
+              <GuestMigrationHost />
               <GlobalMembershipModal />
               <PendingWatchaPurchaseWatcher />
               <GlobalUpdateModal />

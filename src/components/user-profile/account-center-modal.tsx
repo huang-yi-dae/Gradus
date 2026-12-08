@@ -17,6 +17,7 @@ import type { User } from "@/lib/db/schema";
 import { TIER_CONFIGS, type MembershipTier } from "@/lib/membership/tiers";
 import { UserInstructionForm } from "./user-instruction-form";
 import { ProfileSettingsModal } from "./profile-settings-modal";
+import { GuestUpgradeCard } from "./guest-upgrade-card";
 
 interface AccountCenterModalProps {
   open: boolean;
@@ -34,6 +35,7 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
   const tier = (user.membershipTier || "free") as MembershipTier;
   const tierConfig = TIER_CONFIGS[tier] || TIER_CONFIGS.free;
   const displayName = zh && /^访客 [0-9a-f]{4}$/i.test(user.name ?? "") ? "访客" : user.name ?? user.email ?? "访客";
+  const isGuest = /@anon\.local$/i.test(user.email ?? "");
   const openMembership = (tab: "overview" | "manage") => {
     onClose();
     window.setTimeout(() => openMembershipModalWithFeedback(tab), 0);
@@ -52,6 +54,8 @@ export function AccountCenterModal({ open, onClose, onLogout, user, isAdmin }: A
             </span>
           </div>
         </section>
+
+        {isGuest ? <GuestUpgradeCard onLeave={onClose} /> : null}
 
         <section aria-labelledby="appearance-heading">
           <div className="mb-2 flex items-baseline justify-between gap-3">

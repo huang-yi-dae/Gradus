@@ -15,6 +15,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, UserPlus, LogIn, Send } from "lucide-react";
 import { auth } from "@/lib/auth-shim";
+import { requestGuestMigrationCheck } from "@/lib/auth/guest-migration-signal";
 import {
   getAuthConfig,
   loginWithCredentials,
@@ -177,16 +178,10 @@ export function AuthModal({
       // 成功 → 刷新客户端 user 状态（避免刷新页面）
       await auth.refresh();
 
-      if (mode === "register") {
-        if (data.merged) {
-          toast.success("注册成功，已合并临时账号下的任务");
-        } else {
-          toast.success("注册成功");
-        }
-      } else {
-        toast.success("登录成功");
-      }
+      toast.success(mode === "register" ? "注册成功" : "登录成功");
       onClose();
+      // 登录前如果是游客账号，交由全局提示询问是否迁移数据
+      requestGuestMigrationCheck();
     } catch (err) {
       console.error("[auth] submit error:", err);
       toast.error("网络异常，请稍后再试");
@@ -219,7 +214,7 @@ export function AuthModal({
     >
       {(!zh || isRegister) && (<p className="px-6 pt-1 text-sm text-muted-foreground">
         {isRegister
-          ? "免费注册账号，把临时状态下的学习任务保留下来"
+          ? "免费注册账号，登录后可以把游客账号里的任务迁移过来"
           : "用邮箱和密码登录，继续你的学习计划"}
       </p>)}
 

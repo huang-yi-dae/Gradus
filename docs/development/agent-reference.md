@@ -62,7 +62,7 @@ The route directory is the source of truth. Current groups are:
 |---|---|
 | Auth | `auth/register`, `login`, `logout`, `me`, `config`, `send-code`, `reset-password`, `reset-password/code`, and `oauth/watcha` (plus `oauth/watcha/callback`). |
 | Tasks | `tasks`, `tasks/[id]`, `tasks/[id]/archive`, `tasks/[id]/analyze`, `tasks/[id]/subtasks/[subtaskId]`, and `subtasks`. |
-| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/instruction`, `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `membership/codes`, `membership/records`, and `membership/redeem`. |
+| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/instruction`, `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `user/guest-migration` (GET summary, POST migrate/discard pending guest data), `membership/codes`, `membership/records`, and `membership/redeem`. |
 | Payments | `payments/summary`, `payments/watcha/access`, `payments/orders`, `payments/orders/[id]`, and `payments/alipay/notify`; the Watcha routes serve the current public purchase flow. |
 | Resources | `resources/preview` fetches and summarizes a single URL for the in-app resource preview. |
 | Other services | `notifications`, `notifications/cron/daily-digest`, `notifications/test`, `cron/cleanup`, `cron/resource-recheck`, `calendar/ics`, `admin/providers`, `app/check-update`, and `mcp` (MCP server endpoint). |

@@ -509,7 +509,7 @@ bun run db:migrate
 7. **把域名写回环境变量**并重新部署：
    - `GRADUS_PUBLIC_ORIGIN=https://example.com`
    - `WATCHA_REDIRECT_URI=https://example.com/api/auth/oauth/watcha/callback`
-   - 观猹后台登记的回调地址也要同步改成新域名
+   - 观猹后台登记的回调地址也要同步改成新域名（本仓库默认登记值为 `https://gradus.dpdns.org/api/auth/oauth/watcha/callback`）
 8. 重新部署后按 §13 验收一遍，尤其是**支付回跳**（如果开了收款）。
 
 > `www` 与根域：建议在 DNS 侧把 `www` CNAME 到根域或直接交给平台重定向，二者选一，别同时解析到两处。
@@ -519,7 +519,7 @@ bun run db:migrate
 | 坑 | 说明 |
 |---|---|
 | 环境变量改了不生效 | 必须重新部署（Redeploy），不会热更新 |
-| Preview 部署变量缺 `WATCHA_REDIRECT_URI` | 观猹登记的是固定回调，Preview URL 不匹配会失败 |
+| Preview 部署变量缺 `WATCHA_REDIRECT_URI` | 代码会回落到正式站点 `https://gradus.dpdns.org`；`*.vercel.app` 域名不会再被当作回调地址（见 `src/lib/auth/watcha-redirect.ts`） |
 | 用 Preview 的数据库/Key 去测 Production | 会污染数据；不要混用 |
 | 函数超时 | AI 分析阶段长，看日志里的超时标记；不要盲目加长超时掩盖慢模型 |
 

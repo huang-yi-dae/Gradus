@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { aiCreditGrants, aiUsageReservations, tasks, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { getUserByEmailLower, getUserById } from "@/lib/db/queries";
 import { hashPassword } from "@/lib/auth/password";
 import { signSession, verifySession } from "@/lib/auth/jwt";
@@ -10,6 +9,11 @@ import {
   buildSetSessionCookie,
   readSessionCookieFromRequest,
 } from "@/lib/auth/cookie";
+import { isTempAccount } from "@/lib/auth/temp-account";
+import {
+  buildSetPendingGuestCookie,
+  settleGuestAfterAuth,
+} from "@/lib/auth/guest-migration";
 import { verifyEmailCode } from "@/lib/email/verification";
 import { isRealEmailConfigured } from "@/lib/email/mailer";
 import { isReservedAdminEmail } from "@/lib/auth/reserved-identity";
@@ -24,9 +28,9 @@ import { isReservedAdminEmail } from "@/lib/auth/reserved-identity";
  *   - 若配置了 QQ 邮箱/SMTP 发信服务或提供了 code，校验 6 位邮箱验证码。
  *   - email trim + 小写归一写入 `email` 与 `emailLower`，任一列 UNIQUE
  *     冲突返回 409。
- *   - bcrypt hash → 插 users 行 → 同事务执行"临时账号合并"：
- *       UPDATE tasks SET user_id = new WHERE user_id = temp
- *       DELETE FROM users WHERE id = temp
+ *   - bcrypt hash → 插 users 行。
+ *   - 当前会话若是临时访客账号，**不自动迁移**：返回 `guestPending`，由前端
+ *     询问用户是否把游客任务迁到新账号（见 lib/auth/guest-migration.ts）。
  *   - 签 JWT → Set-Cookie → 返回 user。
  */
 export async function POST(request: NextRequest) {
@@ -104,18 +108,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3) 检测 cookie：是否有临时账号？若有，merge。
+  // 3) 检测 cookie：当前是否是临时访客账号？
   const cookieToken = readSessionCookieFromRequest(request);
   const decoded = cookieToken ? await verifySession(cookieToken) : null;
-  let tempUserId: string | null = null;
+  let guestUserId: string | null = null;
   if (decoded) {
     const cookieUser = await getUserById(decoded.sub);
-    if (
-      cookieUser &&
-      cookieUser.passwordHash === "" &&
-      cookieUser.email?.endsWith("@anon.local")
-    ) {
-      tempUserId = cookieUser.id;
+    if (cookieUser && isTempAccount(cookieUser)) {
+      guestUserId = cookieUser.id;
     }
   }
 
@@ -123,29 +123,14 @@ export async function POST(request: NextRequest) {
   const passwordHash = await hashPassword(password);
 
   try {
-    // 4) 在一个事务里做：插新用户 → 迁移 tasks → 删临时用户
-    await db.transaction(async (tx) => {
-      // 插新用户
-      await tx.insert(users).values({
-        id: newUserId,
-        email: rawEmail,
-        emailLower,
-        name,
-        passwordHash,
-        avatarUrl: null,
-      });
-
-      // 迁移临时账号的任务（如有）
-      if (tempUserId) {
-        await tx.update(aiCreditGrants).set({ userId: newUserId }).where(eq(aiCreditGrants.userId, tempUserId));
-        await tx.update(aiUsageReservations).set({ userId: newUserId }).where(eq(aiUsageReservations.userId, tempUserId));
-        await tx
-          .update(tasks)
-          .set({ userId: newUserId, updatedAt: new Date() })
-          .where(eq(tasks.userId, tempUserId));
-        // 删临时账号（FK CASCADE 仍会兜底；但显式删更清晰）
-        await tx.delete(users).where(eq(users.id, tempUserId));
-      }
+    // 4) 插新用户（游客数据留到用户确认后再迁移）
+    await db.insert(users).values({
+      id: newUserId,
+      email: rawEmail,
+      emailLower,
+      name,
+      passwordHash,
+      avatarUrl: null,
     });
   } catch (err: unknown) {
     const e = err as { code?: string; message?: string };
@@ -172,12 +157,18 @@ export async function POST(request: NextRequest) {
     email: rawEmail,
   });
 
+  // 6) 游客账号有数据就留着等用户决定，没数据直接清掉。
+  const guestPending = guestUserId ? await settleGuestAfterAuth(guestUserId, newUserId) : false;
+
   const res = NextResponse.json({
     ok: true,
     user: { id: newUserId, name, email: rawEmail },
-    merged: tempUserId !== null,
+    guestPending,
   });
   res.headers.append("set-cookie", buildSetSessionCookie(token));
+  if (guestPending && guestUserId) {
+    res.headers.append("set-cookie", buildSetPendingGuestCookie(guestUserId));
+  }
   return res;
 }
 

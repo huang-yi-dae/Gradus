@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { GradusLogo } from "@/components/ui/gradus-logo";
 import { buttonVariants } from "@/components/ui/button";
+import { StartGateCta } from "@/components/auth/start-gate-cta";
 import { cn } from "@/utils/utils";
 
 import { wrapClass } from "./band-wrap";
@@ -133,15 +134,14 @@ export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
                 登录
               </button>
             )}
-            <Link
-              href={APP_URL}
+            <StartGateCta
               className={cn(
                 buttonVariants({ variant: "default", size: "sm" }),
                 "hidden min-[680px]:inline-flex"
               )}
             >
               免费开始
-            </Link>
+            </StartGateCta>
           </div>
         </div>
       </header>

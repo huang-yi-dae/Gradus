@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserByEmailLowerFromDatabase as getUserByEmailLower } from "@/lib/db/queries";
+import { getUserByEmailLowerFromDatabase as getUserByEmailLower, getUserByIdFromDatabase } from "@/lib/db/queries";
 import { verifyPassword } from "@/lib/auth/password";
 import { loginConfiguredAdmin } from "@/lib/auth/admin-login";
 import { adminConfigFingerprint, configuredAdminEmail, isManagedAdminAccount } from "@/lib/auth/admin-config";
 import { isAdminUser } from "@/lib/auth/admin";
 import { accountErrorResponse } from "@/lib/auth/account-error";
-import { signSession } from "@/lib/auth/jwt";
+import { signSession, verifySession } from "@/lib/auth/jwt";
 import { checkRateLimit, getClientIp } from "@/lib/auth/ratelimit";
-import { buildSetSessionCookie } from "@/lib/auth/cookie";
+import { buildSetSessionCookie, readSessionCookieFromRequest } from "@/lib/auth/cookie";
+import { isTempAccount } from "@/lib/auth/temp-account";
+import {
+  buildSetPendingGuestCookie,
+  settleGuestAfterAuth,
+} from "@/lib/auth/guest-migration";
 
 /**
  * POST /api/auth/login
@@ -99,6 +104,17 @@ export async function POST(request: NextRequest) {
     adminConfig: emailLower === adminEmail ? adminConfigFingerprint(user.id) : undefined,
   });
 
+  // 游客直接登录旧账号时，先把游客账号挂起，由用户确认是否迁移数据。
+  const currentToken = readSessionCookieFromRequest(request);
+  const current = currentToken ? await verifySession(currentToken) : null;
+  let pendingGuestId: string | null = null;
+  if (current && current.sub !== user.id) {
+    const guest = await getUserByIdFromDatabase(current.sub);
+    if (guest && isTempAccount(guest) && await settleGuestAfterAuth(guest.id, user.id)) {
+      pendingGuestId = guest.id;
+    }
+  }
+
   const res = NextResponse.json({
     ok: true,
     user: {
@@ -106,8 +122,12 @@ export async function POST(request: NextRequest) {
       name: user.name,
       email: user.email,
     },
+    guestPending: pendingGuestId !== null,
   });
   res.headers.append("set-cookie", buildSetSessionCookie(token));
+  if (pendingGuestId) {
+    res.headers.append("set-cookie", buildSetPendingGuestCookie(pendingGuestId));
+  }
   return res;
 }
 

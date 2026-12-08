@@ -3,19 +3,18 @@
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import { Diamond } from "lucide-react";
-import Link from "next/link";
 
 import { AiPill } from "@/components/ui/ai-pill";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
+import { StartGateCta } from "@/components/auth/start-gate-cta";
 import { TRIAL_CREDITS } from "@/lib/commerce/catalog";
 import { PRODUCT_VERSION } from "@/lib/version";
 import { cn } from "@/utils/utils";
 
 import { wrapClass } from "./band-wrap";
 import { HeroMock } from "./mock";
-import { APP_URL } from "./links";
 
 /**
  * 2 · Hero —— 《品牌与产品设计说明》§2.2
@@ -58,9 +57,9 @@ export function LandingHero({ commerceEnabled = false }: { commerceEnabled?: boo
           </p>)}
 
           <div className="mt-[34px] flex flex-wrap items-center gap-3.5">
-            <Link href={APP_URL} className={buttonVariants({ variant: "default" })}>
+            <StartGateCta className={buttonVariants({ variant: "default" })}>
               开始规划我的目标
-            </Link>
+            </StartGateCta>
             <a href="#sec-demo" className={buttonVariants({ variant: "outline" })}>
               看看它怎么工作
             </a>

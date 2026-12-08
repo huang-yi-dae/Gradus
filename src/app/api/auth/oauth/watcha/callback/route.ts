@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { tasks, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { getUserByIdFromDatabase as getUserById } from "@/lib/db/queries";
 import { signSession, verifySession } from "@/lib/auth/jwt";
 import { readSessionCookieFromRequest } from "@/lib/auth/cookie";
@@ -9,6 +9,11 @@ import { oauthRedirect } from "@/lib/auth/oauth-response";
 import { sessionMatchesUser } from "@/lib/auth/session-version";
 import { adminConfigFingerprint, isManagedAdminAccount } from "@/lib/auth/admin-config";
 import { syncConfiguredAdmin } from "@/lib/auth/admin-login";
+import { watchaRedirectUri } from "@/lib/auth/watcha-redirect";
+import {
+  buildSetPendingGuestCookie,
+  settleGuestAfterAuth,
+} from "@/lib/auth/guest-migration";
 
 class WatchaBindingConflictError extends Error {}
 class WatchaSessionExpiredError extends Error {}
@@ -18,13 +23,8 @@ class WatchaSessionExpiredError extends Error {}
  * 处理观猹（Watcha.cn）OAuth 2.0 回调
  */
 export async function GET(request: NextRequest) {
-  const requestOrigin =
-    request.nextUrl.origin ||
-    request.headers.get("x-forwarded-host") ||
-    "https://watcha.cn";
-  const redirectUri =
-    process.env.WATCHA_REDIRECT_URI?.trim() ||
-    `${requestOrigin}/api/auth/oauth/watcha/callback`;
+  const requestOrigin = request.nextUrl.origin || "https://gradus.dpdns.org";
+  const redirectUri = watchaRedirectUri(requestOrigin);
   const origin = new URL(redirectUri).origin;
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
@@ -122,7 +122,8 @@ export async function GET(request: NextRequest) {
     const watchaEmail = userInfo?.email?.trim() || "";
     const watchaAvatar = userInfo?.avatar_url || null;
 
-    // 3. 检查当前是否有临时访客账号，准备合并任务。
+    // 3. 检查当前会话是不是临时访客账号：游客数据不在这里合并，
+    //    登录后交给用户确认是否迁移（见 lib/auth/guest-migration.ts）。
     const cookieToken = readSessionCookieFromRequest(request);
     const decoded = cookieToken ? await verifySession(cookieToken) : null;
     if (request.cookies.get("watcha_oauth_intent")?.value === "bind" && !decoded) {
@@ -147,8 +148,8 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 4. 以观猹稳定 ID 为首选、邮箱为既有账户兼容规则，原子完成绑定与迁移。
-    //    只有这一步成功后才会签发本站会话，避免 "观猹已授权但本站未登录"。
+    // 4. 以观猹稳定 ID 为首选完成绑定或创建账号。只有这一步成功后才会
+    //    签发本站会话，避免 "观猹已授权但本站未登录"。
     let finalUser = await db.transaction(async (tx) => {
       if (bindingUser) {
         const [lockedUser] = await tx.select().from(users).where(eq(users.id, bindingUser.id)).for("update");
@@ -182,13 +183,6 @@ export async function GET(request: NextRequest) {
       }
 
       if (existingUser) {
-        if (tempUserId && tempUserId !== existingUser.id) {
-          await tx
-            .update(tasks)
-            .set({ userId: existingUser.id, updatedAt: new Date() })
-            .where(eq(tasks.userId, tempUserId));
-          await tx.delete(users).where(eq(users.id, tempUserId));
-        }
         return {
           id: existingUser.id,
           email: existingUser.email || watchaEmail,
@@ -211,14 +205,6 @@ export async function GET(request: NextRequest) {
         watchaOpenId: String(watchaUid),
       });
 
-      if (tempUserId) {
-        await tx
-          .update(tasks)
-          .set({ userId: id, updatedAt: new Date() })
-          .where(eq(tasks.userId, tempUserId));
-        await tx.delete(users).where(eq(users.id, tempUserId));
-      }
-
       return { id, email, name: watchaName, version: 0 };
     });
 
@@ -237,7 +223,18 @@ export async function GET(request: NextRequest) {
       adminConfig,
     });
 
-    return oauthRedirect(new URL("/?auth_success=1", origin), sessionToken);
+    // 6. 游客数据留给用户确认是否迁移，不在这里静默合并。
+    const guestPending =
+      tempUserId && tempUserId !== finalUser.id
+        ? await settleGuestAfterAuth(tempUserId, finalUser.id)
+        : false;
+    const target = new URL("/?auth_success=1", origin);
+    if (guestPending) target.searchParams.set("guest_pending", "1");
+    const response = oauthRedirect(target, sessionToken);
+    if (guestPending && tempUserId) {
+      response.headers.append("set-cookie", buildSetPendingGuestCookie(tempUserId));
+    }
+    return response;
   } catch (err) {
     console.error("[Watcha OAuth] Callback error:", err);
     return oauthError(

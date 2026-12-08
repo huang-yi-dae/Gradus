@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
+import { watchaRedirectUri } from "@/lib/auth/watcha-redirect";
 
 /**
  * GET /api/auth/oauth/watcha
@@ -18,14 +19,10 @@ export async function GET(request: NextRequest) {
   const authBaseUrl =
     process.env.WATCHA_AUTH_URL?.trim() || "https://watcha.cn/oauth/authorize";
 
-  // 生产环境配置 WATCHA_REDIRECT_URI，确保 Vercel 预览域名不会成为 OAuth 回调地址。
-  const origin =
-    request.nextUrl.origin ||
-    request.headers.get("x-forwarded-host") ||
-    "https://watcha.cn";
-  const redirectUri =
-    process.env.WATCHA_REDIRECT_URI?.trim() ||
-    `${origin}/api/auth/oauth/watcha/callback`;
+  // 回调地址固定收敛到正式站点（见 lib/auth/watcha-redirect.ts），
+  // 预览部署的 *.vercel.app 域名不会成为 OAuth 回调地址。
+  const origin = request.nextUrl.origin || "https://gradus.dpdns.org";
+  const redirectUri = watchaRedirectUri(origin);
 
   // 生成防伪 state
   const state = crypto.randomUUID();

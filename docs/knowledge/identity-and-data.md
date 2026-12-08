@@ -6,7 +6,9 @@
 
 应用用自托管 JWT Cookie 表示会话。受保护入口可通过中间件获得临时访客身份，路由仍通过 `requireAuth` 验证会话并读取数据库里的账号。浏览器 UI 通过 `useSessionUser` 读取用户快照。[中间件](../../src/middleware.ts) · [服务端认证](../../src/lib/auth/index.ts) · [客户端会话](../../src/lib/auth-shim.ts)
 
-观猹 OAuth 回调校验授权状态、用授权码获取凭据，再按观猹身份识别账号或处理绑定。访客任务接管发生在数据库事务中。邮箱验证、改密和账号合并各有对应接口和账号校验逻辑。[观猹回调](../../src/app/api/auth/oauth/watcha/callback/route.ts) · [账号合并](../../src/lib/auth/merge-accounts.ts) · [账号设置](../development/account-settings.md) · [观猹接入资料](../integrations/watcha/oauth2.md)
+观猹 OAuth 回调校验授权状态、用授权码获取凭据，再按观猹身份识别账号或处理绑定。回调地址固定收敛到正式站点，`*.vercel.app` 预览域名会被替换。[回调地址解析](../../src/lib/auth/watcha-redirect.ts) · [观猹回调](../../src/app/api/auth/oauth/watcha/callback/route.ts) · [观猹接入资料](../integrations/watcha/oauth2.md)
+
+游客数据不再在登录时静默合并：邮箱注册、邮箱登录与观猹登录只把游客账号标记为待迁移，由 `GET/POST /api/user/guest-migration` 查询、迁移或清理，前端在登录后弹出确认。邮箱验证、改密和账号合并各有对应接口和账号校验逻辑。[游客迁移](../../src/lib/auth/guest-migration.ts) · [账号合并](../../src/lib/auth/merge-accounts.ts) · [账号设置](../development/account-settings.md)
 
 ## 数据归属
 

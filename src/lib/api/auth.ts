@@ -27,7 +27,10 @@ export interface SendCodeResult {
 export interface CredentialAuthResult {
   ok?: boolean;
   user?: { id: string; name: string; email: string };
+  /** @deprecated 兼容字段：登录/注册不再自动迁移游客数据 */
   merged?: boolean;
+  /** 游客账号还有数据，等待用户确认是否迁移 */
+  guestPending?: boolean;
   error?: string;
 }
 

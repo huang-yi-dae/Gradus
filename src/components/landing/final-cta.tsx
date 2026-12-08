@@ -7,10 +7,11 @@ import Link from "next/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 import { buttonVariants } from "@/components/ui/button";
+import { StartGateCta } from "@/components/auth/start-gate-cta";
 
 import { Band } from "./band";
 import { BandWrap } from "./band-wrap";
-import { APP_URL, appViewUrl, DEPLOY_URL } from "./links";
+import { appViewUrl, DEPLOY_URL } from "./links";
 
 /**
  * 7 · 最终 CTA —— 《品牌与产品设计说明》§2.7
@@ -36,9 +37,9 @@ export function LandingFinalCta() {
           </p>)}
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
-            <Link href={APP_URL} className={buttonVariants({ variant: "default" })}>
+            <StartGateCta className={buttonVariants({ variant: "default" })}>
               免费开始
-            </Link>
+            </StartGateCta>
             <Link href={appViewUrl("plans")} className={buttonVariants({ variant: "outline" })}>
               先看演示数据
             </Link>
