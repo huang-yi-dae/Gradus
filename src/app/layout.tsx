@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Noto_Sans_SC, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { GlobalAuthModal } from "@/components/auth/global-auth-modal";
 import { GuestMigrationHost } from "@/components/auth/guest-migration-host";
@@ -18,16 +18,11 @@ import { UserSyncEffect } from "@/components/user-profile/user-sync-effect";
 
 import { ThemeProvider } from "@/components/theme/theme-provider";
 
-const notoSansSC = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "900"],
-  variable: "--font-noto-sc",
-  display: "swap",
-});
-
+// 中文正文不用网络字体：Noto Sans SC 按 unicode-range 切片，国内链路下首屏会并发
+// 拉二十多个 woff2（实测 24 个 / 1.29MB，占整页八成），换系统字体后整页 1.6MB → 0.35MB。
+// 等宽保留 JetBrains Mono（拉丁字形，分片少），见 globals.css 的 --font-mono。
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-jetbrains",
   display: "swap",
 });
@@ -106,7 +101,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={cn("h-full antialiased", notoSansSC.variable, jetbrainsMono.variable)}
+      className={cn("h-full antialiased", jetbrainsMono.variable)}
     >
       <body className="h-full flex flex-col overflow-hidden">
         <I18nProvider initialLocale={locale}>

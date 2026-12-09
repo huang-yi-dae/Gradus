@@ -81,7 +81,8 @@ export function LandingNav({ commerceEnabled }: { commerceEnabled: boolean }) {
       <header
         className={cn(
           "sticky top-0 z-40 h-[72px] w-full rounded-none border-b",
-          "bg-[rgba(255,255,255,.86)] backdrop-blur-[10px]",
+          // 半透明底要走令牌：写死 rgba(255,255,255,.86) 时墨黑主题下会留一条白条
+          "bg-cream/85 backdrop-blur-[10px]",
           "transition-[border-color,box-shadow] duration-200",
           stuck
             ? "border-bd-card shadow-[0_10px_26px_-22px_rgba(17,17,17,.4)]"

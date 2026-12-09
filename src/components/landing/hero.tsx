@@ -27,7 +27,7 @@ export function LandingHero({ commerceEnabled = false }: { commerceEnabled?: boo
         <div>
           <Badge
             state="plan"
-            className="self-auto gap-[9px] border-bd-card bg-white pt-[7px] pr-[15px] pb-[7px] pl-3 text-caption font-normal tracking-[.04em]"
+            className="self-auto gap-[9px] border-bd-card bg-card pt-[7px] pr-[15px] pb-[7px] pl-3 text-caption font-normal tracking-[.04em]"
           >
             <span
               aria-hidden

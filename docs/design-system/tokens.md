@@ -186,7 +186,7 @@ FB-19 起，**认知层级在暖纸底上的颜色不再用 Bloom 暖灰阶梯**
 | `--shadow-float` | `0 60px 120px -30px rgba(14,13,11,.6)` | 深底 mockup 悬浮 | landing-desktop（首屏右侧 mockup 卡） |
 | `--duration-fast/normal/slow` | 120/200/300ms | 过渡时长 | 仅视觉层 |
 | `--ease-out` / `--ease-bounce` | cubic-bezier | 缓动曲线 | 仅视觉层 |
-| 字体 | `--font-sans` = Noto Sans SC 栈；`--font-mono` = JetBrains Mono 栈（眉题/meta/快捷键专用） | `font-sans` / `font-mono` | landing-desktop（mono 眉题）、app-today-desktop（TODAY/NEW GOAL） |
+| 字体 | `--font-sans` = 系统字体栈（PingFang SC / 微软雅黑 / 思源黑体 / system-ui），不加载中文网络字体；`--font-mono` = JetBrains Mono 栈（眉题/meta/快捷键专用） | `font-sans` / `font-mono` | landing-desktop（mono 眉题）、app-today-desktop（TODAY/NEW GOAL） |
 
 ## 7. 孤例与候选区（不入库，待签字点 ② 轻量版裁决）
 
