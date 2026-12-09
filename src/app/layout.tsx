@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { GlobalAuthModal } from "@/components/auth/global-auth-modal";
 import { GuestMigrationHost } from "@/components/auth/guest-migration-host";
@@ -18,14 +17,8 @@ import { UserSyncEffect } from "@/components/user-profile/user-sync-effect";
 
 import { ThemeProvider } from "@/components/theme/theme-provider";
 
-// 中文正文不用网络字体：Noto Sans SC 按 unicode-range 切片，国内链路下首屏会并发
-// 拉二十多个 woff2（实测 24 个 / 1.29MB，占整页八成），换系统字体后整页 1.6MB → 0.35MB。
-// 等宽保留 JetBrains Mono（拉丁字形，分片少），见 globals.css 的 --font-mono。
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  display: "swap",
-});
+// 全站零网络字体：中文与等宽都走系统栈，首屏不再有 woff2 请求。
+// 实测数据见 globals.css 的字体段注释。
 
 const SITE_URL = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
@@ -101,7 +94,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={cn("h-full antialiased", jetbrainsMono.variable)}
+      className={cn("h-full antialiased")}
     >
       <body className="h-full flex flex-col overflow-hidden">
         <I18nProvider initialLocale={locale}>
