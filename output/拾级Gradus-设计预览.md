@@ -69,31 +69,31 @@ Landing Page
 
 ## 字体规格
 
-H1 · Noto Sans SC Black
+H1 · 系统黑体 Black
 
 今天迈上一级
 
 64 / 74
 
-H2 · Noto Sans SC Bold
+H2 · 系统黑体 Bold
 
 章节标题四十四
 
 44 / 56
 
-Body · Noto Sans SC Regular
+Body · 系统黑体 Regular
 
 正文十五至十六像素，行高按 1.6 倍排布，保证长段落可读。
 
 15–16 / 26
 
-Meta · JetBrains Mono Medium
+Meta · 系统等宽 Medium
 
 EYEBROW / 眉题与元信息 / 全大写英文 + 中文
 
 10–12
 
-Stat · Noto Sans SC Black
+Stat · 系统黑体 Black
 
 86%
 

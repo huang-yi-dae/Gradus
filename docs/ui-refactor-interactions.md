@@ -282,5 +282,5 @@
 - 真实 Chrome **21/21 全过**（`.local/verify-fifth-round.mjs`）：右栏本周路线卡（暖纸底 `rgb(250,248,243)`、四格色谱、三格统计、计划名非原型样例）、天梯 16 行、详情弹窗快捷操作分组、顺延复用确认弹窗且文案不夸大、取消不写数据、跳过触发真实 toast 与撤销、桌面/移动无横向溢出、移动抽屉含本周路线卡、全程无运行错误。
 - 验收期间对 QA 账号一个子任务做了「跳过 → 撤销」；脚本重试造成的 `startDay` 偏移已通过 `unpostpone` 还原，最终与其余三个任务一致（`0 / 1 / 3 / 6`）。
 - 截图：`output/ui-refactor/view-today-final-desktop.png`、`detail-quick-actions.png`、`ai-panel-final-mobile.png`、`ai-panel-{desktop,mobile-drawer}.png`。
-- 本地构建用 `NEXT_FONT_GOOGLE_MOCKED_RESPONSES`（`.local/font-mock.cjs` + 本地 woff2）绕开被沙箱拦截的 Google Fonts；该通道仅本机构建生效，`.local/` 不入库，线上字体仍走 `next/font/google` 自托管。
+- 本地构建用 `NEXT_FONT_GOOGLE_MOCKED_RESPONSES`（`.local/font-mock.cjs` + 本地 woff2）绕开被沙箱拦截的 Google Fonts；该通道仅本机构建生效，`.local/` 不入库。当时线上字体走 `next/font/google` 自托管，2026-12-09 起已全量改为系统字体，这一条只作历史记录。
 

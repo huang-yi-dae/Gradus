@@ -23,3 +23,5 @@
 ## 结构与迁移
 
 Drizzle schema 描述应用读取的结构，迁移 SQL 与仓库 journal 描述应用结构的演进，目标库另有自己的迁移账本。`ensureSchema` 会补齐一部分运行时结构，迁移核查因此需要分别对照账本和表结构。OAuth 等读取完整用户记录的入口会受新增列缺失影响。遇到 `oauth_callback_failed` 时，优先从服务端日志确认失败阶段。[迁移目录](../../src/lib/db/migrations/) · [运行时补齐](../../src/lib/db/ensure-schema.ts) · [生产库核查](../../DEPLOY.md#72-生产库迁移漂移核查生产库必做)
+
+生产库实例必须与函数同区。2026-12-09 起生产库是 Neon `ap-southeast-1`（新加坡），切换前在 `us-east-2`；旧库仍在线，只作回滚用。连接串只放在平台环境变量和本地 `.env*`，不进文档。区域与回滚约束见 [开发、测试与发布](./development-and-release.md#生产拓扑)。

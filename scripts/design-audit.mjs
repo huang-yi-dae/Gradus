@@ -133,9 +133,9 @@ const PROBE = () => {
     accent: root.getPropertyValue("--accent").trim(),
     rPill: root.getPropertyValue("--r-pill").trim(),
     fonts: {
-      sansBlack: document.fonts.check("900 64px 'Noto Sans SC'"),
-      sansBold: document.fonts.check("700 44px 'Noto Sans SC'"),
-      mono: document.fonts.check("500 11px 'JetBrains Mono'"),
+      // 全站已不加载网络字体（2026-12-09 起中英文与等宽都走系统栈），
+      // 这里只做一件事：确认没有 @font-face 真的被下载。
+      web: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family),
     },
     counts: {
       sections: document.querySelectorAll("section").forEach ? document.querySelectorAll("section").length : 0,
@@ -220,8 +220,7 @@ for (const route of ROUTES) {
     if (m.accent.toLowerCase() !== EXPECT.accent) fails.push(`${tag}: --accent=${m.accent}`);
     if (m.canvasBg && m.canvasBg !== EXPECT.bodyBg)
       fails.push(`${tag}: 画布底色 ${m.canvasBg} ≠ 奶油 ${EXPECT.bodyBg}（§1.3 body 底，cream-light 只给卡内）`);
-    if (!m.fonts.sansBlack) fails.push(`${tag}: Noto Sans SC 900 未加载`);
-    if (!m.fonts.mono) fails.push(`${tag}: JetBrains Mono 未加载`);
+    if (m.fonts.web.length) fails.push(`${tag}: 仍有网络字体 ${m.fonts.web.join("、")}`);
     if (m.overflow.length) fails.push(`${tag}: ${m.overflow.length} 处文字溢出容器`);
     if (m.lowContrast.length) fails.push(`${tag}: ${m.lowContrast.length} 处对比度不达标`);
     for (const x of m.lowContrast)
@@ -268,7 +267,7 @@ for (const route of ROUTES) {
       `\n── ${tag} ──\n` +
         `  底色 ${m.bodyBg} / 字色 ${m.bodyColor} / 字体 ${m.bodyFont} / --accent ${m.accent} / --r-pill ${m.rPill}\n` +
         `  滚动容器 ${m.scroller.tag} ${m.scroller.scrollH}px > ${m.scroller.clientH}px；横向溢出 ${m.hOverflow ? "有" : "无"}\n` +
-        `  字体 900/700/mono: ${m.fonts.sansBlack}/${m.fonts.sansBold}/${m.fonts.mono}；section ${m.counts.sections}，可点 ${m.counts.buttons}\n` +
+        `  网络字体: ${m.fonts.web.length ? m.fonts.web.join("、") : "0"}；section ${m.counts.sections}，可点 ${m.counts.buttons}\n` +
         `  section 高度: ${m.sections.map((s) => `${s.label}=${s.h}`).join("  ")}\n` +
         (m.heroButtons.length ? `  Hero 可点: ${m.heroButtons.map((b) => `${b.text}=${b.h}px/${b.pad}`).join("  ")}\n` : "") +
         (m.overflow.length ? `  溢出: ${JSON.stringify(m.overflow)}\n` : "") +

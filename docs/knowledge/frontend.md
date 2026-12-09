@@ -28,6 +28,12 @@
 
 通用原语在 `src/components/ui/`，主题语义类来自全局样式，认知层级色谱令牌由 `src/lib/design-tokens.ts` 定义。外观只有两档：[theme-config](../../src/lib/theme-config.ts) 的 `cream` 与 `ink`，分别对应 `globals.css` 的 `:root` 与 `.dark`，`ThemeProvider` 只切换 `<html>` 的 `dark` 类与 `colorScheme`；`data-theme` 分支与 forest / ocean / rose 三套主题已于 2026-12-08 下线，旧存储值经 `normalizeThemeId()` 归一到奶油本色。深色面是同一套时间色谱的暗面对位，`--accent-ink` 在深色换成亮金，`--gantt-done`、`--dark`、`--bd-dark` 都在 `.dark` 里显式覆盖；组件里禁用 `bg-white`（深色会漏出白块），一律用 `bg-card` / `bg-cream-light`。变更视觉样式前从设计文档找组件规范及源稿。浏览器验证入口 `/task/parity-probe` 提供任务详情和弹层的样例，真实用户路径通过 `/app` 验证。新手引导的遮罩高亮孔与朱红聚焦框共用 `getTourSpotlightRect()` 的矩形，确保两者外缘一致。演示收尾引导（[demo-tour](../../src/components/home/demo-tour.tsx)）复用同一套聚光灯、气泡卡与定位算法，步数与末步文案由 [tour-card](../../src/components/home/tour-card.tsx) 的 `totalSteps` / `lastLabel` 参数化；演示相关锚点 id 为 `#demo-fill-adjustment`、`#demo-regen-plan`、`#demo-stop`，第三步落在今日路线的 `#subtask-card-demo-subtask-2`。重排动画与任务详情弹层的层级高于引导，遇到这两者时引导整体让位（动画结束或弹层关闭后回到当前步），避免遮罩压暗规划弹层或任务详情。[设计系统](../design-system/design-system.md) · [令牌](../design-system/tokens.md) · [全局样式](../../src/app/globals.css) · [设计探针](../../src/app/task/parity-probe/page.tsx)
 
+### 字体与首屏
+
+全站不加载网络字体。`--font-sans` 是系统黑体栈（PingFang SC / 微软雅黑 / 思源黑体），`--font-mono` 是系统等宽栈（本机装了 JetBrains Mono 才命中），标题走 `font-chromatic` 的衬线栈。2026-12-09 实测首屏 20 个请求、约 320KB、0 个 woff2：2.1.20 去掉中文字体的 24 片 / 1.29MB，2.1.21 去掉最后一份 40KB 等宽字体。不要再在 [全局样式](../../src/app/globals.css) 或 [根布局](../../src/app/layout.tsx) 引入 `next/font`；字体变动先量首屏再合。
+
+根布局要读会话和语言 cookie，所以首页 HTML 是动态响应（`Cache-Control: private, no-store`），不能交给 CDN 缓存；缓存会把带用户快照的 HTML 发给别人。要做静态化，先把登录态移出服务端 HTML。
+
 ### 移动端布局
 
 小屏与平板（<768px）主导航由 [MobileTabBar](../../src/components/layout/mobile-tab-bar.tsx) 承担，顶部导航只保留品牌与账户簇；768px 以上恢复横向主导航，快捷键脚注也在该断点显示。AI 面板在 ≤1024px 时使用悬浮入口和底部抽屉，>1024px 时使用桌面右侧栏。`/app` 主滚动容器与 TodayView 自身滚动区在 `max-lg` 预留 `calc(148px + env(safe-area-inset-bottom))`，悬浮 AI 入口位于底部 Tab 或快捷键脚注上方。

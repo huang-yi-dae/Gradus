@@ -8,7 +8,7 @@
  * 颜色一律涂到白底取像素再比：设计稿写 #F5C518，Tailwind v4 可能编译成
  * oklab(...) 或 color-mix(...)，字符串永远对不上，但同一个色能对上像素。
  * 字体族只比「设计稿点名的前两个 family 是否也在实现栈里」——
- * 实现走 next/font，会把 Noto Sans SC 之类换成本地打包的带 hash 族名，
+ * 实现全量走系统字体栈，具体解析成哪个族名由系统决定，
  * 整串比较必然假红。
  *
  * 用法：node scripts/token-parity.mjs [--base=http://localhost:3111] [--page=/app]
@@ -125,7 +125,7 @@ for (const name of names) {
     continue;
   }
   if (/^--(sans|mono)$/.test(name)) {
-    // 字体栈：只要求设计稿点名的前两个 family 也在栈里（忽略 next/font 的 hash 族名）
+    // 字体栈：只要求设计稿点名的前两个 family 也在栈里（系统字体解析结果不可控）
     const wantFams = want.match(/"([^"]+)"/g)?.map((s) => s.replace(/"/g, "")).slice(0, 2) ?? [];
     const missing = wantFams.filter((f) => !got.list.some((g) => g === f || g.startsWith(f)));
     if (missing.length) {

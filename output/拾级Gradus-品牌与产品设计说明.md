@@ -39,13 +39,15 @@
 
 ### 1.3 字体
 
+全站不加载网络字体：正文、标题与等宽都走系统字体栈。标题用书卷气衬线，正文用系统黑体，眉题与元信息用系统等宽。
+
 | 角色 | 字体 | 规格 |
 |---|---|---|
-| 大标题 | Noto Sans SC Black | 64px / 行高 74（Hero、CTA） |
-| 章节标题 | Noto Sans SC Bold | 44px / 行高 56 |
-| 正文 | Noto Sans SC Regular | 15–16px |
-| 眉题 / 元信息 | JetBrains Mono Medium | 10–12px，全大写英文 + 中文 |
-| 界面数值 | Noto Sans SC Black | 28px（统计卡） |
+| 大标题 | 衬线栈（Georgia / Noto Serif SC / Songti SC / SimSun） | 64px / 行高 74（Hero、CTA） |
+| 章节标题 | 衬线栈 | 44px / 行高 56 |
+| 正文 | 系统黑体（PingFang SC / 微软雅黑 / 思源黑体） | 15–16px |
+| 眉题 / 元信息 | 系统等宽（JetBrains Mono 仅在本机安装时命中） | 10–12px，全大写英文 + 中文 |
+| 界面数值 | 衬线栈 | 28px（统计卡） |
 
 ### 1.4 组件规范
 

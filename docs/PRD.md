@@ -953,10 +953,13 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 ### 10.2 字体
 
 ```css
-正文:   var(--font-geist), Geist, system-ui, sans-serif
-等宽:   var(--font-geist-mono), monospace
+正文:   "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif
+等宽:   "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, monospace
         用于：日期区间 / token 计数 / 原始输入标签 / 错误信息
+标题:   Georgia, "Noto Serif SC", "Songti SC", "SimSun", serif
 ```
+
+全站不加载网络字体。首屏网络字体请求为 0，页面总下载约 320KB。
 
 ### 10.3 交互设计原则
 
