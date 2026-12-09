@@ -47,7 +47,7 @@ const LEGAL_LINK_CLASS =
  * 不再是重构前的「深色带 + 黄字」。
  *
  * 导航口径：产品列与开发者指南已下线；反馈统一收进「问题反馈」弹层；
- * 服务条款待定，暂时只挂隐私政策。
+ * 底栏法务区挂隐私政策与用户协议两项。
  */
 export function LandingFooter() {
   return (
@@ -77,6 +77,9 @@ export function LandingFooter() {
         <nav className="flex gap-[22px]">
           <Link href="/privacy" className={LEGAL_LINK_CLASS}>
             隐私政策
+          </Link>
+          <Link href="/terms" className={LEGAL_LINK_CLASS}>
+            用户协议
           </Link>
         </nav>
         <FootSocial />

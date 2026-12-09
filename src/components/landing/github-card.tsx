@@ -20,7 +20,7 @@ import { REPO_LABEL, REPO_URL } from "./links";
  * 唯一强调是句点的朱红，主按钮走应用内的墨色按钮。
  *
  * 许可口径：源码公开、可自托管，个人与非商业用途免费（PolyForm Noncommercial 1.0.0），
- * 商业使用需授权。相关条款见 /terms 第 06 节。
+ * 商业使用需授权。相关条款见 /terms「开源许可与名称」一节。
  */
 export function GithubCard({ className }: { className?: string }) {
   return (
