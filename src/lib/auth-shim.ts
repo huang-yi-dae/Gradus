@@ -59,6 +59,7 @@ function adaptUser(view: CurrentUserView | null): User | null {
     sessionVersion: 0,
     passwordHash: "",
     planningInstruction: "",
+    useLearningHistory: false,
     emailLower: view.email ? view.email.toLowerCase() : null,
     watchaOpenId: view.watchaBound ? "bound" : null,
     membershipTier: view.membershipTier ?? "free",

@@ -120,6 +120,48 @@
       "when": 1796162400000,
       "tag": "0016_user_status",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796166000000,
+      "tag": "0017_learning_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796169600000,
+      "tag": "0018_subtask_time_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796173200000,
+      "tag": "0019_resource_rating",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796176800000,
+      "tag": "0020_course_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796180400000,
+      "tag": "0021_route_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796184000000,
+      "tag": "0022_learning_preferences",
+      "breakpoints": true
     }
   ]
 }

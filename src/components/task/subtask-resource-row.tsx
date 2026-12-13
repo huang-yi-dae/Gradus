@@ -11,7 +11,7 @@ interface SubtaskResourceRowProps {
 }
 
 export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
-  const showAlternative = res.dead || (res.course && res.contentStatus !== "available");
+  const showAlternative = !!res.url && !res.verified;
   return (
     <div className="mb-2 rounded-field border border-bd-card bg-cream-light px-[14px] py-3">
       <div className="flex items-start justify-between gap-3">
@@ -43,15 +43,15 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
           <button
             type="button"
             onClick={() => openResource(res)}
-            title="在新标签页打开原链接"
+            title={res.url ? "在新标签页打开原链接" : "在新标签页搜索"}
             className="inline-flex flex-none items-center gap-1 text-body-sm font-bold text-ink underline decoration-bd-check underline-offset-4 transition-colors hover:decoration-ink"
           >
-            打开 <ExternalLink size={11} />
+            {res.url ? "打开" : "搜索"} <ExternalLink size={11} strokeWidth={2} />
           </button>
         )}
       </div>
 
-      {res.url && !res.dead && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
+      {res.url && res.verified && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
     </div>
   );
 }

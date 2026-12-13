@@ -4,6 +4,7 @@ import type { AccountTx } from "./account-code";
 import { AccountError } from "./account-error";
 import { verifyPassword } from "./password";
 import { isManagedAdminAccount } from "./admin-config";
+import { mergeLibrary } from "@/lib/resources/merge-library";
 
 export function mergedMembership(source: User, target: User, now = new Date()) {
   const rank: Record<string, number> = { free: 0, pro: 1, premium: 2 };
@@ -65,6 +66,7 @@ export async function mergeAccounts(tx: AccountTx, sourceId: string, targetEmail
     aiGenerateCount: usage("aiGenerateCount"), aiAdjustCount: usage("aiAdjustCount"), taskOpsCount: usage("taskOpsCount"), lastUsageDate: today,
     sessionVersion: sql`${users.sessionVersion} + 1`, updatedAt: new Date(),
   }).where(eq(users.id, target.id)).returning();
+  await mergeLibrary(tx, source.id, target.id);
   await tx.delete(users).where(eq(users.id, source.id));
   return updated;
 }

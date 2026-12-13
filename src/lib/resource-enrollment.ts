@@ -14,6 +14,9 @@
  * 误杀一条好资源比漏判一条坏资源更伤用户信任。
  */
 
+import { pastCourseEnd } from "./resources/course-dates";
+import { catalogEntry } from "./resources/course-catalog";
+
 export type EnrollmentStatus = "available" | "ended" | "closed" | "unknown";
 
 // 旧版会把未跟随的跳转和泛化页面文案当作正向证据。
@@ -47,7 +50,7 @@ const PLATFORM_RULES: PlatformRule[] = [
   {
     id: "icourse163",
     hosts: ["icourse163.org"],
-    ended: [/当前开课已结束/, /已关闭该学期/, /该学期已关闭/],
+    ended: [/当前开课已结束/, /已关闭该学期/, /该学期已关闭/, /本(?:期|学期|次开课)已(?:经)?结束/, /已结课/],
     closed: [/课程已下架/, /无法查看该课程/],
     available: [/正在开课/, /报名中/, /选课已开放/],
   },
@@ -146,11 +149,14 @@ export function enrollmentPlatformOf(url: string): string | null {
 }
 
 export function isCoursePage(url: string): boolean {
+  if (catalogEntry(url)) return true;
   try {
-    const { pathname } = new URL(url);
+    const { pathname, searchParams } = new URL(url);
     if (/\/(?:blog|articles?|news|forum|community|help|support)(?:\/|$)/i.test(pathname)) return false;
     switch (enrollmentPlatformOf(url)) {
-      case "icourse163": return /^\/(?:course[/-]|learn\/|spoc\/)[^/]+/i.test(pathname);
+      case "icourse163": return /^\/(?:course[/-]|learn\/|spoc\/)[^/]+/i.test(pathname)
+        || (/^\/(?:course|learn)(?:\.htm[l]?)?\/?$/i.test(pathname) && (searchParams.has("courseId") || searchParams.has("tid")));
+      case "xuetangx": return /^\/(?:course|learn|courses)\/[^/]+/i.test(pathname);
       case "coursera": return /^\/learn\/[^/]+/i.test(pathname);
       case "edx": return /^\/(?:learn|course)\/[^/]+/i.test(pathname);
       case "imooc": return /^\/(?:learn|class)\/\d+|^\/class\/\d+\.html/i.test(pathname);
@@ -187,12 +193,16 @@ export function detectEnrollmentStatus(url: string, bodyText: string): Enrollmen
 
   const platform = enrollmentPlatformOf(url);
   const platformId = platform ?? undefined;
+  const past = pastCourseEnd(text);
+  if (past) return { status: "ended", evidence: past, platform: platformId };
+  const currentText = text.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, "$1")
+    .replace(/(?:往期|上期|上学期|历史)(?:课程|开课)?已(?:结课|结束)/g, "");
   const rule = platform ? PLATFORM_RULES.find((r) => r.id === platform) : undefined;
 
   if (rule) {
-    const closed = matchEvidence(text, rule.closed);
-    const ended = matchEvidence(text, rule.ended);
-    const available = matchEvidence(text, rule.available);
+    const closed = matchEvidence(currentText, rule.closed);
+    const ended = matchEvidence(currentText, rule.ended);
+    const available = matchEvidence(currentText, rule.available);
     // 中国大学 MOOC 的结课文案明确指向当前学期，可覆盖页面上其他开课提示。
     if (ended && (platform === "icourse163" || !available)) return { status: "ended", evidence: ended, platform: platformId };
     if (closed && !available) return { status: "closed", evidence: closed, platform: platformId };
@@ -201,9 +211,9 @@ export function detectEnrollmentStatus(url: string, bodyText: string): Enrollmen
   }
 
   // 通用兜底：两类信号同时出现时判 unknown（宁可不确定，不要误杀）
-  const ended = matchEvidence(text, GENERIC_ENDED);
-  const closed = matchEvidence(text, GENERIC_CLOSED);
-  const available = matchEvidence(text, GENERIC_AVAILABLE);
+  const ended = matchEvidence(currentText, GENERIC_ENDED);
+  const closed = matchEvidence(currentText, GENERIC_CLOSED);
+  const available = matchEvidence(currentText, GENERIC_AVAILABLE);
   if (ended && !available) return { status: "ended", evidence: ended };
   if (closed && !available) return { status: "closed", evidence: closed };
   if (available && !ended && !closed) return { status: "available", evidence: available };

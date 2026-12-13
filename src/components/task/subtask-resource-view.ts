@@ -68,7 +68,7 @@ function toResource(r: RawResource): ResourceView {
     statusLabel: label,
     statusEvidence: dead || ended ? r.status_evidence ?? null : null,
     lastCheckedAt: r.last_checked_at && Number.isFinite(Date.parse(r.last_checked_at)) ? r.last_checked_at : null,
-    clickable: Boolean(url || searchQuery) && verified,
+    clickable: verified || (!r.url && !!searchQuery),
     kind: r.type || "link",
   };
 }
@@ -96,6 +96,7 @@ export function parseKeywords(raw: string | null | undefined): string[] {
 
 /** 打开资源：verified 走真实 URL，search_only 跳转搜索引擎。 */
 export function openResource(r: ResourceView): void {
+  if (!r.clickable) return;
   if (r.url) openExternalUrl(r.url);
   else if (r.searchQuery) {
     window.open(

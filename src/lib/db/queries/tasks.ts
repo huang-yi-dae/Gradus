@@ -4,6 +4,7 @@ import { tasks, subtasks } from "@/lib/db/schema";
 import type { Task, Subtask } from "@/lib/db/schema";
 import { memStore } from "../memory-store";
 import type { PlanTransaction } from "./plan-capacity";
+import { recordScheduleChange, replaceRouteSteps } from "@/lib/resources/route-snapshot";
 
 // ── Task with progress counts ─────────────────────────────────────────
 export type TaskWithProgress = Task & {
@@ -110,6 +111,9 @@ export async function getSubtasksWithTaskByUser(userId: string): Promise<Subtask
         importance: subtasks.importance,
         keywords: subtasks.keywords,
         completedAt: subtasks.completedAt,
+        timeFeedback: subtasks.timeFeedback,
+        learningMethod: subtasks.learningMethod,
+        experience: subtasks.experience,
         bloomLevel: subtasks.bloomLevel,
         deepWorkHours: subtasks.deepWorkHours,
         createdAt: subtasks.createdAt,
@@ -314,6 +318,7 @@ export async function getSubtasksByTask(taskId: string): Promise<Subtask[]> {
 }
 
 export type SubtaskInsert = {
+  learningMethod?: Subtask["learningMethod"];
   title: string;
   description?: string;
   durationDays: number;
@@ -348,6 +353,9 @@ export async function createSubtasks(
     importance: s.importance ?? null,
     keywords: s.keywords ?? null,
     completedAt: null,
+    timeFeedback: null,
+    learningMethod: s.learningMethod ?? null,
+    experience: null,
     bloomLevel: s.bloomLevel ?? null,
     deepWorkHours: s.deepWorkHours ?? null,
     createdAt: new Date(),
@@ -416,6 +424,9 @@ export async function replaceSubtasks(
     importance: s.importance ?? null,
     keywords: s.keywords ?? null,
     completedAt: null,
+    timeFeedback: null,
+    learningMethod: s.learningMethod ?? null,
+    experience: null,
     bloomLevel: s.bloomLevel ?? null,
     deepWorkHours: s.deepWorkHours ?? null,
     createdAt: new Date(),
@@ -430,9 +441,7 @@ export async function replaceSubtasks(
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, plan.userId), isNull(tasks.archivedAt)))
         .returning();
       if (!task) throw new Error("保存计划失败");
-      await tx.delete(subtasks).where(eq(subtasks.taskId, taskId));
-      const saved = await tx.insert(subtasks).values(createdList).returning();
-      if (!saved.length) throw new Error("写入子任务计划失败");
+      const saved = await replaceRouteSteps(tx, plan.userId, taskId, createdList);
       return { task, saved };
     });
   } catch (err) {
@@ -460,11 +469,17 @@ export async function updatePlanStep(
   stepId: string,
   change: { completed: boolean } | { delta: number },
 ): Promise<Subtask | undefined> {
+  const where = and(eq(subtasks.id, stepId), eq(subtasks.taskId, taskId));
+  const [before] = "delta" in change
+    ? await tx.select({ startDay: subtasks.startDay }).from(subtasks).where(where)
+    : [];
   const patch = "delta" in change
     ? { startDay: sql<number>`greatest(0, ${subtasks.startDay} + ${change.delta})` }
-    : { completed: change.completed, completedAt: change.completed ? new Date() : null };
-  const [step] = await tx.update(subtasks).set(patch)
-    .where(and(eq(subtasks.id, stepId), eq(subtasks.taskId, taskId))).returning();
+    : change.completed
+      ? { completed: true, completedAt: sql`coalesce(${subtasks.completedAt}, date_trunc('milliseconds', clock_timestamp()))` }
+      : { completed: false, completedAt: null, timeFeedback: null, experience: null };
+  const [step] = await tx.update(subtasks).set(patch).where(where).returning();
+  if (step && before) await recordScheduleChange(tx, step, before.startDay);
   return step;
 }
 

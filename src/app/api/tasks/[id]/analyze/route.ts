@@ -5,6 +5,12 @@ import { rateLimit, acquireLock } from "@/lib/rate-limit";
 import { appAi } from "@/lib/ai-client";
 import { resolveResources, type SearchIntent, type TrustableResource } from "@/lib/tavily";
 import { syncTaskResourceChecks } from "@/lib/resources/resource-recheck";
+import { collectSearchResources } from "@/lib/resources/learning-library";
+import { libraryUrl, planningResources } from "@/lib/resources/library-candidates";
+import { withCourses } from "@/lib/resources/course-search";
+import { learningMethod } from "@/lib/learning-method";
+import { personalLearningHints } from "@/lib/db/queries/learning-preferences";
+import { publishedCourses } from "@/lib/resources/course-reviews";
 import { validateResources } from "@/lib/resource-validator";
 import { extractUrl, fetchUrlContent, formatContentForPrompt } from "@/lib/url-fetcher";
 import { checkAiUsageQuota, incrementAiUsage } from "@/lib/membership/quota";
@@ -420,8 +426,20 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
       intentList = parseJson<IntentListResult>(intentRawStr)?.search_intents ?? [];
     }
 
-    const resources: TrustableResource[] = await withinAiDeadline(deadline.signal, () => resolveResources(intentList, topicCategory, routing.search ?? undefined, { userId: auth.user.id, route: "/api/tasks/[id]/analyze" }));
-    await withinAiDeadline(deadline.signal, () => validateResources(resources));
+    const candidates = await withinAiDeadline(deadline.signal, () => resolveResources(intentList, topicCategory, routing.search ?? undefined, { userId: auth.user.id, route: "/api/tasks/[id]/analyze" }));
+    const reviewed = intentList.length ? await withinAiDeadline(deadline.signal, () => publishedCourses().catch(() => {
+      console.warn("[resources] could not load reviewed courses");
+      return [];
+    })) : [];
+    const combined = withCourses(candidates, intentList, priorLevel, reviewed);
+    const checked = await withinAiDeadline(deadline.signal, () => validateResources(combined));
+    // 检索结果独立于后续规划。保留通过验证但未被选入步骤的候选项。
+    const { excluded, ratings } = await collectSearchResources(auth.userId, checked).catch(() => {
+      console.warn("[resources] could not collect search results");
+      // 读不到个人评价时保留搜索入口，避免再次推荐用户已排除的课程。
+      return { excluded: new Set(checked.map((item) => libraryUrl(item.url) ?? "")), ratings: undefined };
+    });
+    const resources = planningResources(checked, intentList, excluded, ratings, new Set(reviewed.map((row) => row.url)));
 
     const verifiedCount = resources.filter((r) => r.trust_level === "verified").length;
     const reachableCount = resources.filter((r) => r.url_status === "ok" || r.url_status === "redirect").length;
@@ -456,6 +474,11 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
     const timeContext = JSON.stringify({ targetDate: brief.targetDate, weeklyHours: brief.weeklyHours,
       assumptions: brief.assumptions, days: availableDays, minimumDays: requestedDays,
       answers: brief.clarification?.answers });
+    const hints = auth.user.useLearningHistory ? await withinAiDeadline(deadline.signal, () =>
+      personalLearningHints(auth.userId).catch(() => [])) : [];
+    const historyContext = hints.length
+      ? `\n近期学习参考，仅在符合当前目标、手写偏好、时间预算和教学要求时使用，不能当作硬性限制。\n${hints.join("\n")}`
+      : "";
     const planRaw = await generate(
       "你是学习计划设计专家，精通Bloom认知分类法和认知负荷理论，请以 JSON 格式精确回复，不要加 markdown 代码块。",
       PLAN_PROMPT
@@ -466,7 +489,7 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
         .replace("{BLOOM_TARGET}", String(bloomTarget))
         .replace("{TOTAL_HOURS}", String(hoursBudget))
         .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
-        .replace("{ADJUSTMENT}", adjustment || "无") + `\n排期约束（目标周期、截止日和预算）：${timeContext}` + instructionContext,
+        .replace("{ADJUSTMENT}", adjustment || "无") + `\n排期约束（目标周期、截止日和预算）：${timeContext}` + historyContext + instructionContext,
     );
 
     const planContext = { estimatedHours: hoursBudget, resourceCount: resources.length, targetDays: availableDays, minDays: requestedDays };
@@ -509,7 +532,7 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
           .replace("{TOTAL_HOURS}", String(hoursBudget))
           .replace("{RESOURCES}", JSON.stringify(resources.map((r, i) => ({ index: i, ...r }))))
           .replace("{ADJUSTMENT}", adjustment || "无")
-        + `\n排期约束：${timeContext}\n\n审核意见（请按此修正）：${revisionNote}` + instructionContext,
+        + `\n排期约束：${timeContext}\n\n审核意见（请按此修正）：${revisionNote}` + historyContext + instructionContext,
       );
       finalPlan = parseAnalyzePlan(revisedRaw, planContext);
       if (!validateBloomSequence(finalPlan.subtasks.map((item) => item.bloom_level as BloomLevel))) {
@@ -553,6 +576,7 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
         importance: importanceScore,
         keywords: keywordsArr.length > 0 ? JSON.stringify(keywordsArr) : null,
         bloomLevel: s.bloom_level,
+        learningMethod: learningMethod(s.learning_method),
         deepWorkHours: s.deep_work_hours,
       };
     });

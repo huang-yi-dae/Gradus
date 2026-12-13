@@ -9,6 +9,8 @@
  */
 
 import { openExternalUrl } from "@/lib/safe-url";
+import { resourceAvailability } from "@/lib/resources/resource-availability";
+import { Button } from "@/components/ui/button";
 import { AiTrustTag } from "./ai-trust-tag";
 import { ResourcePreviewPanel } from "./resource-preview-panel";
 import type { Resource } from "./use-analysis-panel";
@@ -21,7 +23,8 @@ function open(r: Resource) {
 }
 
 export function AiResourceRow({ res }: { res: Resource }) {
-  const clickable = !!(res.url || res.searchQuery);
+  const { usable, searchOnly } = resourceAvailability(res);
+  const clickable = usable || searchOnly;
   return (
     <li className="border-t border-bd-card py-2">
       <button
@@ -37,7 +40,10 @@ export function AiResourceRow({ res }: { res: Resource }) {
         {res.platform && <span className="font-mono text-caption tracking-[.05em]">{res.platform}</span>}
         {res.author && <span className="font-mono text-caption tracking-[.05em]">{res.author}</span>}
       </p>
-      {res.url && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
+      {res.url && usable && <ResourcePreviewPanel url={res.url} title={res.title} className="mt-2" />}
+      {res.url && !usable && <Button variant="link" size="xs" render={<a
+        href={`https://www.google.com/search?q=${encodeURIComponent(res.title)}`}
+        target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>}
     </li>
   );
 }

@@ -90,7 +90,14 @@ export async function toggleSubtaskMutation(opts: {
   patchPanel?.(taskId, subtaskId, next);
 
   try {
-    await apiToggle(taskId, subtaskId, next);
+    const saved = await apiToggle(taskId, subtaskId, next);
+    if (getSubtaskRecord(subtaskId)?.completed === next) {
+      patchSubtask(subtaskId, {
+        completedAt: next && saved.completedAt ? new Date(saved.completedAt) : null,
+        timeFeedback: saved.timeFeedback ?? null,
+        experience: saved.experience ?? null,
+      });
+    }
   } catch {
     if (capture) upsertSubtask(capture);
     else patchSubtask(subtaskId, { completed: current });

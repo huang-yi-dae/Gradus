@@ -61,7 +61,7 @@ export function GuestMigrationHost() {
       }
       const moved = res.data.summary?.tasks ?? 0;
       toast.success(
-        action === "migrate" ? `已迁移 ${moved} 个任务到当前账号` : "已保留当前账号，游客数据已清理",
+        action === "migrate" ? `已迁移 ${moved} 个任务和 ${res.data.summary?.resources ?? 0} 条资源` : "已保留当前账号，游客数据已清理",
       );
       setSummary(null);
       await auth.refresh();

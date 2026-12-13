@@ -1,0 +1,218 @@
+[
+  {
+    "title": "哈佛 CS50P · Python 编程",
+    "url": "https://cs50.harvard.edu/python/",
+    "checkedAt": "2026-12-12T15:04:27.305Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "哈佛 CS50x · 计算机科学导论",
+    "url": "https://cs50.harvard.edu/x/",
+    "checkedAt": "2026-12-12T15:04:27.305Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "哈佛 CS50 AI · Python 人工智能",
+    "url": "https://cs50.harvard.edu/ai/",
+    "checkedAt": "2026-12-12T15:04:27.305Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "fast.ai · 深度学习实践",
+    "url": "https://course.fast.ai/",
+    "checkedAt": "2026-12-12T15:04:27.305Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "赫尔辛基大学 · 全栈公开课",
+    "url": "https://fullstackopen.com/zh/",
+    "checkedAt": "2026-12-12T15:04:28.740Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT Missing Semester · 开发工具",
+    "url": "https://missing.csail.mit.edu/",
+    "checkedAt": "2026-12-12T15:04:28.740Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 18.01SC · 单变量微积分",
+    "url": "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",
+    "checkedAt": "2026-12-12T15:04:28.740Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 18.02SC · 多变量微积分",
+    "url": "https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/",
+    "checkedAt": "2026-12-12T15:04:28.740Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 18.03SC · 微分方程",
+    "url": "https://ocw.mit.edu/courses/18-03sc-differential-equations-fall-2011/",
+    "checkedAt": "2026-12-12T15:04:30.703Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 18.06SC · 线性代数",
+    "url": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/",
+    "checkedAt": "2026-12-12T15:04:30.703Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 6.042J · 计算机数学",
+    "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/",
+    "checkedAt": "2026-12-12T15:04:30.703Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 6.006 · 算法导论",
+    "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+    "checkedAt": "2026-12-12T15:04:30.703Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "动手学深度学习 · 中文版",
+    "url": "https://zh.d2l.ai/",
+    "checkedAt": "2026-12-12T15:04:32.407Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "Google · 机器学习速成课程",
+    "url": "https://developers.google.com/machine-learning/crash-course?hl=zh-cn",
+    "checkedAt": "2026-12-12T15:04:32.407Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 7.01SC · 生物学基础",
+    "url": "https://ocw.mit.edu/courses/7-01sc-fundamentals-of-biology-fall-2011/",
+    "checkedAt": "2026-12-12T15:04:32.407Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 5.111SC · 化学原理",
+    "url": "https://ocw.mit.edu/courses/5-111sc-principles-of-chemical-science-fall-2014/",
+    "checkedAt": "2026-12-12T15:04:32.407Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 6.0001 · Python 与计算机科学",
+    "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+    "checkedAt": "2026-12-12T15:04:34.295Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "MIT 5.12 · 有机化学",
+    "url": "https://ocw.mit.edu/courses/5-12-organic-chemistry-i-spring-2005/",
+    "checkedAt": "2026-12-12T15:04:34.295Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "计算机教育中缺失的一课 · 中文译版",
+    "url": "https://missing-semester-cn.github.io/",
+    "checkedAt": "2026-12-12T15:04:34.295Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "南京大学 · 操作系统设计与实现（2022 讲义）",
+    "url": "https://jyywiki.cn/OS/2022/index.html",
+    "checkedAt": "2026-12-12T15:04:34.295Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "GAMES101 · 现代计算机图形学",
+    "url": "https://sites.cs.ucsb.edu/~lingqi/teaching/games101.html",
+    "checkedAt": "2026-12-12T15:04:37.538Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "台大李宏毅 · 机器学习（2023 讲义）",
+    "url": "https://speech.ee.ntu.edu.tw/~hylee/ml/2023-spring.php",
+    "checkedAt": "2026-12-12T15:04:37.538Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "台大李宏毅 · 生成式 AI（2025 讲义）",
+    "url": "https://speech.ee.ntu.edu.tw/~hylee/ml/2025-spring.php",
+    "checkedAt": "2026-12-12T15:04:37.538Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  },
+  {
+    "title": "OSTEP · 操作系统三大主题",
+    "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+    "checkedAt": "2026-12-12T15:04:37.538Z",
+    "attempts": 1,
+    "http": 200,
+    "status": "ok",
+    "material": true
+  }
+]

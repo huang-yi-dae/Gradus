@@ -5,8 +5,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 
-function view(instruction: string, updatedAt: Date) {
-  return NextResponse.json({ instruction, updatedAt: updatedAt.toISOString() }, {
+function view(instruction: string, updatedAt: Date, useLearningHistory: boolean) {
+  return NextResponse.json({ instruction, updatedAt: updatedAt.toISOString(), useLearningHistory }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }
@@ -14,7 +14,7 @@ function view(instruction: string, updatedAt: Date) {
 export async function GET(request: Request) {
   const auth = await requireAuth(request);
   if (!auth.ok) return auth.response;
-  return view(auth.user.planningInstruction ?? "", auth.user.updatedAt);
+  return view(auth.user.planningInstruction ?? "", auth.user.updatedAt, auth.user.useLearningHistory);
 }
 
 export async function PATCH(request: Request) {
@@ -27,9 +27,9 @@ export async function PATCH(request: Request) {
     const [saved] = await db.update(users)
       .set({ planningInstruction: parsed.value, updatedAt: new Date() })
       .where(eq(users.id, auth.userId))
-      .returning({ instruction: users.planningInstruction, updatedAt: users.updatedAt });
+      .returning({ instruction: users.planningInstruction, updatedAt: users.updatedAt, useLearningHistory: users.useLearningHistory });
     if (!saved) return NextResponse.json({ error: "账号不存在。" }, { status: 404 });
-    return view(saved.instruction, saved.updatedAt);
+    return view(saved.instruction, saved.updatedAt, saved.useLearningHistory);
   } catch {
     return NextResponse.json({ error: "保存规划 instruction 暂时失败。" }, { status: 503 });
   }

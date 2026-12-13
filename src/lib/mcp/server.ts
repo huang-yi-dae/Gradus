@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { db } from "@/lib/db/client";
+import { memStore } from "@/lib/db/memory-store";
+import { updatePlanStep } from "@/lib/db/queries/tasks";
 import { tasks, subtasks } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { deepHoursOf, totalHoursOf } from "@/lib/workload";
@@ -69,10 +71,15 @@ export function buildMcpServer(userId: string): McpServer {
     "将指定子任务标记为已完成或取消完成",
     { subtask_id: z.string().describe("子任务 ID"), completed: z.boolean().describe("true=完成，false=取消") },
     async ({ subtask_id, completed }) => {
-      const owned = await db.select({ id: subtasks.id }).from(subtasks).innerJoin(tasks, eq(subtasks.taskId, tasks.id)).where(and(eq(subtasks.id, subtask_id), eq(tasks.userId, userId))).then((r) => r[0] ?? null);
-      if (!owned) return { content: [{ type: "text" as const, text: "子任务不存在或无权操作" }], isError: true };
-
-      await db.update(subtasks).set({ completed, completedAt: completed ? new Date() : null }).where(eq(subtasks.id, subtask_id));
+      const step = await db.transaction(async (tx) => {
+        const [owned] = await tx.select({ id: tasks.id, archivedAt: tasks.archivedAt })
+          .from(subtasks).innerJoin(tasks, eq(subtasks.taskId, tasks.id))
+          .where(and(eq(subtasks.id, subtask_id), eq(tasks.userId, userId))).for("update", { of: tasks });
+        if (!owned || owned.archivedAt) return;
+        return updatePlanStep(tx, owned.id, subtask_id, { completed });
+      });
+      if (!step) return { content: [{ type: "text" as const, text: "子任务不存在、已归档或无权操作" }], isError: true };
+      memStore.subtasks.set(subtask_id, step);
       return { content: [{ type: "text" as const, text: JSON.stringify({ ok: true, subtask_id, completed }) }] };
     }
   );

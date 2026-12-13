@@ -56,6 +56,10 @@ export interface TrustableResource {
   content_status?: "available" | "ended" | "closed" | "unknown";
   /** 命中「已结束 / 已关闭」的原文片段 */
   status_evidence?: string;
+  verification_version?: number;
+  last_checked_at?: string;
+  study_material?: boolean;
+  recommendation_tier?: "A" | "B" | "C";
 }
 
 // ─── 白名单域名表（按领域分类）─────────────────────────────────────────────
@@ -201,7 +205,7 @@ export async function resolveResources(
             url: r.url,                              // ← 代码检索到的真实 URL
             snippet: r.content?.slice(0, 200),       // 内容摘要（最多 200 字符）
             platform: extractPlatformName(r.url),
-            trust_level: "verified",                 // ← 经过实际 HTTP 检索验证
+            trust_level: "verified",                 // 检索来源提供链接，是否可学仍需 GET 验证
             learning_phase: intent.learning_phase,
             suitable_for: intent.suitable_for,
           }));

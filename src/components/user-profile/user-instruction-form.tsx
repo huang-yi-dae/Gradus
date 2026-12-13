@@ -8,12 +8,14 @@ import { Textarea } from "@/components/ui/input";
 import { auth } from "@/lib/auth-shim";
 import { fetchUserInstruction, saveUserInstruction } from "@/lib/api/user-instruction";
 import { MAX_USER_INSTRUCTION_LENGTH } from "@/lib/ai/user-instruction";
+import { LearningPreferences } from "./learning-preferences";
 
 export function UserInstructionForm({ userId }: { userId: string }) {
   const zh = useChinese();
   const heading = useId();
   const editor = useId();
   const [loaded, setLoaded] = useState(false);
+  const [historyEnabled, setHistoryEnabled] = useState(false);
   const [loadingAttempt, setLoadingAttempt] = useState(0);
   const [value, setValue] = useState("");
   const [saved, setSaved] = useState("");
@@ -28,6 +30,7 @@ export function UserInstructionForm({ userId }: { userId: string }) {
       if (controller.signal.aborted || auth.user?.id !== userId) return;
       setValue(data.instruction);
       setSaved(data.instruction);
+      setHistoryEnabled(data.useLearningHistory === true);
       setLoaded(true);
     }).catch(() => {
       if (!controller.signal.aborted && auth.user?.id === userId)
@@ -65,7 +68,7 @@ export function UserInstructionForm({ userId }: { userId: string }) {
     <section aria-labelledby={heading} className="space-y-2">
       <h3 id={heading} className="text-body-lg font-bold text-ink">{zh ? "规划说明" : "规划 instruction"}</h3>
       <p className="text-body-sm text-text-2">
-        {zh ? "这份说明会用于之后的智能规划。可以记录学习偏好、可用时间和希望避免的安排，支持轻量标记格式和纯文本。系统不会自动生成或推断用户画像。" : "这份手写内容会用于之后的 AI 规划。可以记录学习偏好、可用时间和希望避免的安排，支持 Markdown 和纯文本。系统不会自动生成或推断用户画像。"}
+        你可以写下学习偏好、可用时间和希望避免的安排。下次规划时，你写的要求优先于历史建议。
       </p>
       {loaded ? (
         <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -89,6 +92,7 @@ export function UserInstructionForm({ userId }: { userId: string }) {
       ) : <p role="status" className="text-body-sm text-text-2">正在读取…</p>}
       {message && <p role="status" className="text-body-sm text-text-2">{message}</p>}
       {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+      {loaded && <LearningPreferences key={userId} userId={userId} initiallyEnabled={historyEnabled} />}
     </section>
   );
 }

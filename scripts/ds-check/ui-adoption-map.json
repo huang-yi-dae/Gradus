@@ -118,6 +118,13 @@
       "checkpoints": ["处理中", "成功", "失败"]
     },
     {
+      "route": "/admin/courses",
+      "entry": "src/app/admin/courses/page.tsx",
+      "components": ["src/components/admin/course-review-list.tsx", "src/components/admin/course-review-item.tsx"],
+      "primitives": ["Button", "Input"],
+      "checkpoints": ["待审核", "收录", "排除", "撤下"]
+    },
+    {
       "route": "/admin/providers",
       "entry": "src/app/admin/providers/page.tsx",
       "components": [

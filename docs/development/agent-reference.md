@@ -61,15 +61,15 @@ The route directory is the source of truth. Current groups are:
 | Group | Routes |
 |---|---|
 | Auth | `auth/register`, `login`, `logout`, `me`, `config`, `send-code`, `reset-password`, `reset-password/code`, and `oauth/watcha` (plus `oauth/watcha/callback`). |
-| Tasks | `tasks`, `tasks/[id]`, `tasks/[id]/archive`, `tasks/[id]/analyze`, `tasks/[id]/subtasks/[subtaskId]`, and `subtasks`. |
-| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/instruction`, `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `user/guest-migration` (GET summary, POST migrate/discard pending guest data), `membership/codes`, `membership/records`, and `membership/redeem`. |
+| Tasks | `tasks`, `tasks/[id]`, `tasks/[id]/archive`, `tasks/[id]/analyze`, `tasks/[id]/routes` (own route-version history), `tasks/[id]/subtasks/[subtaskId]` (completion plus voluntary time/experience feedback), and `subtasks`. |
+| User and membership | `user/profile`, `user/stats`, `user/membership`, `user/instruction`, `user/learning-preferences` (GET preview, PATCH enable/disable), `user/account/code`, `user/account/email`, `user/account/merge`, `user/account/password`, `user/guest-migration` (GET summary, POST migrate/discard pending guest data), `membership/codes`, `membership/records`, and `membership/redeem`. |
 | Payments | `payments/summary`, `payments/watcha/access`, `payments/orders`, `payments/orders/[id]`, and `payments/alipay/notify`; the Watcha routes serve the current public purchase flow. |
-| Resources | `resources/preview` fetches and summarizes a single URL for the in-app resource preview. |
-| Other services | `notifications`, `notifications/cron/daily-digest`, `notifications/test`, `cron/cleanup`, `cron/resource-recheck`, `calendar/ics`, `admin/providers`, `app/check-update`, and `mcp` (MCP server endpoint). |
+| Resources | `resources/library` (own learning-resource library: GET list/catalog, POST manual course add or recheck, PATCH rating), and `resources/preview` fetches and summarizes a single URL for the in-app resource preview. |
+| Other services | `notifications`, `notifications/cron/daily-digest`, `notifications/test`, `cron/cleanup`, `cron/resource-recheck`, `calendar/ics`, `admin/providers`, `admin/courses` (public-course candidate review), `certificates/[code]` (public certificate lookup), `app/check-update`, and `mcp` (MCP server endpoint). |
 
 ## Database
 
-Schemas live in `src/lib/db/schema/`, queries in `src/lib/db/queries/`, and migrations in `src/lib/db/migrations/`. Use `bun run db:generate`, `bun run db:migrate`, `bun run db:push`, and `bun run db:studio` as appropriate. Do not alter schema or migration history without an explicit data-change task.
+Schemas live in `src/lib/db/schema/`, queries in `src/lib/db/queries/`, and migrations in `src/lib/db/migrations/`. Use `bun run db:generate`, `bun run db:migrate`, `bun run db:push`, and `bun run db:studio` as appropriate. Do not alter schema or migration history without an explicit data-change task. Deployments including the learning library must apply migrations `0017`–`0022` (library tables, resource ratings, course reviews, route execution, learning preferences) before release; ownership and behavior rules are in [identity-and-data](../knowledge/identity-and-data.md) and [tasks-and-planning](../knowledge/tasks-and-planning.md).
 
 ## UI and design verification
 

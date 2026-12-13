@@ -741,6 +741,41 @@ server {
 
 ## 附录 B · 本次执行记录（执行者填写）
 
+### 2026-12-13 生产库迁移 `0017`–`0022`（只迁移，未发布代码）
+
+```text
+执行日期：2026-12-13（北京时间 22:49–22:57）
+执行者：代理执行，用户以 Vercel 令牌与 Neon API Key 授权
+部署目标：Vercel 项目 gradus，正式站 https://gradus.dpdns.org
+数据库：Neon 新加坡生产项目 gradus-sg（aws-ap-southeast-1，主分支 main）/ neondb / 生产 / 已备份（主机名与连接串只存本地 .local，不进文档）
+
+§7.2 漂移核查
+  · 迁移前账本 17 条，最新 0016_user_status（created_at 1796162400000）
+  · 迁移前 public schema 15 张表，无 learning_resources / learning_route_snapshots / course_reviews
+  · 结论：账本与代码迁移记录一致，无历史漂移，可补跑 0017–0022
+
+备份：.local/backups/gradus-prod-pre-0017-0022-20261213-224959.dump
+  · 643,661 字节，pg_restore --list 共 106 条 TOC，SHA-256 C31271F952B672A0B79929D176A85997A323D95B14094AC7442EA14BE198A2B7
+
+关键命令与结果
+  bun .local/db-state.ts（迁移前）→ ledger 17、tasks 75 / subtasks 582 / users 298
+  pg_dump --format=custom --no-owner --no-privileges → 退出码 0
+  bun run db:migrate → 退出码 0，22.1 秒，“Database ready”
+  bun .local/db-state.ts（迁移后）→ ledger 23、最新 0022_learning_preferences、三张学习库表就位、四个新列就位、行数与迁移前一致
+  bun run check:env -- --connect → 无阻断项，18 张表，PostgreSQL 18.7
+  索引核对 → learning_resources 3 条、learning_route_snapshots 2 条、course_reviews 1 条（主键与业务索引均在）
+
+本次环境结论
+  · 本机 .env.local 的 DATABASE_URL 指向 us-east-2 旧回滚库，迁移未使用它，旧库未发生任何写入
+  · Vercel 的 DATABASE_URL 为 Sensitive 变量，CLI 与 API 均无法读回原值（vercel env pull 只得到 [SENSITIVE]）
+  · neon login 在本机不可用：登录端点 api.neon.tech 被重置；改用 Neon API Key 认证，由 neonctl connection-string 取直连串
+
+关卡 B 决策：等待用户确认是否推送并上线（代码尚未发布，正式站仍运行旧版本）
+遗留：上一轮迁移备份 gradus-db-backup-20261206-174940/neondb-pre-0014.dump 按轮换规则可删除，待用户确认后处理
+```
+
+### 模板（复制使用）
+
 ```
 执行日期：
 执行者：

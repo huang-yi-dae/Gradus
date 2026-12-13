@@ -6,6 +6,7 @@ import { getTasksSnapshot } from "@/features/tasks/store";
 import { toggleSubtaskMutation, type Notify } from "@/features/tasks/mutations";
 import { encourageMessage, crossedMilestone, type Level } from "@/lib/growth";
 import type { CongratsData } from "./congrats-modal";
+import { offerTimeFeedback } from "./time-feedback-toast";
 
 interface HomeTaskToggleOpts {
   notify: Notify;
@@ -40,6 +41,7 @@ export function useHomeTaskToggle(opts: HomeTaskToggleOpts) {
         patchPanel,
       });
       if (!outcome.ok) return;
+      const offered = !silent && offerTimeFeedback(subtaskId);
 
       if (outcome.allDone) {
         const rows = getTasksSnapshot().subtaskRows.filter(
@@ -61,7 +63,7 @@ export function useHomeTaskToggle(opts: HomeTaskToggleOpts) {
         const crossed = crossedMilestone(outcome.statsBefore, outcome.statsAfter);
         if (crossed) {
           setMilestone(crossed);
-        } else {
+        } else if (!offered) {
           notify(
             encourageMessage(outcome.todayCountAfter ?? 0, outcome.statsAfter)
           );

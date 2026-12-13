@@ -120,6 +120,18 @@ afterEach(() => {
 });
 
 describe("toggleSubtaskMutation", () => {
+  test("真实打卡同步服务端时间，取消打卡清空本地反馈", async () => {
+    const completedAt = "2026-12-12T08:00:00.000Z";
+    route = (url, body) => url.includes("/subtasks/") && JSON.parse(body).completed
+      ? json(200, { ok: true, completedAt, timeFeedback: "faster", experience: "liked" })
+      : json(200, { ok: true, completedAt: null, timeFeedback: null });
+    const opts = { taskId: "t1", subtaskId: "s2", notify: () => {}, messages: MSGS };
+    await toggleSubtaskMutation({ ...opts, current: false });
+    expect(getSubtaskRecord("s2")).toMatchObject({ completedAt: new Date(completedAt), timeFeedback: "faster", experience: "liked" });
+    await toggleSubtaskMutation({ ...opts, current: true });
+    expect(getSubtaskRecord("s2")).toMatchObject({ completed: false, completedAt: null, timeFeedback: null, experience: null });
+  });
+
   test("演示任务只更新本地 store，不请求 API", async () => {
     loadTasks([createDemoTask("u1")]);
     const outcome = await toggleSubtaskMutation({

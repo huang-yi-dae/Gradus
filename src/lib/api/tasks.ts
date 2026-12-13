@@ -1,5 +1,7 @@
 import { request } from "@/lib/api/request";
 import type { Task, Subtask } from "@/lib/db/schema";
+import type { TimeFeedback } from "@/lib/time-feedback";
+import type { Experience } from "@/lib/learning-method";
 
 export interface TaskWithProgress extends Task {
   subtaskCount: number;
@@ -105,13 +107,25 @@ export async function toggleSubtask(
   taskId: string,
   subtaskId: string,
   completed: boolean
-): Promise<void> {
+): Promise<{ completedAt?: string | null; timeFeedback?: TimeFeedback | null; experience?: Experience | null }> {
   const res = await request(`/api/tasks/${taskId}/subtasks/${subtaskId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ completed }),
   });
   if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export type StepResponse = { action: "timeFeedback"; feedback: TimeFeedback } | { action: "experience"; feedback: Experience };
+
+export async function saveStepFeedback(taskId: string, subtaskId: string, completedAt: string, response: StepResponse) {
+  const res = await request(`/api/tasks/${taskId}/subtasks/${subtaskId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...response, completedAt }),
+  });
+  if (!res.ok) throw new Error(res.status === 409 ? "任务状态已变化，本次反馈未保存" : "反馈未保存，打卡不受影响");
 }
 
 /** 将子任务往后延迟一天（startDay += 1），返回更新后的 startDay */

@@ -24,6 +24,7 @@ import { TaskDetailScreen } from "./task-detail-screen";
 import { todayOffsetOf } from "./task-dates";
 import { buildSubtaskViews, type SubtaskView } from "./subtask-view-model";
 import { useToast } from "@/components/home/use-toast";
+import { offerTimeFeedback } from "@/components/home/time-feedback-toast";
 
 interface TaskDetailPageProps {
   taskId: string;
@@ -78,7 +79,6 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
 
   const handleToggle = useCallback(
     async (subtaskId: string, current: boolean) => {
-      const next = !current;
       // 打卡统一走 features/tasks/mutations：乐观 + 回滚 + 任务状态级联 + stats 增量，
       // store 广播即刷新本页甘特/清单/详情面板。
       const outcome = await toggleSubtaskMutation({
@@ -92,7 +92,7 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
           taskStatusFailed: t("home.toast.taskStatusFailed", "任务状态更新失败，已恢复原状态"),
         },
       });
-      if (!outcome.ok) return;
+      if (outcome.ok) offerTimeFeedback(subtaskId);
     },
     [taskId, showToast, t]
   );

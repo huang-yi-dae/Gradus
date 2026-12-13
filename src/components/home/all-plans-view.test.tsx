@@ -33,5 +33,6 @@ test("标签筛选同时作用于归档计划，归档区不能绕过当前筛�
   );
 
   expect(markup).toContain("匹配的归档计划");
+  expect(markup).toContain("学习资源库");
   expect(markup).not.toContain("不匹配的归档计划");
 });

@@ -4,7 +4,7 @@ import type { CurrentUserView } from "@/lib/auth/current-user";
 
 export type AccountResult = { ok?: boolean; error?: string; user?: CurrentUserView; message?: string; waitSeconds?: number; devCode?: string };
 /** 待迁移的游客账号：只暴露计数，不暴露游客 id。 */
-export type GuestPendingSummary = { tasks: number; notifications: number };
+export type GuestPendingSummary = { tasks: number; notifications: number; resources: number };
 export type GuestMigrationResult = {
   ok?: boolean;
   pending?: boolean;

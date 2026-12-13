@@ -186,7 +186,9 @@ export const PLAN_PROMPT = `你是一名专业学习计划设计师，精通 Blo
    - 技能练习类（bloom_level 3）：2-3 天
    - 综合应用类（bloom_level 4-5）：3-5 天
 
-4. 学习方法标注（learning_method）：
+4. 学习方法标注（learning_method）：每步只选一个最能体现主要学习活动的值，按实际任务分类，不按附带链接分类。
+   - video：以观看讲解视频为主
+   - reading：以阅读教材、文档或讲义为主
    - worked_example：先看范例再模仿（适合入门）
    - guided_practice：跟着教程边学边做（适合技能类）
    - independent_practice：独立完成任务（适合巩固）
@@ -196,6 +198,7 @@ export const PLAN_PROMPT = `你是一名专业学习计划设计师，精通 Blo
 5. 起始日为相对天数。第一项 start_day 必须为 0，后续从上一项结束后开始；可留休息日以符合每周预算
 
 6. 资源绑定：resource_indices 对应资源清单索引（从0开始）。有匹配资源时引用有效索引，无可用资源时填写空数组
+   先匹配步骤的知识点、用户基础、语言与学习阶段。同等匹配时按 recommendation_tier A、B、C 的顺序选择，等级不代表难度。study_material 为 true 表示公开自学资料，不承诺当前可报名、提交作业或获得证书。
 
 7. deep_work_hours：**每天**需要的深度专注时长（0.5-3小时），认知密集任务建议 1.5-2.5 小时
    - ⚠️ 必须按任务复杂度差异化，禁止所有子任务写成同一个值（否则总工时会失真）

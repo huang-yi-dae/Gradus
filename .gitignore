@@ -224,3 +224,19 @@ output/playwright/
 .zcode/
 .env*
 .alma-snapshots
+
+# 盘点与验证产物：仅保留被文档引用的证据文件（2026-12-13 清理）
+/output/*
+!/output/acceptance-2.1.0-2026-11-29.md
+!/output/payathon/
+/output/payathon/*
+!/output/payathon/assets-submitted-20261020.png
+!/output/ui-replacement/
+/output/ui-replacement/*
+!/output/ui-replacement/landing-desktop.png
+!/output/ui-replacement/landing-mobile.png
+!/output/ui-replacement/task-detail-desktop.png
+!/output/ui-replacement/task-detail-mobile.png
+!/output/ui-replacement/app-desktop.png
+!/output/ui-replacement/app-mobile.png
+.qoder/

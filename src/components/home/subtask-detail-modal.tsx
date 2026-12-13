@@ -1,5 +1,7 @@
 "use client";
 
+import { resourceAvailability } from "@/lib/resources/resource-availability";
+
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import { useState } from "react";
@@ -47,7 +49,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
   }
 
   const keywords = parseKeywords(row.keywords);
-  const verifiedCount = resources.filter((r) => r.trust_level === "verified").length;
+  const verifiedCount = resources.filter((r) => resourceAvailability(r).usable).length;
   const hasVerified = verifiedCount > 0;
 
   // ── 学习 Prompt：搜索无结果时，供用户复制到外部 AI ──

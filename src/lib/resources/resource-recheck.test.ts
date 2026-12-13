@@ -6,6 +6,10 @@ import {
   nextResourceCheckAt, recheckDueResources, shouldAlertResourceTransition, syncTaskResourceChecks,
 } from "./resource-recheck";
 import { classifyResourceCheck } from "./resource-check-state";
+import { recheckLibraryEntry } from "./resource-recheck";
+import { collectSearchResources, listLearningResources } from "./learning-library";
+import { validateResources } from "@/lib/resource-validator";
+import { resourceAvailability } from "./resource-availability";
 
 test("可学七天后复检，状态未知和失效的资源次日复检", () => {
   const now = new Date("2026-12-02T00:00:00Z");
@@ -13,6 +17,40 @@ test("可学七天后复检，状态未知和失效的资源次日复检", () =>
   expect(nextResourceCheckAt("ended", now).getTime() - now.getTime()).toBe(86_400_000);
   expect(nextResourceCheckAt("unknown", now).getTime() - now.getTime()).toBe(86_400_000);
 });
+
+test.skipIf(process.env.GRADUS_PLANNING_INTEGRATION !== "1")(
+  "手动复检从开放到过期，后续空白页不洗掉警告，再次开放才恢复", async () => {
+    const userId = crypto.randomUUID(), taskId = crypto.randomUUID();
+    const url = "https://www.icourse163.org/course/NEU-123?tid=2018";
+    const page = (html: string): typeof validateResources => (items) =>
+      validateResources(items, async () => new Response(html));
+    const getItem = async () => {
+      const [step] = await db.select().from(subtasks).where(eq(subtasks.taskId, taskId));
+      return resourceAvailability(JSON.parse(step.resources!)[0]);
+    };
+    try {
+      await db.insert(users).values({ id: userId });
+      await db.insert(tasks).values({ id: taskId, userId, title: "课堂展示" });
+      const items = await page("正在开课")([{ title: "英语语言学概论", type: "course", url, trust_level: "verified" }]);
+      const rows = [{ resources: JSON.stringify(items) }];
+      await db.insert(subtasks).values({ taskId, title: "看课程", ...rows[0] });
+      await collectSearchResources(userId, items);
+      await syncTaskResourceChecks(userId, taskId, rows);
+      expect((await getItem()).open).toBe(true);
+      for (const body of ["开课时间：2018-01-02 至 2018-06-03 报名中", "<div></div>"]) {
+        const check = await recheckLibraryEntry(userId, url, page(body));
+        expect(check).toMatchObject({ usable: false, checkStatus: "ended" });
+        expect(await getItem()).toMatchObject({ ended: true, usable: false });
+      }
+      await recheckLibraryEntry(userId, url, page("正在开课"));
+      expect((await getItem()).open).toBe(true);
+      expect((await listLearningResources(userId, "", 0)).items).toMatchObject([{ usable: true, hits: 1, checkStatus: "open" }]);
+    } finally {
+      await db.delete(notifications).where(eq(notifications.userId, userId));
+      await db.delete(users).where(eq(users.id, userId));
+    }
+  },
+);
 
 test("状态迁移只提醒首次确认，限流和服务端错误仍是未知", () => {
   expect(shouldAlertResourceTransition("unknown", "ended")).toBe(true);

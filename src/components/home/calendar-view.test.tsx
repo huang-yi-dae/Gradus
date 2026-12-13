@@ -14,7 +14,7 @@ test("月历显示日期计数、每日清单和未排期资源，今日路线�
   const month = renderToStaticMarkup(<CalendarView rows={rows} selectedDate="2027-02-01" onSelectDate={noop} onOpen={noop} />);
   expect(month).toContain("2027-02-01，1 项，1 小时");
   expect(month).toContain("未安排的练习");
-  expect(month).toContain("导出 ICS");
+  expect(month).toContain("导出日历");
   const day = renderToStaticMarkup(<CalendarDayRoute date="2027-02-01" rows={rows} onOpen={noop}
     onToday={noop} onCalendar={noop} />);
   expect(day).toContain("今日路线");

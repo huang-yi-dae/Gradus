@@ -1,8 +1,10 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { notifications, resourceChecks, subtasks, tasks, type ResourceCheck } from "@/lib/db/schema";
+import { learningResources, notifications, resourceChecks, subtasks, tasks, type ResourceCheck } from "@/lib/db/schema";
+import { isCoursePage } from "@/lib/resource-enrollment";
 import { validateResources, type ValidatedResource } from "@/lib/resource-validator";
 import { isSafePublicUrl } from "@/lib/ssrf-guard";
+import { refreshLibraryResource } from "./learning-library";
 import {
   classifyResourceCheck, nextResourceCheckAt, RESOURCE_CHECK_DAY_MS, shouldAlertResourceTransition,
 } from "./resource-check-state";
@@ -42,21 +44,23 @@ export async function syncTaskResourceChecks(userId: string, taskId: string, row
 const keyOf = (check: ResourceCheck) =>
   and(eq(resourceChecks.userId, check.userId), eq(resourceChecks.url, check.url));
 
-async function applyCheck(check: ResourceCheck, resource: ValidatedResource, lease: Date): Promise<boolean> {
+async function applyCheck(check: ResourceCheck, resource: ValidatedResource, lease: Date): Promise<boolean | null> {
   const now = new Date();
   const { status, evidence, missing, reachable } = classifyResourceCheck(resource);
   // 暂时无法连接并不能证明原来的课程状态发生了变化。
-  const confirmed = missing || reachable;
+  const wasUnavailable = check.missing || check.status === "ended" || check.status === "closed";
+  const course = isCoursePage(check.url) || isCoursePage(resource.resolved_url ?? check.url);
+  const confirmed = missing || (reachable && (status !== "unknown" || (!course && check.status !== "ended" && check.status !== "closed")));
   const alert = confirmed && ((missing && !check.missing) || shouldAlertResourceTransition(check.status, status))
     && (!check.lastAlertAt || now.getTime() - check.lastAlertAt.getTime() >= RESOURCE_CHECK_DAY_MS);
   return db.transaction(async (tx) => {
     const [record] = await tx.update(resourceChecks).set({
       checkedAt: now, nextCheckAt: nextResourceCheckAt(status, now),
-      status: confirmed ? status : check.status,
+      status: confirmed || !wasUnavailable ? status : check.status,
       evidence: confirmed ? evidence : check.evidence,
       missing: confirmed ? missing : check.missing,
     }).where(and(keyOf(check), eq(resourceChecks.nextCheckAt, lease))).returning();
-    if (!record) return false;
+    if (!record) return null;
 
     const matches = await tx.select({ id: subtasks.id, taskId: tasks.id, resources: subtasks.resources })
       .from(subtasks).innerJoin(tasks, eq(tasks.id, subtasks.taskId))
@@ -69,10 +73,12 @@ async function applyCheck(check: ResourceCheck, resource: ValidatedResource, lea
       if (!link || row.taskId === record.taskId) link = `/task/${row.taskId}`;
       const updated = items.map((item) => item?.url !== check.url ? item : {
         ...item,
-        url_status: confirmed || !check.missing ? resource.url_status ?? "unchecked" : "not_found",
+        url_status: confirmed ? resource.url_status ?? "unchecked" : check.missing ? "not_found"
+          : wasUnavailable ? item.url_status : resource.url_status ?? "unchecked",
         http_status: resource.http_status,
-        resolved_url: resource.resolved_url,
+        resolved_url: confirmed || !wasUnavailable ? resource.resolved_url : item.resolved_url,
         verification_version: resource.verification_version,
+        study_material: resource.study_material,
         content_status: confirmed ? status : check.status === "available" ? "unknown" : check.status,
         status_evidence: confirmed ? resource.status_evidence ?? evidence : check.status === "available" ? undefined : check.evidence,
         last_checked_at: now.toISOString(),
@@ -89,6 +95,19 @@ async function applyCheck(check: ResourceCheck, resource: ValidatedResource, lea
     await tx.update(resourceChecks).set({ lastAlertAt: now }).where(keyOf(check));
     return true;
   });
+}
+
+export async function recheckLibraryEntry(userId: string, url: string, validate = validateResources) {
+  const [owned] = await db.select({ url: learningResources.url }).from(learningResources)
+    .where(and(eq(learningResources.userId, userId), eq(learningResources.url, url)));
+  if (!owned) return null;
+  const [registered] = await db.select().from(resourceChecks)
+    .where(and(eq(resourceChecks.userId, userId), eq(resourceChecks.url, owned.url)));
+  const checkedAt = new Date();
+  const [item] = await validate([{ title: "学习资源", type: "link", url: owned.url, trust_level: "verified" }]);
+  if (!item) throw new Error("缺少复检结果");
+  if (registered) await applyCheck(registered, item, registered.nextCheckAt);
+  return refreshLibraryResource(userId, owned.url, item, checkedAt);
 }
 
 export async function recheckDueResources(limit = MAX_PER_RUN, validate = validateResources) {
@@ -108,7 +127,11 @@ export async function recheckDueResources(limit = MAX_PER_RUN, validate = valida
     try {
       const [resource] = await validate([{ title: "学习资源", type: "link", url: row.url, trust_level: "verified" }]);
       if (!resource) throw new Error("缺少复检结果");
-      if (await applyCheck(row, resource, lease)) result.alerted += 1;
+      const alerted = await applyCheck(row, resource, lease);
+      if (alerted) result.alerted += 1;
+      if (alerted !== null) await refreshLibraryResource(row.userId, row.url, resource, new Date()).catch(() => {
+        console.warn("[resources] could not refresh library entry");
+      });
       result.checked += 1;
     } catch {
       result.failed += 1;

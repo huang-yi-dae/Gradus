@@ -13,10 +13,11 @@
  *   - 全部并行执行（Promise.allSettled），单条超时不影响整体
  *   - 对 search_only 资源（无 URL）跳过验证，保持原样
  *   - 所有结果都是附加字段，不修改 trust_level（保持向后兼容）
- *   - 验证总耗时 ≤ 3 秒（并行 + 2s 单条超时）
+ *   - 普通链接超时 2.5 秒，精选课程 8 秒
  */
 
 import type { TrustableResource } from "./tavily";
+import { catalogEntry, hasStudyMaterial } from "./resources/course-catalog";
 import { isSafePublicUrl, safeFetch } from "./ssrf-guard";
 import {
   detectEnrollmentStatus,
@@ -57,6 +58,8 @@ export interface ResourceValidation {
   /** 验证耗时（ms） */
   checked_at: number;
   verification_version?: number;
+  last_checked_at?: string;
+  study_material?: boolean;
   /** 内容是否还学得了（FB-05）：链接活着 ≠ 内容可学 */
   content_status?: EnrollmentStatus;
   /** 命中「已结束 / 已关闭」的原文片段，给用户看原因 */
@@ -216,22 +219,29 @@ function isLoginRedirect(finalUrl: string): boolean {
 }
 
 /** 只读有限长度的正文，避免下载整个页面、文件或视频。 */
-async function readPagePrefix(response: Response): Promise<string> {
+async function readPagePrefix(response: Response, signal: AbortSignal): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) return "";
+  // 部分响应流在请求中止后仍有挂起的 read，不能继续等待该流。
+  const interrupted = Promise.withResolvers<never>();
+  const abort = () => interrupted.reject(signal.reason);
+  signal.addEventListener("abort", abort, { once: true });
   const decoder = new TextDecoder();
   let remaining = 200_000;
   let text = "";
   try {
     while (remaining > 0) {
-      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      const { done, value } = await Promise.race([reader.read(), interrupted.promise]);
       if (done) break;
+      if (!value.byteLength) throw new Error("空的响应数据块");
       text += decoder.decode(value.subarray(0, remaining), { stream: true });
       remaining -= value.byteLength;
     }
     return text + decoder.decode();
   } finally {
-    await reader.cancel().catch(() => {});
+    signal.removeEventListener("abort", abort);
+    if (!signal.aborted) void reader.cancel().catch(() => {});
   }
 }
 
@@ -242,6 +252,7 @@ function isMissingPage(html: string): boolean {
 
 async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<ResourceValidation> {
   const authority = getDomainAuthority(url);
+  const seed = catalogEntry(url);
   const start = Date.now();
 
   // SSRF 防护：拒绝私网/环回/元数据地址，不对其发起请求
@@ -249,6 +260,9 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
     return { ...authority, url_status: "dead", freshness: "unknown", checked_at: 0 };
   }
 
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const timer = setTimeout(() => controller.abort(), seed ? 8000 : 2500);
   try {
     // 用 GET 而不是 HEAD：只有拿到正文才能判断「课是否还开着」（FB-05）
     const res = await fetchUrl(url, {
@@ -258,7 +272,7 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
         "User-Agent": "AutoTask/1.0 (resource-validator)",
         Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
       },
-      signal: AbortSignal.timeout(2500),
+      signal,
     });
 
     const finalUrl = res.url || url;
@@ -279,14 +293,26 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
     }
 
     let enrollment: EnrollmentCheck = { status: "unknown" };
+    let material = false;
     const reachable = urlStatus === "ok" || urlStatus === "redirect";
     const contentType = res.headers.get("content-type") ?? "";
     if (reachable && (!contentType || /text\/|application\/xhtml\+xml/i.test(contentType))) {
       try {
-        const body = await readPagePrefix(res);
+        const body = await readPagePrefix(res, signal);
         if (isMissingPage(body)) urlStatus = "not_found";
-        else enrollment = detectEnrollmentStatus(finalUrl, body);
-      } catch { /* 正文读不到时，课程状态保持未知。 */ }
+        else {
+          enrollment = detectEnrollmentStatus(finalUrl, body);
+          // 限精确目录地址。公开讲义可读与当前接受报名是两个独立事实。
+          if (seed && enrollment.status !== "ended" && enrollment.status !== "closed") {
+            material = !moved && hasStudyMaterial(seed, stripHtml(body));
+            enrollment = material
+              ? { status: "available", evidence: "已核对公开自学资料目录" }
+              : { status: "unknown" };
+          }
+        }
+      } catch {
+        if (seed) urlStatus = "timeout";
+      }
     } else {
       await res.body?.cancel().catch(() => {});
     }
@@ -301,12 +327,14 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
       last_modified: lastModifiedHeader ?? undefined,
       checked_at: Date.now() - start,
       content_status: enrollment.status,
+      study_material: material,
       status_evidence: enrollment.evidence,
     };
   } catch {
     return {
       ...authority,
       url_status: "timeout",
+      study_material: false,
       resolved_url: undefined,
       http_status: undefined,
       freshness: "unknown",
@@ -315,6 +343,8 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
       content_status: "unknown",
       status_evidence: undefined,
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -324,8 +354,7 @@ async function validateUrl(url: string, fetchUrl: typeof safeFetch): Promise<Res
  * 批量验证资源列表，原地附加验证字段。
  *
  * - 只验证有 url 的资源（search_only 跳过）
- * - 全部并行，单条 2.5s 超时
- * - 总耗时通常 < 3s（受最慢的单条决定）
+ * - 全部并行，普通链接 2.5s，需读取课程目录正文的精选入口 8s
  *
  * @param resources  原始资源数组（直接修改，返回同一引用）
  */
@@ -342,6 +371,7 @@ export async function validateResources(resources: TrustableResource[], fetchUrl
 
   results.forEach((result, idx) => {
     const i = toCheck[idx].i;
+    validated[i].last_checked_at = new Date().toISOString();
     if (result.status === "fulfilled") {
       Object.assign(validated[i], result.value);
     } else {

@@ -7,12 +7,13 @@ import { cn } from "@/utils/utils";
  * 管理后台统一外壳。
  *
  * 与工作区共用同一套主题 token（奶油底 / 墨色字 / 卡片描边），
- * 顶部固定「管理后台」小标 + 页标题 + 三个页签，避免各页各写一套头部。
+ * 顶部统一展示管理后台入口、页标题和页签。
  */
 const TABS = [
   { href: "/admin/usage", label: "调用用量" },
   { href: "/admin/users", label: "账号管理" },
   { href: "/admin/providers", label: "调用顺序" },
+  { href: "/admin/courses", label: "课程审核" },
 ] as const;
 
 export function AdminShell({

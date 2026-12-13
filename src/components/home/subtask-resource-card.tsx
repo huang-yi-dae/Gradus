@@ -36,7 +36,7 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
   const authority = AUTHORITY_LABEL_CONFIG[resource.authority_label ?? "unknown"] ?? AUTHORITY_LABEL_CONFIG.unknown;
   const dead = urlStatus.warn;
   const ended = availability.ended;
-  const openable = verified && Boolean(url || searchQuery);
+  const openable = verified || availability.searchOnly;
 
   return (
     <article className="min-w-0 rounded-field border border-l-4 border-bd-card bg-cream-light p-3" style={{ borderInlineStartColor: accent }}>
@@ -67,7 +67,7 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
                 {availability.label}
               </Tag>
             )}
-            {resource.url_status !== undefined && (
+            {resource.url_status !== undefined && !ended && !availability.course && (
               <Tag className="rounded-chip-sm px-1.5 py-0.5" style={{ color: urlStatus.color, background: urlStatus.bg, borderColor: urlStatus.border }}>
                 <ResourceIcon name={urlStatus.icon} /> {urlStatus.label}
               </Tag>
@@ -94,7 +94,10 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
           )}
         </div>
       </div>
-      {resource.url && url && !dead && <ResourcePreviewPanel url={url} title={resource.title} className="mt-2" />}
+      {resource.url && url && verified && <ResourcePreviewPanel url={url} title={resource.title} className="mt-2" />}
+      {resource.url && !verified && <Button variant="link" size="xs" render={<a
+        href={`https://www.google.com/search?q=${encodeURIComponent(resource.title)}`}
+        target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>}
     </article>
   );
 }

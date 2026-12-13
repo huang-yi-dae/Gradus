@@ -4,6 +4,7 @@ import { subtasks, tasks, watchaUsageAttempts } from "@/lib/db/schema";
 import type { PlanningBrief } from "@/lib/ai/planning-brief";
 import type { SubtaskInsert } from "@/lib/db/queries/tasks";
 import { memStore } from "@/lib/db/memory-store";
+import { replaceRouteSteps } from "@/lib/resources/route-snapshot";
 import { consumeWatchaQuota, WatchaPayError, type WatchaPayConfig } from "./watcha-pay";
 
 export interface WatchaPlanPayload {
@@ -85,9 +86,9 @@ export async function deliverWatchaUsage(config: WatchaPayConfig,
       urgency: item.urgency ?? null, importance: item.importance ?? null,
       keywords: item.keywords ?? null, bloomLevel: item.bloomLevel ?? null,
       deepWorkHours: item.deepWorkHours ?? null,
+      learningMethod: item.learningMethod ?? null,
     }));
-    await tx.delete(subtasks).where(eq(subtasks.taskId, current.taskId));
-    const saved = await tx.insert(subtasks).values(rows).returning();
+    const saved = await replaceRouteSteps(tx, current.userId, current.taskId, rows);
     const totalDays = saved.reduce((max, item) => Math.max(max, item.startDay + item.durationDays), 0);
     await tx.update(tasks).set({
       title: payload.taskName, rawInput: payload.rawInput, planningBrief: payload.planningBrief,

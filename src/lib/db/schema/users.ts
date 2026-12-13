@@ -1,5 +1,5 @@
 import type { InferSelectModel } from "drizzle-orm";
-import { index, integer, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const users = pgTable(
   "users",
@@ -14,6 +14,7 @@ export const users = pgTable(
     sessionVersion: integer("session_version").notNull().default(0),
     name: text("name"),
     planningInstruction: text("planning_instruction").notNull().default(""),
+    useLearningHistory: boolean("use_learning_history").notNull().default(false),
     avatarUrl: text("avatar_url"),
     // 观猹 (Watcha.cn) OAuth OpenID
     watchaOpenId: varchar("watcha_openid", { length: 128 }).unique(),

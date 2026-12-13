@@ -4,6 +4,7 @@
 
 import type { Subtask } from "@/lib/db/schema";
 import { planTotalHours } from "@/lib/workload";
+import { resourceAvailability } from "@/lib/resources/resource-availability";
 import type { AnalysisEntry, Resource } from "./use-analysis-panel";
 
 export interface PlanSummary {
@@ -36,13 +37,6 @@ function parseResources(sub: Subtask): Resource[] {
   }
 }
 
-function trustOf(res: Resource): "verified" | "search_only" {
-  const tl = (res as unknown as { trust_level?: string }).trust_level;
-  if (tl === "verified") return "verified";
-  if (tl === "search_only") return "search_only";
-  return res.url ? "verified" : "search_only";
-}
-
 /** 计划整体口径的真实统计 */
 export function summarizePlan(entry: AnalysisEntry): PlanSummary {
   const subs = entry.task?.subtasks ?? [];
@@ -53,8 +47,9 @@ export function summarizePlan(entry: AnalysisEntry): PlanSummary {
     const rs = parseResources(s);
     resourceCount += rs.length;
     for (const r of rs) {
-      if (trustOf(r) === "verified") verifiedCount++;
-      else searchOnlyCount++;
+      const state = resourceAvailability(r);
+      if (state.usable) verifiedCount++;
+      else if (state.searchOnly) searchOnlyCount++;
     }
   }
   return {

@@ -1,4 +1,6 @@
 import type { PlanningBrief } from "@/lib/ai/planning-brief";
+import type { TimeFeedback } from "@/lib/time-feedback";
+import type { LearningMethod, Experience } from "@/lib/learning-method";
 import type { InferSelectModel } from "drizzle-orm";
 import {
   boolean,
@@ -61,6 +63,9 @@ export const subtasks = pgTable(
     importance: integer("importance"),   // 1-5 重要度
     keywords: text("keywords"),          // JSON: string[] 关键词
     completedAt: timestamp("completed_at", { withTimezone: true }), // 完成时间（用于连续性追踪 / streak）
+    timeFeedback: text("time_feedback").$type<TimeFeedback>(),
+    learningMethod: text("learning_method").$type<LearningMethod>(),
+    experience: text("experience").$type<Experience>(),
     bloomLevel: integer("bloom_level"),   // 1-6 Bloom 认知层级（AI 分析生成）
     deepWorkHours: real("deep_work_hours"), // 预计深度学习时长（小时）
     createdAt: timestamp("created_at", { withTimezone: true })

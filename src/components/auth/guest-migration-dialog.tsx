@@ -26,10 +26,10 @@ export function GuestMigrationDialog({
     <Modal open={open} onClose={onClose} title="迁移游客账号的数据" width={448} layer="confirm" busy={busy}>
       <div className="space-y-4">
         <p className="text-sm leading-6 text-ink">
-          检测到当前浏览器里还有一个游客账号，其中有 <strong>{tasks}</strong> 个学习任务。要把它们迁移到刚登录的账号吗？
+          游客账号里有 <strong>{tasks}</strong> 个学习任务和 <strong>{summary?.resources ?? 0}</strong> 条学习资源。要迁移到刚登录的账号吗？
         </p>
         <p className="text-caption leading-5 text-text-2">
-          迁移后游客账号会被删除，任务、通知与剩余次数归到当前账号；选择不迁移则游客账号和里面的数据一并清理。
+          迁移会保留任务、资源、通知与剩余次数，并删除游客账号。选择不迁移会清除游客账号及其数据。
         </p>
         <div className="flex flex-col gap-2 pt-1 sm:flex-row">
           <Button type="button" variant="default" className="w-full sm:flex-1" disabled={busy} onClick={onMigrate}>

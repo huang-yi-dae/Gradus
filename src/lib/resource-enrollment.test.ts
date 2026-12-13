@@ -78,3 +78,15 @@ test("平台识别覆盖名单内的站点", () => {
 test("stripHtml 去标签后仍能命中文案", () => {
   expect(stripHtml("<p>当前开课已结束</p>")).toContain("当前开课已结束");
 });
+
+test("过期学期和跨标签的结课说明覆盖报名按钮，往期与版权年份不误判", () => {
+  const url = "https://www.icourse163.org/course/NEU-123?tid=2018";
+  for (const text of ["开课时间：2018年3月1日 至 2018年6月30日", "结课日期：2018-06-30",
+    "当前开课<span>已结束</span>", "老师已关闭<em>该学期</em>，无法查看"]) {
+    expect(detectEnrollmentStatus(url, text + "<button>报名中</button>").status).toBe("ended");
+  }
+  for (const text of ["版权所有 2018", "往期结课时间：2018-06-30", "开课时间：2018-01-01",
+    "往期已结课", "结课时间：2018-02-31"]) {
+    expect(detectEnrollmentStatus(url, text + " 正在开课").status).toBe("available");
+  }
+});

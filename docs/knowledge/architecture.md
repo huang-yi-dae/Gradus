@@ -15,6 +15,7 @@ Gradus 的 Web 界面和 API 位于同一个 Next.js App Router 应用。浏览�
 | [`/task/parity-probe`](../../src/app/task/parity-probe/page.tsx) | 无数据库视觉探针 |
 | [`/payment/return`](../../src/app/payment/return/page.tsx) | 支付返回与权益核对 |
 | [`/admin/providers`](../../src/app/admin/providers/page.tsx) | 服务调用顺序管理 |
+| [`/admin/courses`](../../src/app/admin/courses/page.tsx) | 公共课程候选审核（仅管理员） |
 | [`/api`](../../src/app/api/) | HTTP 入口，按认证、任务、商业、资源等业务划分 |
 | `PATCH /api/tasks/:id/archive` | 按会话归档或恢复计划，使用 `tasks.archived_at` 保存状态。[路由](../../src/app/api/tasks/%5Bid%5D/archive/route.ts) |
 

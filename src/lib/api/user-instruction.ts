@@ -3,6 +3,7 @@
 import { apiFetch, unwrap } from "./result";
 
 export interface UserInstructionView {
+  useLearningHistory: boolean;
   instruction: string;
   updatedAt: string;
 }

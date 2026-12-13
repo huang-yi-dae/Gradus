@@ -39,6 +39,7 @@ export async function ensureSchema(): Promise<void> {
           ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version integer DEFAULT 0 NOT NULL;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS name text;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS planning_instruction text DEFAULT '' NOT NULL;
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS use_learning_history boolean NOT NULL DEFAULT false;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url text;
           ALTER TABLE users ADD COLUMN IF NOT EXISTS watcha_openid varchar(128);
           ALTER TABLE users ADD COLUMN IF NOT EXISTS membership_tier varchar(32) DEFAULT 'free' NOT NULL;
@@ -103,6 +104,12 @@ export async function ensureSchema(): Promise<void> {
           ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS completed_at timestamp with time zone;
           ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS bloom_level integer;
           ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS deep_work_hours real;
+          ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS time_feedback text
+            CHECK (time_feedback IS NULL OR (time_feedback IN ('faster', 'as_expected', 'slower') AND completed IS TRUE));
+          ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS learning_method text
+            CHECK (learning_method IN ('video','reading','worked_example','guided_practice','independent_practice','project','review'));
+          ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS experience text
+            CHECK (experience IS NULL OR (experience IN ('liked','neutral','disliked') AND completed IS TRUE));
 
           -- 4. notifications 表
           CREATE TABLE IF NOT EXISTS notifications (
@@ -222,6 +229,38 @@ export async function ensureSchema(): Promise<void> {
           CREATE INDEX IF NOT EXISTS ai_call_logs_created_idx ON ai_call_logs (created_at);
           CREATE INDEX IF NOT EXISTS ai_call_logs_user_created_idx ON ai_call_logs (user_id, created_at);
           CREATE INDEX IF NOT EXISTS ai_call_logs_kind_created_idx ON ai_call_logs (kind, created_at);
+
+          CREATE TABLE IF NOT EXISTS learning_resources (
+            user_id varchar(128) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            url text NOT NULL, title text NOT NULL, platform text NOT NULL, kind text NOT NULL,
+            first_verified_at timestamptz NOT NULL DEFAULT now(),
+            last_verified_at timestamptz NOT NULL, checked_at timestamptz NOT NULL,
+            usable boolean NOT NULL, hits integer NOT NULL DEFAULT 1,
+            PRIMARY KEY (user_id, url)
+          );
+          CREATE INDEX IF NOT EXISTS learning_resources_recent_idx ON learning_resources (user_id, last_verified_at);
+          ALTER TABLE learning_resources ADD COLUMN IF NOT EXISTS rating text
+            CHECK (rating IN ('helpful', 'too_hard', 'outdated', 'ended'));
+          ALTER TABLE learning_resources ADD COLUMN IF NOT EXISTS check_status text;
+          CREATE TABLE IF NOT EXISTS course_reviews (
+            url text PRIMARY KEY,
+            decision text NOT NULL CHECK (decision IN ('approved', 'rejected')),
+            details jsonb,
+            reviewed_at timestamptz NOT NULL DEFAULT now(),
+            CHECK ((decision = 'approved') = (details IS NOT NULL))
+          );
+          CREATE INDEX IF NOT EXISTS learning_resources_course_idx ON learning_resources (url)
+            WHERE hits > 0;
+          CREATE TABLE IF NOT EXISTS learning_route_snapshots (
+            first_step_id uuid PRIMARY KEY, task_id uuid NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+            steps jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE INDEX IF NOT EXISTS learning_routes_task_idx ON learning_route_snapshots (task_id, created_at);
+          ALTER TABLE learning_route_snapshots
+            ADD COLUMN IF NOT EXISTS final_progress jsonb,
+            ADD COLUMN IF NOT EXISTS replaced_at timestamptz,
+            ADD COLUMN IF NOT EXISTS replaced_by uuid,
+            ADD COLUMN IF NOT EXISTS adjustments jsonb NOT NULL DEFAULT '[]'::jsonb;
         `);
         console.log("[db] Database schema verified and ensured successfully.");
       } catch (err) {

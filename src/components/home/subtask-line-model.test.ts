@@ -89,7 +89,8 @@ test("今日六任务在行、详情与天梯之间保持 L2/L2/L3/L4/L4/L5", ()
     const line = renderToStaticMarkup(createElement(SubtaskLine, {
       row: item, state: "todo", onOpen() {}, onSelect() {}, onToggle() {},
     }));
-    expect(line).toContain(`L${expected} `);
+    // 层级标签随界面语言变化（英文 `L2 `、中文「第 2 阶」），两种写法都必须与 bloomOf 一致。
+    expect(line.includes(`L${expected} `) || line.includes(`第 ${expected} 阶`)).toBe(true);
     // 详情弹窗同样直接调用 bloomOf，不再维护第二套 urgency 兜底。
     expect(bloomOf(item).config.name).toBe(groups.find((group) => group.items.includes(item))?.config.name);
   }

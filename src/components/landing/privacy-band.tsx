@@ -41,7 +41,7 @@ const CARDS: readonly PrivacyEntry[] = [
   {
     key: "no-tracking",
     title: "无行为追踪",
-    body: <>不做学习行为画像，不埋营销事件。页面统计只有一个访问计数，可关。</>,
+    body: <>学习记录是否用于规划由你决定。不埋营销事件，页面访问计数可关。</>,
   },
 ];
 
