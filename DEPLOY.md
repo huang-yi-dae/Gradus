@@ -770,8 +770,11 @@ server {
   · Vercel 的 DATABASE_URL 为 Sensitive 变量，CLI 与 API 均无法读回原值（vercel env pull 只得到 [SENSITIVE]）
   · neon login 在本机不可用：登录端点 api.neon.tech 被重置；改用 Neon API Key 认证，由 neonctl connection-string 取直连串
 
-关卡 B 决策：等待用户确认是否推送并上线（代码尚未发布，正式站仍运行旧版本）
-遗留：上一轮迁移备份 gradus-db-backup-20261206-174940/neondb-pre-0014.dump 按轮换规则可删除，待用户确认后处理
+关卡 B 决策：用户确认推送上线；平台 Vercel，域名沿用 gradus.dpdns.org，收款保持关闭
+发布：提交 3cf4381 推送 main，Vercel 自动部署 Production，状态 Ready（约 1 分钟）
+冒烟：GET / 返回 200，响应头 x-vercel-id 为 sin1；首页含产品版本 2.2.0 与本轮更新条目；/api/auth/config、/privacy、/terms、/app 均返回 200
+备份轮换：上一轮迁移备份 neondb-pre-0014.dump 已移入可恢复回收站
+发布后复核：账本 23 条、三张学习库表为空表、计划与子任务行数未变；冒烟请求使 users 增加 1 个访客账号
 ```
 
 ### 模板（复制使用）
