@@ -11,11 +11,13 @@
 | 落地页与最近更新 | [落地页](../../src/app/page.tsx) · [更新列表](../../src/components/landing/whats-new.tsx) |
 | App 工作区 | [顶栏导航定义](../../src/components/layout/nav-items.ts) · [各视图分发](../../src/components/home/home-main-area.tsx) · [AI 右栏](../../src/components/home/right-panel.tsx) |
 | 今日学习路线 | [固定标题和筛选](../../src/components/home/today-task-list.tsx) · [按日期分组的虚拟任务列表](../../src/components/home/today-route-list.tsx) |
-| 任务色谱与历史任务 | [计划总览](../../src/components/home/all-plans-view.tsx) · [可变行高虚拟列表](../../src/components/home/plan-history.tsx) |
+| 任务色谱与历史任务 | [计划总览](../../src/components/home/all-plans-view.tsx) · [可变行高虚拟列表](../../src/components/home/plan-history.tsx)。已完结卡片整体变暗并保留归档入口，归档区卡片同样变暗 |
 | 课程审核 | [管理页面](../../src/app/admin/courses/page.tsx)仅管理员可访问。按待审核、已收录、已排除查看，支持审核、撤下和重新评估。[审核列表](../../src/components/admin/course-review-list.tsx) · [候选规则](./course-catalog.md#公共候选池与人工审核) |
 | 学习资源库 | 在任务色谱中按标题或网址搜索本人资源，或从[精选课程](../../src/components/home/course-directory.tsx)按主题、语言和难度筛选，核验后加入。[资源条目](../../src/components/home/library-resource.tsx)展示个人推荐等级，可评价、取消评价、重新检查或查找替代资源。失效或待复检的链接不直接打开。[资源库弹层](../../src/components/home/library-modal.tsx) · [请求封装](../../src/lib/api/resources.ts) |
 | 打卡与学习偏好 | 首页与计划详情共用[可跳过的提示](../../src/components/home/time-feedback-toast.tsx)，用时和体验独立保存。个人中心的[参考学习记录](../../src/components/user-profile/learning-preferences.tsx)可预览建议、开启或停止参考。详见[统计与授权](./tasks-and-planning.md#参考学习记录)。 |
 | 任务详情与弹窗 | [任务组件目录](../../src/components/task/) · [工作区浮层入口](../../src/components/home/home-overlays.tsx) |
+
+新建任务的 AI 对话在用户消息、AI 回复、加载提示和错误气泡出现时自动滚动到底部，失败重试会恢复草稿。AI 规划弹层点「后台运行」或 X 只收起界面，不取消分析；任务尚未落库时也会立即生效，右栏可恢复查看进度。
 
 任务数据进入 store 后，`useHomeFilters` 负责按日期、标签或所选计划派生视图。各视图保留自己的交互状态。任务色谱用可变行高的虚拟列表展示历史卡片，按断点切换列数，并保留仍持有键盘焦点的行。[筛选逻辑](../../src/components/home/use-home-filters.ts) · [虚拟列表](../../src/components/home/plan-history.tsx)
 

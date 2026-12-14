@@ -27,7 +27,7 @@ export function ArchivedPlansSection({ tasks, busyIds, onSelectTask, onRestore }
       </p>
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {tasks.map((task) => (
-          <Card key={task.id} size="sm" tone="soft" className="gap-3 rounded-none p-5 shadow-none" style={{ borderColor: T.lineCheck, background: "transparent" }}>
+          <Card key={task.id} size="sm" tone="soft" className="gap-3 rounded-none p-5 opacity-70 shadow-none" style={{ borderColor: T.lineCheck, background: "transparent" }}>
             <Heading level={3} className="line-clamp-2 font-chromatic text-title-md text-ink">{task.title}</Heading>
             <span className="font-mono text-body-sm text-text-3">{labels.archived}</span>
             <div className="mt-auto flex flex-wrap gap-2">

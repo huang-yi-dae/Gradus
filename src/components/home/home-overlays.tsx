@@ -172,7 +172,8 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
       {/* 🚀 AI 生成多阶段深度仪式感与流式进度弹窗 */}
       {(() => {
         const activeEntry = panel.entries.find((entry) => isRunningPhase(entry.stream.phase));
-        if (!activeEntry || (ritualMinimized && activeEntry.task)) return null;
+        // task 在新建分析期间是 null，不能用它作为隐藏条件；点后台运行或 X 应立即收起弹层。
+        if (!activeEntry || ritualMinimized) return null;
         return (
           <AiGenerationRitualModal
             isOpen={true}

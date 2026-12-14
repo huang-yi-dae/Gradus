@@ -10,13 +10,14 @@
  * 边界：不写库、不建任务、不扣规划次数；AI 不可用时只提示，用户随时可以退回手写。
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Check, Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { cn } from "@/utils/utils";
+import { scrollChatToBottom } from "./chat-scroll";
 
 type BubbleRole = "user" | "assistant" | "error";
 
@@ -41,11 +42,21 @@ export function NewTaskChat({ onUseGoal }: Props) {
   const [finalizing, setFinalizing] = useState(false);
   const [suggestion, setSuggestion] = useState("");
   const seq = useRef(1);
+  const pendingRef = useRef(false);
+  const requestRef = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const hasUserTurn = bubbles.some((bubble) => bubble.role === "user");
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  // 新消息、加载提示和错误气泡出现时都滚到底部，避免用户看不到最新回复。
+  useEffect(() => {
+    scrollChatToBottom(scrollRef.current);
+  }, [bubbles, pending, finalizing]);
 
   const send = async (finalize = false) => {
     const text = draft.trim();
-    if (pending) return;
+    if (pendingRef.current) return;
     if (!finalize && !text) return;
 
     const history: Bubble[] = [
@@ -54,14 +65,20 @@ export function NewTaskChat({ onUseGoal }: Props) {
     ];
     setBubbles(history);
     setDraft("");
+    pendingRef.current = true;
     setPending(true);
     setFinalizing(finalize);
     setSuggestion("");
+    const controller = new AbortController();
+    requestRef.current = controller;
+    // 服务端 30 秒硬超时；前端再留 5 秒余量，避免平台超时时只剩一个空白气泡。
+    const timeout = window.setTimeout(() => controller.abort(), 35_000);
 
     try {
       const response = await fetch("/api/planning/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           messages: history.map(({ role, content }) => ({ role, content })),
           finalize,
@@ -72,8 +89,9 @@ export function NewTaskChat({ onUseGoal }: Props) {
         | null;
 
       if (!response.ok || !data?.ok) {
+        if (!finalize) setDraft(text);
         setBubbles((prev) => [
-          ...prev,
+          ...(finalize ? prev : prev.slice(0, -1)),
           { id: seq.current++, role: "error", content: data?.error || t("newTask.chat.failed") },
         ]);
         return;
@@ -84,12 +102,17 @@ export function NewTaskChat({ onUseGoal }: Props) {
         { id: seq.current++, role: "assistant", content: data.reply ?? "" },
       ]);
       if (data.ready && data.goal) setSuggestion(data.goal);
-    } catch {
+    } catch (error) {
+      if (!finalize) setDraft(text);
+      const timedOut = error instanceof Error && error.name === "AbortError";
       setBubbles((prev) => [
-        ...prev,
-        { id: seq.current++, role: "error", content: t("newTask.chat.network") },
+        ...(finalize ? prev : prev.slice(0, -1)),
+        { id: seq.current++, role: "error", content: t(timedOut ? "newTask.chat.timeout" : "newTask.chat.network") },
       ]);
     } finally {
+      window.clearTimeout(timeout);
+      requestRef.current = null;
+      pendingRef.current = false;
       setPending(false);
       setFinalizing(false);
     }
@@ -97,7 +120,7 @@ export function NewTaskChat({ onUseGoal }: Props) {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex max-h-[230px] min-h-[150px] flex-col gap-2 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
+      <div ref={scrollRef} className="flex max-h-[230px] min-h-[150px] flex-col gap-2 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
         {bubbles.map((bubble) => (
           <p
             key={bubble.id}

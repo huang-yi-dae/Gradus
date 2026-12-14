@@ -60,6 +60,51 @@ test("从新建弹窗提交时分析入口收到选中的标签", async () => {
   expect(startAnalysis).toHaveBeenCalledWith(goal, ["编程"]);
 });
 
+
+
+test("后台运行和关闭在任务尚未落库时也立即隐藏规划弹层", async () => {
+  const setRitualMinimized = mock();
+  const entry = {
+    taskId: "analysis-1",
+    taskTitle: "学习 Python",
+    rawInput: "学习 Python",
+    tags: [],
+    stream: { phase: "intent", label: "正在理解目标" },
+    task: null,
+  } as unknown as HomeOverlaysProps["panel"]["entries"][number];
+  const render = async (ritualMinimized: boolean) => {
+    const overlays = {
+      showInput: false, setShowInput: noop, setRitualMinimized,
+      ritualMinimized, setDetailTaskId: noop, setDetailSubtaskId: noop,
+      setCommandPaletteOpen: noop, setCongrats: noop, setShareData: noop,
+    } as unknown as HomeOverlaysProps["overlays"];
+    await act(async () => {
+      root.render(<AppRouterContext.Provider value={{ back: noop, forward: noop, refresh: noop, push: noop, replace: noop, prefetch: noop } as NonNullable<React.ContextType<typeof AppRouterContext>>}>
+        <HomeOverlaysStack onRevealPanel={noop} overlays={overlays} subtaskActions={{} as HomeOverlaysProps["subtaskActions"]}
+          panel={{ entries: [entry] } as unknown as HomeOverlaysProps["panel"]}
+          detailSubtask={null} detailTask={null} subtaskRows={[]} onToggleSubtask={noop} onSwitchView={noop} onViewPlan={noop} />
+      </AppRouterContext.Provider>);
+    });
+  };
+
+  await render(false);
+  expect(browser.document.body.textContent).toContain("智能规划流程");
+  const background = [...browser.document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "后台运行");
+  expect(Boolean(background)).toBe(true);
+  await act(async () => { background?.click(); });
+  expect(setRitualMinimized).toHaveBeenCalledWith(true);
+
+  setRitualMinimized.mockClear();
+  await render(false);
+  const close = browser.document.querySelector<HTMLButtonElement>('button[aria-label="关闭"]');
+  expect(Boolean(close)).toBe(true);
+  await act(async () => { close?.click(); });
+  expect(setRitualMinimized).toHaveBeenCalledWith(true);
+
+  await render(true);
+  expect(browser.document.body.textContent).not.toContain("智能规划流程");
+});
+
 test("打开弹窗时空格不会触发背景子任务打卡", async () => {
   const toggle = mock();
   const row = { id: "s", taskId: "t", completed: false } as SubtaskWithTask;

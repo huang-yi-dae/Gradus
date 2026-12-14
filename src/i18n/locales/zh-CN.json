@@ -316,7 +316,8 @@
       "footerHint": "聊清楚后把目标填回输入框，再开始分析",
       "back": "返回手写目标",
       "failed": "AI 这次没给出回复，可以再发一次",
-      "network": "网络开小差了，可以再发一次"
+      "network": "网络开小差了，可以再发一次",
+      "timeout": "AI 响应超时，可以再发一次或先手写目标"
     },
     "platforms": {
       "github_file": {

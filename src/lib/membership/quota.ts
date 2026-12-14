@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getUserById, updateUser } from "@/lib/db/queries";
-import { countUnarchivedPlans, type PlanTransaction } from "@/lib/db/queries/plan-capacity";
+import { countPlansUsingCapacity, type PlanTransaction } from "@/lib/db/queries/plan-capacity";
 import { users, type User } from "@/lib/db/schema";
 import { isAdminUser } from "@/lib/auth/admin";
 import {
@@ -74,20 +74,20 @@ async function readQuotaUser(userId: string, tx?: PlanTransaction): Promise<User
   return user;
 }
 
-/** 新建和恢复按未归档计划数占用同一容量。 */
+/** 新建和恢复按“未归档且未全部完成”的计划数占用同一容量。 */
 export async function checkTaskCreationQuota(userId: string, tx: PlanTransaction): Promise<TaskCreationCheckResult> {
   const user = await readQuotaUser(userId, tx);
   const tier = getUserEffectiveTier(user);
   const tierConfig = TIER_CONFIGS[tier];
-  const current = await countUnarchivedPlans(userId, tx);
+  const current = await countPlansUsingCapacity(userId, tx);
   const limit = tierConfig.limits.maxTasks;
 
   if (current >= limit) {
     const tierName = tierConfig.name;
     const upgradeTip =
       tier === "free"
-        ? "普通用户最多同时拥有 2 个学习任务。已达上限，请先归档已完成计划或删除已有计划，或升级专业版解锁更多任务容量！"
-        : `${tierName} 最多同时拥有 ${limit} 个学习任务，当前已达上限。`;
+        ? "普通用户最多同时保留 2 个进行中或尚未生成的计划。已达上限，请先归档已完成计划或删除已有计划，或升级专业版解锁更多容量！"
+        : `${tierName} 最多同时保留 ${limit} 个进行中或尚未生成的计划，当前已达上限。`;
     return {
       allowed: false,
       current,
@@ -403,7 +403,7 @@ export async function getUserQuotaSummary(
 ): Promise<UserQuotaSummary> {
   const [user, taskCount] = await Promise.all([
     preloadedUser === undefined ? getUserById(userId) : Promise.resolve(preloadedUser ?? undefined),
-    countUnarchivedPlans(userId),
+    countPlansUsingCapacity(userId),
   ]);
   const tier = getUserEffectiveTier(user);
   const tierConfig = TIER_CONFIGS[tier];

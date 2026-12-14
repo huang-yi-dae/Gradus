@@ -316,7 +316,8 @@
       "footerHint": "Once it's clear, the goal goes back to the input box for you to start",
       "back": "Back to typing",
       "failed": "AI didn't reply this time, try sending again",
-      "network": "Network hiccup, try sending again"
+      "network": "Network hiccup, try sending again",
+      "timeout": "AI timed out. Try again or type your goal directly."
     },
     "platforms": {
       "github_file": {

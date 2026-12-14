@@ -48,6 +48,7 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, archiv
       style={{ borderLeft: `8px solid ${model.accent}`, borderColor: T.ink }}
       className={cn(
         "min-h-[280px] cursor-pointer gap-4 rounded-none p-5 shadow-none",
+        model.isDone && "opacity-60",
         "transition-[box-shadow,transform] duration-150 ease-out",
         "hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--ink)]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -123,8 +124,8 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, archiv
         </span>
         {onArchive && model.isDone && (
           <Button
-            size="xs" variant="ghost" aria-label={`${labels.archive} ${task.title}`}
-            className="h-auto px-1 text-body-sm text-text-3 hover:bg-error-soft hover:text-error"
+            size="xs" variant="outline" aria-label={`${labels.archive} ${task.title}`}
+            className="h-auto rounded-none px-2 text-body-sm text-ink hover:bg-ink hover:text-cream"
             disabled={archiveBusy}
             onClick={(event) => { event.stopPropagation(); onArchive(task.id); }}
           >{labels.archive}</Button>

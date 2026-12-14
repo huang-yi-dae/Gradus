@@ -44,6 +44,8 @@
 
 ## 从目标到计划
 
+新建任务里的 `POST /api/planning/chat` 只做对话澄清，不写库、不扣规划次数。服务端用 30 秒硬超时包住模型调用，即使 provider 忽略 abort 也会返回明确错误；空回复同样返回可重试提示。前端设 35 秒超时，失败时恢复用户刚输入的草稿，可重试或退回手写目标。
+
 分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送结果信封。普通请求以及流开始前的校验和部分澄清分支直接返回 JSON，客户端按响应类型解析。失败结果可携带阶段，取消会通知服务端中止流内工作。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。
 
 1. `POST /api/tasks` 校验用户和任务容量，创建目标记录。`GET /api/tasks?withSubtasks=1` 读取当前用户的计划及子任务。[任务 API](../../src/app/api/tasks/route.ts) · [客户端 API](../../src/lib/api/tasks.ts)
@@ -64,5 +66,5 @@
 
 - `tasks` 保存目标、开始日期和 `planning_brief`。`subtasks` 保存各步骤的排序、相对起始日、持续天数、完成状态、认知层级和资源。[任务表结构](../../src/lib/db/schema/tasks.ts)
 - 排期器读取当前用户已有的安排，计算新计划的接续位置及子任务时间。今日路线、甘特和日历使用这些计划日期展示任务。日历导出通过当前会话读取用户自己的子任务并生成 ICS。[排期器](../../src/lib/scheduler.ts) · [日历模型](../../src/lib/calendar/calendar-model.ts) · [ICS 接口](../../src/app/api/calendar/ics/route.ts)
-- 已生成且全部步骤完成的计划可手动归档；`archived_at` 非空时不占学习计划名额，仍保留在归档区供查阅，详情页只读且不进入今日排期，恢复后可继续编辑。归档时智能分析面板清除该计划的选中状态并隐藏其条目，服务端确认恢复后可重新选中并重排。`PATCH /api/tasks/:id/archive` 接收 `archived` 布尔值，返回 `archivedAt`。恢复与新建共用容量校验，由用户行事务锁保证并发不超额。部署前执行迁移 `0014_task_archive.sql`（`bun run db:migrate`）。[归档路由](../../src/app/api/tasks/%5Bid%5D/archive/route.ts) · [接口契约](../PRD.md#62-关键接口详解)
+- 已生成且全部步骤完成的计划可手动归档；`archived_at` 非空时不占学习计划名额；已全部完成但尚未归档的计划也不占名额。容量按“未归档且仍有未完成步骤，或尚无子任务”计算，仍保留在归档区供查阅，详情页只读且不进入今日排期，恢复后可继续编辑。归档时智能分析面板清除该计划的选中状态并隐藏其条目，服务端确认恢复后可重新选中并重排。`PATCH /api/tasks/:id/archive` 接收 `archived` 布尔值，返回 `archivedAt`。恢复与新建共用容量校验，由用户行事务锁保证并发不超额。部署前执行迁移 `0014_task_archive.sql`（`bun run db:migrate`）。[归档路由](../../src/app/api/tasks/%5Bid%5D/archive/route.ts) · [接口契约](../PRD.md#62-关键接口详解)
 - 计划详情与子任务操作经任务接口持久化。改动排期或完成状态时，优先复用任务和日期模型，检查受影响视图是否仍一致。[任务查询](../../src/lib/db/queries/tasks.ts) · [任务详情 API](../../src/app/api/tasks/[id]/route.ts) · [子任务 API](../../src/app/api/tasks/[id]/subtasks/[subtaskId]/route.ts)

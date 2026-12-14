@@ -9,6 +9,7 @@ import {
 import { requireAuth } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { recordUsage } from "@/lib/usage-log";
+import { aiTimeout, withinAiDeadline } from "@/lib/ai/call-policy";
 
 /**
  * 新建任务里的对话澄清（PlanChat）。
@@ -45,18 +46,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  // 用 Promise.race 包住 provider 调用：即使上游忽略 abort，也能在 30 秒内把明确错误还给前端。
+  const deadline = aiTimeout(request.signal, AI_TIMEOUT_MS);
   const startedAt = Date.now();
   const usageContext = { kind: "planning_chat" as const, userId: auth.user.id, route: "/api/planning/chat" };
 
   try {
-    const completion = await appAi.chat({
+    const completion = await withinAiDeadline(deadline.signal, () => appAi.chat({
       messages: planningChatCompletionMessages(history, { finalize }),
       stream: false,
       max_tokens: MAX_TOKENS,
-      signal: controller.signal,
-    });
+      signal: deadline.signal,
+    }));
     recordUsage({
       context: usageContext,
       provider: completion?.meta?.provider ?? "gemini",
@@ -65,6 +66,12 @@ export async function POST(request: NextRequest) {
       latencyMs: Date.now() - startedAt,
     });
     const text = completion?.choices?.[0]?.message?.content ?? "";
+    if (!text.trim()) {
+      return NextResponse.json(
+        { ok: false, error: "AI 这次没给出回复，可以再发一次" },
+        { status: 200 },
+      );
+    }
     const turn = parsePlanningChatReply(text);
     // 收口请求没定出目标时明确报错，让用户再点一次，避免回一句提问把人卡住
     if (finalize && !turn.ready) {
@@ -81,20 +88,20 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ ok: true, ...turn });
   } catch (error) {
-    const aborted = error instanceof Error && error.name === "AbortError";
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     recordUsage({
       context: usageContext,
       provider: "unknown",
       status: "error",
-      errorCode: aborted ? "timeout" : "provider_error",
+      errorCode: timedOut ? "timeout" : "provider_error",
       latencyMs: Date.now() - startedAt,
     });
     console.warn("[planning-chat] ai call failed", error instanceof Error ? error.message : error);
     return NextResponse.json(
-      { ok: false, error: aborted ? "AI 响应超时，可以先手写目标" : "AI 暂时不可用，可以先手写目标" },
+      { ok: false, error: timedOut ? "AI 响应超时，可以先重试或手写目标" : "AI 暂时不可用，可以先重试或手写目标" },
       { status: 200 },
     );
   } finally {
-    clearTimeout(timer);
+    deadline.clear();
   }
 }
