@@ -5,14 +5,9 @@ export const LOCALE_STORAGE_KEY = "gradus.locale.v1";
 export type LocalePreference = LocaleCode | "system";
 
 export function detectSystemLocale(): LocaleCode {
-  const browserLanguages =
-    typeof navigator !== "undefined"
-      ? [navigator.language, ...(navigator.languages ?? [])]
-      : [];
-  for (const language of browserLanguages) {
-    const locale = normalizeLocale(language);
-    if (locale) return locale;
-  }
+  // 产品中文优先：只有用户显式选过英文才用英文。Chrome 里 Accept-Language 排在中文前面
+  // 是常见设置（例如 [en-US, en, zh-CN]），如果按浏览器顺序首屏就会切成 en-US，
+  // 与服务端默认中文产生水合不一致，英文眉题和装饰副标题也会跟着出现。
   return "zh-CN";
 }
 

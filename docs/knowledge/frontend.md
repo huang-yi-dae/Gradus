@@ -27,7 +27,7 @@
 
 中文界面使用中文的按钮、状态、单位和无障碍名称，品牌英文名保留在浏览器标签页。中文模式省略页头或弹窗中的装饰性眉题和副标题，保留表单约束、操作说明和反馈。任务名称、描述、标签和资源数据按原文显示。新建目标弹窗及其中的网址识别提示在两种界面语言下均使用中文。[语言资源](../../src/i18n/locales/zh-CN.json) · [语言选择](../../src/components/i18n/language-switcher.tsx) · [新建目标弹窗](../../src/components/home/new-task-input.tsx)
 
-落地页只出中文：`src/components/landing/` 的文案按中文硬编码，不再随语言偏好回落到英文；服务端首屏默认语言也是中文，无偏好 cookie 时 `getServerLocale()` 返回 `zh-CN`。App 内部仍保留中英双语。法务页 `/privacy`、`/terms` 的正文分别在 [隐私条款](../../src/components/legal/privacy-sections.ts) 与 [服务条款](../../src/components/legal/terms-sections.ts)，页脚两个链接直接指向这两个路由，改动额度、付费或数据口径时三处一起核对。
+中文优先：系统语言本身不抢首屏，即使 Chrome 的 `navigator.languages` 以 `en-US` 开头，`detectSystemLocale()` 也返回 `zh-CN`；只有用户显式选过英文才显示英文。落地页只出中文：`src/components/landing/` 的文案按中文硬编码，不再随语言偏好回落到英文；服务端首屏默认语言也是中文，无偏好 cookie 时 `getServerLocale()` 返回 `zh-CN`。App 内部仍保留中英双语（显式偏好）。法务页 `/privacy`、`/terms` 的正文分别在 [隐私条款](../../src/components/legal/privacy-sections.ts) 与 [服务条款](../../src/components/legal/terms-sections.ts)，页脚两个链接直接指向这两个路由，改动额度、付费或数据口径时三处一起核对。
 
 ## 设计与验收
 
