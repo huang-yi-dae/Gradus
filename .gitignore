@@ -223,7 +223,14 @@ output/playwright/
 .cursor/
 .zcode/
 .env*
+.env*.local
 .alma-snapshots
+
+# Sentry 构建期凭据与本地配置：绝不入库
+.sentryclirc
+sentry.properties
+# Sentry 在 Vercel 构建时自动生成的托管隧道路由（本机 .env.production.local 带 VERCEL=1 时也会生成）
+/src/app/sentry-tunnel/
 
 # 盘点与验证产物：仅保留被文档引用的证据文件（2026-12-13 清理）
 /output/*

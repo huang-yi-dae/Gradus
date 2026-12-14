@@ -1067,3 +1067,5 @@ animation: `ganttGrow 0.9s cubic-bezier(.2,.8,.2,1) ${i * 0.12}s both`
 | `NEXT_PUBLIC_APP_TITLE` | ❌ | App 标题（默认 拾级） |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | ❌ | App 描述 |
 | `CRON_SECRET` | ❌ | Vercel Cron 鉴权密钥（仅在 `vercel.json` 的 cron 配置启用时必填） |
+| `NEXT_PUBLIC_SENTRY_DSN` | ❌ | Sentry 公开 DSN；会进入浏览器产物，留空时完全不上报 |
+| `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | ❌ | 仅构建期用于上传 source map，只配在服务端 / Vercel，绝不提交 |

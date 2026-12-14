@@ -36,4 +36,6 @@ flowchart LR
 2. 工作区订阅用户与任务状态，经 `src/lib/api/` 发起请求。任务 store 保存服务端返回的计划和子任务，页面再派生日期分组、筛选和展示状态。[工作区初始化](../../src/components/home/home-page.tsx) · [任务加载](../../src/components/home/use-home-data.ts) · [任务 store](../../src/features/tasks/store.ts)
 3. 受保护的路由解析会话并校验用户归属，再调用业务函数和数据库查询。AI、支付和资源抓取的供应商调用由服务端发起。[认证入口](../../src/lib/auth/index.ts) · [数据库连接](../../src/lib/db/client.ts) · [开发参考](../development/agent-reference.md)
 
+错误监控在 `src/instrumentation.ts`（Node 与 Edge，按 `NEXT_RUNTIME` 分支并导出 `onRequestError`）和 `src/instrumentation-client.ts`（浏览器）初始化。DSN 留空时不初始化、不产生请求；错误全量上报，追踪采样 `0.1`，不启用 Session Replay。环境变量与构建期 source map 上传见[开发参考](../development/agent-reference.md)。
+
 同一个学习目标可以同时出现在多个视图中。任务、子任务、排期及完成状态以服务端记录为准，各个视图根据同一数据生成自己的表现。[任务、AI 与排期](./tasks-and-planning.md)

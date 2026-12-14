@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   // Use standalone mode only when explicitly requested in Docker/Container environments, not on Vercel
@@ -42,4 +43,11 @@ const nextConfig: NextConfig = {
   ],
 };
 
-export default nextConfig;
+// 构建期把 source map 上传到 Sentry：只有提供 SENTRY_AUTH_TOKEN 时才真正上传，令牌绝不进仓库。
+// org / project 用 Sentry 里的 slug（或数字 id），缺省时只上报事件、不传 source map。
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+});

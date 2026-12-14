@@ -736,6 +736,8 @@ server {
 | `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | ⭕ | 管理入口，两者同值 |
 | `CRON_SECRET` | ⭕ | 定时任务鉴权 |
 | `GITHUB_REPOSITORY` / `NEXT_PUBLIC_GITHUB_REPO` | ⭕ | 客户端更新检查 |
+| `NEXT_PUBLIC_SENTRY_DSN` | ⭕ | Sentry 错误监控公开 DSN；留空则不上报 |
+| `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` | ⭕ | 构建期上传 source map，仅存于 Vercel 环境变量 |
 
 ---
 

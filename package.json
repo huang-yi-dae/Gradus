@@ -35,6 +35,7 @@
     "@capacitor/core": "^8.5.2",
     "@google/genai": "^2.20.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@sentry/nextjs": "^11.27.0",
     "@tanstack/react-virtual": "^3.14.31",
     "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^2.4.3",
