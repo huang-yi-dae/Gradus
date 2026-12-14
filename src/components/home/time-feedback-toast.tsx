@@ -43,10 +43,10 @@ function TimeFeedbackToast({ stepId, completedAt, dismiss }: {
   }
 
   return (
-    <Card size="sm" tone="dark" role="group" aria-label="学习反馈" className="w-full gap-2">
+    <Card size="sm" tone="soft" role="group" aria-label="学习反馈" className="w-full gap-2 border-ink">
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-body-sm font-bold" title={step.title}>已完成 · {step.title}</p>
-        <Button size="xs" variant="onDark" disabled={busy} onClick={dismiss}>
+        <Button size="xs" variant="outline" disabled={busy} onClick={dismiss}>
           {step.timeFeedback || step.experience ? "完成" : "跳过"}
         </Button>
       </div>
@@ -54,7 +54,7 @@ function TimeFeedbackToast({ stepId, completedAt, dismiss }: {
         <p className="text-body-sm">预计共 {totalHoursOf(step)} 小时，实际用时如何？</p>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(timeFeedbackLabels) as TimeFeedback[]).map((value) => (
-            <Button key={value} variant="cream" size="sm" className="px-1" disabled={busy}
+            <Button key={value} variant="outline" size="sm" className="px-1" disabled={busy}
               onClick={() => void respond({ action: "timeFeedback", feedback: value })}>{timeFeedbackLabels[value]}</Button>
           ))}
         </div>
@@ -63,7 +63,7 @@ function TimeFeedbackToast({ stepId, completedAt, dismiss }: {
         <p className="text-body-sm">{step.learningMethod ? `这次${methodLabels[step.learningMethod]}的体验如何？` : "这一步的学习体验如何？"}</p>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(experienceLabels) as Experience[]).map((value) => (
-            <Button key={value} variant="cream" size="sm" className="px-1" disabled={busy}
+            <Button key={value} variant="outline" size="sm" className="px-1" disabled={busy}
               onClick={() => void respond({ action: "experience", feedback: value })}>{experienceLabels[value]}</Button>
           ))}
         </div>

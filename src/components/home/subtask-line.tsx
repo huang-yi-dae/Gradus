@@ -68,6 +68,7 @@ export function SubtaskLine({
         "group grid cursor-pointer grid-cols-[8px_25px_minmax(0,1fr)_auto] items-center gap-3",
         "border-b border-bd-card py-4 transition-colors duration-[.16s]",
         "hover:bg-cream-light focus-visible:bg-cream-light focus-visible:outline-none",
+        "pl-4 pr-4",
         marked && "bg-cream-light"
       )}
     >
@@ -103,7 +104,7 @@ export function SubtaskLine({
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3 pl-2">
         <span
           className="invisible flex gap-1 group-hover:visible max-sm:hidden"
           onClick={(e) => e.stopPropagation()}
@@ -120,11 +121,11 @@ export function SubtaskLine({
           )}
         </span>
 
-        <div className="text-right">
-          <b className="block text-body-sm font-bold whitespace-nowrap" style={{ color: textColor }}>
+        <div className="min-w-0 text-right">
+          <b className="block truncate text-body font-bold whitespace-nowrap" style={{ color: textColor }}>
             {known ? (zh ? `第 ${level} 阶 · ${config.name}` : `L${level} ${config.name}`) : "层级未标注"}
           </b>
-          <span className="mt-1 block font-mono text-caption whitespace-nowrap text-text-3">
+          <span className="mt-1 block whitespace-nowrap text-body-sm text-text-2">
             {daily.hours}{zh ? " 小时/天" : "h/天"}
           </span>
         </div>

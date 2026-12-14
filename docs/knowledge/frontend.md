@@ -21,7 +21,7 @@
 
 任务数据进入 store 后，`useHomeFilters` 负责按日期、标签或所选计划派生视图。各视图保留自己的交互状态。任务色谱用可变行高的虚拟列表展示历史卡片，按断点切换列数，并保留仍持有键盘焦点的行。[筛选逻辑](../../src/components/home/use-home-filters.ts) · [虚拟列表](../../src/components/home/plan-history.tsx)
 
-今日学习路线把标题与筛选留在任务滚动区上方。任务滚动区覆盖今日、明日、本周和更晚四组，只挂载可见的行和缓冲行。方向键和 AI 面板按子任务 ID 请求定位，屏幕外的行由虚拟列表滚到对应位置后再挂载。[工作区快捷键](../../src/components/home/use-home-hotkeys.ts) · [滚动与弹层状态](../../src/components/home/use-home-overlays.ts)
+今日学习路线把标题与筛选留在任务滚动区上方。任务行左右内缩，右侧认知层级与每小时工时保持与正文一致的可读字号，不在贴边位置被截断。完成后的用时/体验反馈使用暖纸浅色卡与描边按钮，不使用纯黑底色。任务滚动区覆盖今日、明日、本周和更晚四组，只挂载可见的行和缓冲行。方向键和 AI 面板按子任务 ID 请求定位，屏幕外的行由虚拟列表滚到对应位置后再挂载。[工作区快捷键](../../src/components/home/use-home-hotkeys.ts) · [滚动与弹层状态](../../src/components/home/use-home-overlays.ts)
 
 ## 界面语言
 
