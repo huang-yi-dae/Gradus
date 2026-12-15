@@ -95,6 +95,7 @@ async function callAI(systemPrompt: string, userMessage: string, signal: AbortSi
     ],
     stream: true,
     max_tokens: Number(process.env.AI_MAX_TOKENS) || 12000,
+    response_format: { type: "json_object" },
     signal,
     provider,
   });
