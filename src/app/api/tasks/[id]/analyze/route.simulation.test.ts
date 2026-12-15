@@ -14,6 +14,7 @@ import * as library from "@/lib/resources/learning-library";
 import * as reviews from "@/lib/resources/course-reviews";
 import * as validator from "@/lib/resource-validator";
 import * as search from "@/lib/tavily";
+import * as usageLog from "@/lib/usage-log";
 import { POST } from "./route";
 
 afterEach(() => mock.restore());
@@ -211,4 +212,29 @@ test("验证后收集未选入计划的资源，采集异常不影响交付与�
   expect(sim.collect).toHaveBeenCalledWith(sim.task.userId, [expect.objectContaining({ url_status: "ok" })]);
   expect(sim.replace.mock.calls[0][1].every((step) => step.resources === null)).toBe(true);
   expect(sim.settle).toHaveBeenCalledWith("local-reservation", true);
+});
+
+test("流式用量按模型调用聚合，不随 SSE 片段重复写库", async () => {
+  const sim = simulateRoute("给 Python 命令行记账工具添加分类汇总和导出测试", false);
+  const record = spyOn(usageLog, "recordUsage").mockImplementation(() => {});
+  sim.replies.push(...planReplies("完成记账工具", 6, 2));
+  sim.chat.mockImplementation((async () => {
+    const reply = sim.replies.shift();
+    if (!reply) throw new Error("未为此阶段提供模拟输出");
+    const text = JSON.stringify(reply);
+    return (async function* () {
+      for (let offset = 0; offset < text.length; offset += 4) {
+        yield {
+          choices: [{ delta: { content: text.slice(offset, offset + 4) } }],
+          usage: { prompt_tokens: 100, completion_tokens: offset + 4, cached_tokens: 20 },
+        };
+      }
+    })();
+  }) as typeof appAi.chat);
+
+  const response = await sim.post();
+  expect(response.status).toBe(200);
+  expect(sim.chat).toHaveBeenCalledTimes(4);
+  expect(record).toHaveBeenCalledTimes(4);
+  expect(record.mock.calls[0][0].usage).toEqual({ promptTokens: 100, cachedTokens: 20, completionTokens: expect.any(Number) });
 });

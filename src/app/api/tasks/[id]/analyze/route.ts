@@ -30,6 +30,7 @@ import {
 import { ANALYZE_DEADLINE_MS, aiTimeout, shouldRetryAiCall, withinAiDeadline } from "@/lib/ai/call-policy";
 import { createModelRunner } from "@/lib/ai/model-runner";
 import { geminiModel } from "@/lib/ai/provider-config";
+import { collectAiStream } from "@/lib/ai/stream-usage";
 import { recordUsage } from "@/lib/usage-log";
 import { readProviderOrderForAnalysis } from "@/lib/db/queries/provider-routing";
 import type { ModelProviderId } from "@/lib/provider-order";
@@ -95,33 +96,18 @@ async function callAI(systemPrompt: string, userMessage: string, signal: AbortSi
     signal,
     provider,
   });
-  let accumulated = "";
-  for await (const chunk of stream) {
-    signal.throwIfAborted();
-    accumulated += chunk.choices?.[0]?.delta?.content ?? "";
-    if (chunk.usage) {
-      const cached = chunk.usage.prompt_cache_hit_tokens
-        ?? chunk.usage.cached_tokens
-        ?? chunk.usage.prompt_tokens_details?.cached_tokens
-        ?? 0;
-      recordUsage({
-        context: { kind: "analyze", userId, route: "/api/tasks/[id]/analyze" },
-        provider: provider ?? "auto",
-        model: provider === "gemini" ? geminiModel(true) : process.env.AI_PROVIDER_MODEL ?? "provider-default",
-        usage: {
-          promptTokens: chunk.usage.prompt_tokens ?? 0,
-          cachedTokens: cached,
-          completionTokens: chunk.usage.completion_tokens ?? 0,
-        },
-        latencyMs: Date.now() - startedAt,
-      });
-      console.info("[ai-usage]", JSON.stringify({
-        runId, provider, promptTokens: chunk.usage.prompt_tokens ?? 0,
-        completionTokens: chunk.usage.completion_tokens ?? 0, cachedPromptTokens: cached,
-      }));
-    }
+  const { text, usage } = await collectAiStream(stream, signal);
+  if (usage) {
+    recordUsage({
+      context: { kind: "analyze", userId, route: "/api/tasks/[id]/analyze" },
+      provider: provider ?? "auto",
+      model: provider === "gemini" ? geminiModel(true) : process.env.AI_PROVIDER_MODEL ?? "provider-default",
+      usage,
+      latencyMs: Date.now() - startedAt,
+    });
+    console.info("[ai-usage]", JSON.stringify({ runId, provider, ...usage }));
   }
-  return accumulated;
+  return text;
 }
 
 function parseJson<T>(text: string): T | null {

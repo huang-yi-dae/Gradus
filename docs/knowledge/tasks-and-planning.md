@@ -46,7 +46,7 @@
 
 新建任务里的 `POST /api/planning/chat` 只做对话澄清，不写库、不扣规划次数。服务端用 30 秒硬超时包住模型调用，即使 provider 忽略 abort 也会返回明确错误；空回复同样返回可重试提示。前端设 35 秒超时，失败时恢复用户刚输入的草稿，可重试或退回手写目标。
 
-分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送结果信封。普通请求以及流开始前的校验和部分澄清分支直接返回 JSON，客户端按响应类型解析。失败结果可携带阶段，取消会通知服务端中止流内工作。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。
+分析接口在客户端请求 `Accept: application/x-ndjson` 时按真实边界推送 `intent → search → plan → validate`（必要时 `revise`）→ `saving`，最后发送结果信封。普通请求以及流开始前的校验和部分澄清分支直接返回 JSON，客户端按响应类型解析。失败结果可携带阶段，取消会通知服务端中止流内工作。右栏与规划弹层共用同一阶段真源，不按耗时伪造百分比；动画在 reduced motion 下关闭。模型流式用量按调用聚合为一条 `ai_call_logs` 记录，不随 SSE 片段重复写库，避免占用单连接队列拖慢后续保存。
 
 1. `POST /api/tasks` 校验用户和任务容量，创建目标记录。`GET /api/tasks?withSubtasks=1` 读取当前用户的计划及子任务。[任务 API](../../src/app/api/tasks/route.ts) · [客户端 API](../../src/lib/api/tasks.ts)
 2. `POST /api/tasks/[id]/analyze` 在已有目标上运行规划。服务端解析输入，结合用户手写的规划偏好理解目标。需要补充信息时，保存规划草稿并返回澄清问题，用户回答后在同一任务上继续。[分析路由](../../src/app/api/tasks/[id]/analyze/route.ts) · [规划草稿](../../src/lib/ai/planning-brief.ts) · [偏好 API](../../src/app/api/user/instruction/route.ts)
