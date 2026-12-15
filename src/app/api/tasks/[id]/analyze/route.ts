@@ -58,6 +58,8 @@ import {
   type DailySlot,
 } from "@/lib/scheduler";
 
+export const maxDuration = 300;
+
 // ─── Resource type（使用 TrustableResource，含 trust_level）────────────────
 // TrustableResource 从 src/lib/tavily.ts 导入，不在此重复定义
 

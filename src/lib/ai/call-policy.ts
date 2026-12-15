@@ -1,7 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 
-export const AI_ATTEMPT_TIMEOUT_MS = 45_000;
-export const ANALYZE_DEADLINE_MS = 150_000;
+export const AI_ATTEMPT_TIMEOUT_MS = 120_000;
+export const ANALYZE_DEADLINE_MS = 300_000;
 const MAX_RETRIES = 2;
 
 export function shouldRetryAiCall(error: unknown): boolean {
