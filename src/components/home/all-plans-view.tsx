@@ -25,6 +25,7 @@ interface AllPlansViewProps {
   onViewPlan: (taskId: string, view: Extract<NavView, "steps" | "timeline">) => void;
   onNewPlan: () => void;
   onDeleteTask?: (task: TaskWithSubtasks) => void;
+  onRetryTask?: (task: TaskWithSubtasks) => void;
   archivedTasks?: TaskWithSubtasks[];
   onArchiveTask?: (taskId: string) => void;
   onRestoreTask?: (taskId: string) => void;
@@ -40,6 +41,7 @@ export function AllPlansView({
   onViewPlan,
   onNewPlan,
   onDeleteTask,
+  onRetryTask,
   archivedTasks = [],
   onArchiveTask,
   onRestoreTask,
@@ -107,6 +109,7 @@ export function AllPlansView({
             onOpen={onSelectTask}
             onViewPlan={onViewPlan}
             onDelete={onDeleteTask}
+            onRetry={onRetryTask}
             onArchive={onArchiveTask}
             archiveBusy={archiveBusyIds}
           >

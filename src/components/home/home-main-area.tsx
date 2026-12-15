@@ -125,6 +125,7 @@ export function HomeMainArea(props: HomeMainAreaProps) {
               onDeleteTask={(task) =>
                 subtaskActions.handleRequestDelete(task.id, task.title, task.subtasks?.length)
               }
+              onRetryTask={panel.retryEmptyTask}
               archivedTasks={props.archivedTasks}
               onArchiveTask={props.onArchiveTask}
               onRestoreTask={props.onRestoreTask}

@@ -15,6 +15,8 @@ export function getPlanViewModel(task: TaskWithSubtasks) {
   const completed = subtasks.filter((subtask) => subtask.completed).length;
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
   const isDone = total > 0 && completed === total;
+  const isEmpty = total === 0;
+  const awaitingClarification = task.status === "draft" && Boolean(task.planningBrief?.clarification?.questions?.length);
   const totalHours = planTotalHours(subtasks);
   const nextSubtask = subtasks
     .filter((subtask) => !subtask.completed)
@@ -28,8 +30,10 @@ export function getPlanViewModel(task: TaskWithSubtasks) {
     completed,
     pct,
     isDone,
+    isEmpty,
+    awaitingClarification,
     state: isDone ? "done" as const : completed > 0 ? "live" as const : "plan" as const,
-    stateLabel: isDone ? "已完结" : completed > 0 ? "进行中" : "已规划",
+    stateLabel: isDone ? "已完结" : isEmpty ? (awaitingClarification ? "待补充目标" : "未生成计划") : completed > 0 ? "进行中" : "已规划",
     totalHours,
     nextSubtask,
     nextDateLabel: nextDate ? fmtShortDate(nextDate) : "日期待定",

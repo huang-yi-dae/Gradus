@@ -21,10 +21,11 @@ interface Props {
   onViewPlan: (taskId: string, view: Extract<NavView, "steps" | "timeline">) => void;
   onDelete?: (task: TaskWithSubtasks) => void;
   onArchive?: (taskId: string) => void;
+  onRetry?: (task: TaskWithSubtasks) => void;
   archiveBusy?: boolean;
 }
 
-export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, archiveBusy }: Props) {
+export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, onRetry, archiveBusy }: Props) {
   const labels = planArchiveLabels(useChinese());
   const model = getPlanViewModel(task);
   const taskTags = parseTaskTags(task.tags);
@@ -82,45 +83,73 @@ export function PlanCard({ task, onOpen, onViewPlan, onDelete, onArchive, archiv
         </div>
       )}
 
-      <div className="my-1 flex items-center gap-4">
+      {model.isEmpty ? (
         <div
-          className="relative size-[70px] shrink-0 rounded-full"
-          style={{
-            background: `conic-gradient(${model.accent} ${model.pct}%, ${T.lineCheck} 0)`,
-          }}
-          aria-hidden="true"
+          className="my-1 border-l-2 py-0.5 pl-3 text-body leading-relaxed text-text-2"
+          style={{ borderColor: model.accent }}
         >
-          <div
-            className="absolute inset-[9px] grid place-items-center rounded-full"
-            style={{ background: T.soft }}
-          >
-            <span className="font-mono text-body-sm font-bold text-ink">{model.pct}%</span>
+          {model.awaitingClarification
+            ? "目标已保存，还需要补充几个关键条件才能生成计划。"
+            : "目标已保存，但上次规划没有生成出步骤。重新生成会沿用这个任务。"}
+        </div>
+      ) : (
+        <>
+          <div className="my-1 flex items-center gap-4">
+            <div
+              className="relative size-[70px] shrink-0 rounded-full"
+              style={{
+                background: `conic-gradient(${model.accent} ${model.pct}%, ${T.lineCheck} 0)`,
+              }}
+              aria-hidden="true"
+            >
+              <div
+                className="absolute inset-[9px] grid place-items-center rounded-full"
+                style={{ background: T.soft }}
+              >
+                <span className="font-mono text-body-sm font-bold text-ink">{model.pct}%</span>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <strong className="block text-body font-bold text-ink">
+                {model.completed} / {model.total} 项完成
+              </strong>
+              <span className="mt-1.5 block text-body-sm text-text-2">
+                {model.nextSubtask ? `下次安排 · ${model.nextDateLabel}` : model.rangeLabel}
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="min-w-0">
-          <strong className="block text-body font-bold text-ink">
-            {model.completed} / {model.total} 项完成
-          </strong>
-          <span className="mt-1.5 block text-body-sm text-text-2">
-            {model.nextSubtask ? `下次安排 · ${model.nextDateLabel}` : model.rangeLabel}
-          </span>
-        </div>
-      </div>
 
-      <PlanPlanningSummary brief={task.planningBrief ?? {}} subtasks={model.subtasks} />
-      <PlanSpectrum levels={model.subtasks.map((subtask) => subtask.bloomLevel || 1)} />
+          <PlanPlanningSummary brief={task.planningBrief ?? {}} subtasks={model.subtasks} />
+          <PlanSpectrum levels={model.subtasks.map((subtask) => subtask.bloomLevel || 1)} />
+        </>
+      )}
 
       <div
         className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3"
         style={{ borderColor: T.line }}
       >
         <span className="flex flex-wrap items-center gap-1">
-          <Button size="xs" variant="link" className="h-auto px-1 text-body-sm" onClick={(event) => {
-            event.stopPropagation(); onViewPlan(task.id, "steps");
-          }}>查看阶梯</Button>
-          <Button size="xs" variant="link" className="h-auto px-1 text-body-sm" onClick={(event) => {
-            event.stopPropagation(); onViewPlan(task.id, "timeline");
-          }}>查看排期</Button>
+          {model.isEmpty ? (
+            onRetry && (
+              <Button
+                size="sm"
+                variant="default"
+                className="h-auto rounded-none px-3 text-body-sm"
+                onClick={(event) => { event.stopPropagation(); onRetry(task); }}
+              >
+                {model.awaitingClarification ? "继续补充目标" : "重新生成计划"}
+              </Button>
+            )
+          ) : (
+            <>
+              <Button size="xs" variant="link" className="h-auto px-1 text-body-sm" onClick={(event) => {
+                event.stopPropagation(); onViewPlan(task.id, "steps");
+              }}>查看阶梯</Button>
+              <Button size="xs" variant="link" className="h-auto px-1 text-body-sm" onClick={(event) => {
+                event.stopPropagation(); onViewPlan(task.id, "timeline");
+              }}>查看排期</Button>
+            </>
+          )}
         </span>
         {onArchive && model.isDone && (
           <Button

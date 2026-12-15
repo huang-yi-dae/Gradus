@@ -105,6 +105,26 @@ export function useAnalysisPanel() {
     setFocusedId(taskId);
     return run(retry.taskId, entry.rawInput, retry.adjustment, typeof adjustment === "object" ? adjustment : undefined);
   }, [abortAll, entries, run, startDemoRitual]);
+  /** 任务已建但计划为空（分析中断或刷新后无子任务）：在列表里直接重新触发规划。 */
+  const retryEmptyTask = useCallback((task: TaskWithSubtasks) => {
+    const goal = task.rawInput?.trim() || task.title;
+    const awaiting = task.status === "draft" && !!task.planningBrief?.clarification?.questions?.length;
+    if (awaiting) {
+      setEntries((items) => items.some((item) => item.taskId === task.id) ? items : [{
+        taskId: task.id, taskTitle: task.title, rawInput: goal,
+        stream: { ...INIT_STREAM, phase: "clarification", brief: task.planningBrief },
+        task,
+      }, ...items]);
+      setFocusedId(task.id);
+      return;
+    }
+    abortAll();
+    setEntries((items) => [{
+      taskId: task.id, taskTitle: task.title, rawInput: goal, stream: INIT_STREAM, task: null,
+    }, ...items.filter((item) => item.taskId !== task.id)]);
+    setFocusedId(task.id);
+    void run(task.id, goal, "");
+  }, [abortAll, run]);
   const removeEntry = useCallback((taskId: string) => { setEntries((items) => items.filter((item) => item.taskId !== taskId)); setFocusedId((current) => current === taskId ? null : current); }, []);
   const hydrateFromDB = useCallback((tasks: TaskWithSubtasks[]) => setEntries((items) => {
     const ids = new Set(items.map((item) => item.taskId));
@@ -128,7 +148,7 @@ export function useAnalysisPanel() {
     setEntries([]);
     setFocusedId(null);
   }, [abortAll]);
-  return { reset, entries, focusedId, setFocusedId, startAnalysis, startDemo, stopDemo, regenAnalysis, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
+  return { reset, entries, focusedId, setFocusedId, startAnalysis, startDemo, stopDemo, regenAnalysis, retryEmptyTask, removeEntry, hydrateFromDB, focusTask, patchSubtaskCompleted };
 }
 
 export type AnalysisPanel = ReturnType<typeof useAnalysisPanel>;

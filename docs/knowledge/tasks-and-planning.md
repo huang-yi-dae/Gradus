@@ -51,6 +51,7 @@
 1. `POST /api/tasks` 校验用户和任务容量，创建目标记录。`GET /api/tasks?withSubtasks=1` 读取当前用户的计划及子任务。[任务 API](../../src/app/api/tasks/route.ts) · [客户端 API](../../src/lib/api/tasks.ts)
 2. `POST /api/tasks/[id]/analyze` 在已有目标上运行规划。服务端解析输入，结合用户手写的规划偏好理解目标。需要补充信息时，保存规划草稿并返回澄清问题，用户回答后在同一任务上继续。[分析路由](../../src/app/api/tasks/[id]/analyze/route.ts) · [规划草稿](../../src/lib/ai/planning-brief.ts) · [偏好 API](../../src/app/api/user/instruction/route.ts)
 3. 模型生成检索意图，服务端向已配置的检索源查询实际链接，对候选资源进行校验。计划生成后按约束核查，然后计算日期并写回子任务。[提示词](../../src/lib/ai/prompts.ts) · [资源检索](../../src/lib/tavily.ts) · [计划约束](../../src/lib/ai/plan-contract.ts)
+4. 已创建但没有任何子任务的任务会在计划库里显示为「未生成计划」，卡片提供「重新生成计划」入口，对同一任务重跑 `POST /api/tasks/[id]/analyze` 并在右栏恢复进度，不新建任务。停在待补充条件的草稿显示「待补充目标」，入口改为「继续补充目标」，只聚焦右栏的澄清问题，不重复请求模型。[计划卡片](../../src/components/home/plan-card.tsx) · [分析面板](../../src/components/home/use-analysis-panel.ts)
 
 新手指引的「试试示例目标」进入演示模式：新建弹窗预填内置目标，提交后弹出与真实分析同一套「智能规划流程」弹层，按 `intent → search → plan → validate` 四阶段本地推进动画（每阶段约 0.9 秒，不模拟模型耗时），四个阶段跑完后才把 `src/features/demo/demo-task.ts` 的固定计划写入客户端任务 store，并直接展示任务与子任务详情。演示不创建数据库任务，不调用 AI、搜索或额度接口，也不消耗规划次数；演示任务的打卡、顺延和删除只在本地 store 内生效。演示阶段由 [use-demo-ritual](../../src/components/home/use-demo-ritual.ts) 驱动，与真实分析共用 [analysis-pipeline](../../src/components/home/analysis-pipeline.ts) 的阶段模型，因此动画表现一致；弹层标题、眉题与完成态会标注「演示模式」，避免被误认为真实调用。演示条目跑到「完成」不会触发首页整表重载（否则会多打一次 `/api/tasks` 并清空演示任务），整表重载时演示任务也会被重新放回 store（见 [use-home-data](../../src/components/home/use-home-data.ts)）。
 

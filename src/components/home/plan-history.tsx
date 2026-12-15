@@ -5,7 +5,7 @@ import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/utils/utils";
 import { PlanCard } from "./plan-card";
 
-type PlanCardActions = Pick<ComponentProps<typeof PlanCard>, "onOpen" | "onViewPlan" | "onDelete" | "onArchive">;
+type PlanCardActions = Pick<ComponentProps<typeof PlanCard>, "onOpen" | "onViewPlan" | "onDelete" | "onArchive" | "onRetry">;
 
 interface Props extends PlanCardActions {
   tasks: ComponentProps<typeof PlanCard>["task"][];
