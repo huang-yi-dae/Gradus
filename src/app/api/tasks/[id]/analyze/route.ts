@@ -94,7 +94,7 @@ async function callAI(systemPrompt: string, userMessage: string, signal: AbortSi
       { role: "user", content: userMessage },
     ],
     stream: true,
-    max_tokens: Number(process.env.AI_MAX_TOKENS) || 8000,
+    max_tokens: Number(process.env.AI_MAX_TOKENS) || 12000,
     signal,
     provider,
   });

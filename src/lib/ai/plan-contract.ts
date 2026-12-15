@@ -71,8 +71,9 @@ export function parseAnalyzePlan(text: string, context: PlanContext = { estimate
   try {
     plan = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")) as PlanResult;
   } catch {
-    throw new Error("INVALID_PLAN");
+    throw new Error("INVALID_PLAN: invalid_json");
   }
-  if (validatePlanContract(plan, context).length) throw new Error("INVALID_PLAN");
+  const errors = validatePlanContract(plan, context);
+  if (errors.length) throw new Error(`INVALID_PLAN: ${errors.join(",")}`);
   return plan;
 }
