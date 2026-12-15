@@ -267,8 +267,8 @@ async function callByokProvider(
     const retryAfter = res.headers.get("Retry-After");
     const seconds = retryAfter === null ? NaN : Number(retryAfter);
     const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? "") - Date.now();
-    await res.body?.cancel().catch(() => {});
-    throw Object.assign(new Error(`AI provider request failed (${res.status})`), {
+    const detail = (await res.text().catch(() => "")).trim().slice(0, 500);
+    throw Object.assign(new Error(`AI provider request failed (${res.status})${detail ? `: ${detail}` : ""}`), {
       status: res.status,
       retryAfterMs: Number.isFinite(delay) ? Math.max(0, delay) : undefined,
     });

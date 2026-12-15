@@ -648,7 +648,11 @@ async function runPlanning(run: PlanningRun, signal: AbortSignal, report: (stage
     }
     const errMsg = err instanceof Error ? err.message : "";
     const failure = classifyAnalyzeError(errMsg, stage);
-    console.error("[AutoTask] analyze pipeline failed", { taskId: id, stage, code: failure.code });
+    console.error("[AutoTask] analyze pipeline failed", {
+      taskId: id, stage, code: failure.code,
+      errorName: err instanceof Error ? err.name : undefined,
+      message: errMsg || String(err),
+    });
     if (err instanceof WatchaPayError && err.status === 409 && err.code === "insufficient_quota") {
       return NextResponse.json({ error: "爱猹收次数不足，请购买次数包后重试", code: "AI_CREDITS_EXHAUSTED" }, { status: 403 });
     }
