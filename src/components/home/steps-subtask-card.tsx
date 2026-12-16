@@ -44,7 +44,8 @@ export function StepsSubtaskCard({ item, onToggle, onSelect }: Props) {
       className={cn(
         "group grid cursor-pointer grid-cols-[8px_25px_minmax(0,1fr)_auto] items-center gap-3",
         "border-b border-bd-card py-4 transition-colors duration-[.16s]",
-        "hover:bg-cream-light focus-visible:bg-cream-light focus-visible:outline-none"
+        "hover:bg-cream-light focus-visible:bg-cream-light focus-visible:outline-none",
+        "pl-4 pr-4"
       )}
     >
       <span className="h-12 w-2" style={{ background: color }} aria-hidden="true" />

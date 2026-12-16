@@ -73,6 +73,12 @@ export function buildTimelineSections(
   }
 
   const sort = (arr: SubtaskWithTask[]) => [...arr].sort((a, b) => a.sortOrder - b.sortOrder);
+  // 后续分组跨多个计划时按序号会乱序，改为按实际开始日期升序（无日期排最后），序号仅作同日 tie-break
+  const sortByStart = (arr: SubtaskWithTask[]) => [...arr].sort((a, b) => {
+    const startA = getSubtaskActualDates(a)?.start.getTime() ?? Number.POSITIVE_INFINITY;
+    const startB = getSubtaskActualDates(b)?.start.getTime() ?? Number.POSITIVE_INFINITY;
+    return startA !== startB ? startA - startB : a.sortOrder - b.sortOrder;
+  });
 
   return (
     (["today", "tomorrow", "week", "later"] as const).map((key) => ({
@@ -84,7 +90,7 @@ export function buildTimelineSections(
         : key === "week" ? fmtRange(new Date(today.getTime() + 2 * 86400000), weekEnd)
         : "7天后接续",
       accentColor: SECTION_ACCENT[key],
-      rows: sort(buckets[key]),
+      rows: key === "today" ? sort(buckets[key]) : sortByStart(buckets[key]),
     })) as TimelineSection[]
   );
 }

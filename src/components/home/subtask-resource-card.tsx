@@ -10,7 +10,6 @@ import { resourceAvailability } from "@/lib/resources/resource-availability";
 import type { TrustableResource } from "@/lib/tavily";
 import { cn } from "@/utils/utils";
 import { ResourceIcon } from "./resource-icon";
-import { ResourcePreviewPanel } from "./resource-preview-panel";
 
 export type ModalResource = Omit<TrustableResource, "type" | "trust_level"> & {
   type: string;
@@ -94,7 +93,6 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
           )}
         </div>
       </div>
-      {resource.url && url && verified && <ResourcePreviewPanel url={url} title={resource.title} className="mt-2" />}
       {resource.url && !verified && <Button variant="link" size="xs" render={<a
         href={`https://www.google.com/search?q=${encodeURIComponent(resource.title)}`}
         target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>}

@@ -133,16 +133,16 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
       }
     >
 
-        {/* Attributes strip */}
+        {/* Attributes strip：状态→主题→工期→日期→紧急度→重要性；层级与关键词为次要信息，字号小一档 */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          {bloomTag}
+          <MetaTag label={t("subtaskDetail.statusLabel")} value={row.completed ? t("subtaskDetail.statusDone") : t("subtaskDetail.statusDoing")} color={row.completed ? T.success : T.error} />
           {row.topic && <AttrPill icon="类" label={t("subtaskDetail.topic", { topic: row.topic })} color="var(--ink)" />}
-          {row.urgency && <AttrPill icon="急" label={t("subtaskDetail.urgency", { value: row.urgency })} color="var(--warning)" />}
-          {row.importance && <AttrPill icon="要" label={t("subtaskDetail.importance", { value: row.importance })} color="var(--text-2)" />}
-          {keywords.slice(0, 3).map((k, i) => <AttrPill key={i} icon="词" label={k} color="var(--text-3)" />)}
           <MetaTag label={t("subtaskDetail.durationLabel")} value={t("subtaskDetail.durationValue", { count: row.durationDays })} />
           {dateRange && <MetaTag label={t("subtaskDetail.dateLabel")} value={dateRange} />}
-          <MetaTag label={t("subtaskDetail.statusLabel")} value={row.completed ? t("subtaskDetail.statusDone") : t("subtaskDetail.statusDoing")} color={row.completed ? T.success : T.error} />
+          {row.urgency && <AttrPill icon="急" label={t("subtaskDetail.urgency", { value: row.urgency })} color="var(--warning)" />}
+          {row.importance && <AttrPill icon="要" label={t("subtaskDetail.importance", { value: row.importance })} color="var(--text-2)" />}
+          {known ? <ChromaticTag level={level} className="text-2xs" /> : <Tag className="text-2xs">层级未标注</Tag>}
+          {keywords.slice(0, 3).map((k, i) => <AttrPill key={i} icon="词" label={k} color="var(--text-3)" small />)}
         </div>
 
         {/* Description */}
@@ -174,9 +174,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
                 </button>
               )}
             </div>
-            <p className="font-mono text-2xs text-text-3">
-              只调整当前子任务的开始日 +1 天，成功后可在提示中撤销
-            </p>
           </div>
         )}
 
@@ -191,9 +188,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
             <span style={{ color: T.ink, fontSize: 12, fontWeight: 700, letterSpacing: "-0.01em" }}>
               {hasVerified ? t("subtaskDetail.aiTitleWithRes") : t("subtaskDetail.aiTitleNoRes")}
             </span>
-          </div>
-          <div style={{ color: T.muted, fontSize: 11, lineHeight: 1.5, marginBottom: 9 }}>
-            {t("subtaskDetail.aiDesc")}
           </div>
           <Button
             variant={copied ? "default" : "app"}
@@ -231,9 +225,9 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
 
 // 属性小标签：组合 ui Tag（中性底）+ Bloom/语义色文字（签字点③ 2026-09-26，
 // 替代原 color-mix 手写内联标签；薄封装白名单见 rules.md R2）
-function AttrPill({ icon, label, color }: { icon: string; label: string; color: string }) {
+function AttrPill({ icon, label, color, small }: { icon: string; label: string; color: string; small?: boolean }) {
   return (
-    <Tag className="gap-1 px-2 py-0.5">
+    <Tag className={small ? "gap-1 px-1.5 py-px text-2xs" : "gap-1 px-2 py-0.5"}>
       <span style={{ color }} aria-hidden>{icon}</span>
       <span>{label}</span>
     </Tag>

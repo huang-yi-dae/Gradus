@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { LaterScheduleRow } from "./later-schedule-row";
 import { SubtaskLine, lineStateOf } from "./subtask-line";
 import type { TimelineSection } from "./timeline-sections";
@@ -52,7 +53,7 @@ export function TodayRouteList({
     count: items.length,
     getScrollElement: () => viewport.current,
     getItemKey,
-    estimateSize: index => ({ empty: 160, heading: 84, today: 81, later: 65 })[items[index].type],
+    estimateSize: index => ({ empty: 160, heading: 96, today: 81, later: 65 })[items[index].type],
     overscan: 3,
     rangeExtractor: range => {
       const visible = defaultRangeExtractor(range);
@@ -80,12 +81,12 @@ export function TodayRouteList({
     if (item.type === "heading") {
       const { section } = item;
       return (
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink pt-8 pb-2">
-          <div>
-            <p className="mb-1 text-micro text-text-2">{section.rows.length} 项</p>
-            <h3 className="font-chromatic text-title-sm leading-tight text-ink">{section.label}</h3>
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pt-8 pb-3">
+          <div className="min-w-0">
+            <Eyebrow>{section.rows.length} 项</Eyebrow>
+            <h3 className="mt-1.5 font-chromatic text-title-lg leading-tight text-ink">{section.label}</h3>
           </div>
-          <span className="pb-1 font-mono text-caption text-text-2">{section.sublabel}</span>
+          <span className="pb-1 text-body-sm text-text-2">{section.sublabel}</span>
         </div>
       );
     }

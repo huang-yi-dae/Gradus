@@ -37,10 +37,6 @@ export function SubtaskResourceSection({ resources, verifiedCount, level }: Prop
       {resources.map((resource, index) => (
         <SubtaskResourceCard key={index} resource={resource} accent={accent} tint={tint} />
       ))}
-      <p className="border-t border-bd-card pt-2 text-micro leading-relaxed text-text-2">
-        {t("subtaskDetail.legendAccessible")} · {t("subtaskDetail.legendSearch")} ·{" "}
-        {t("subtaskDetail.legendAuthority")} · {t("subtaskDetail.legendFreshness")}
-      </p>
     </section>
   );
 }
