@@ -73,6 +73,17 @@ export function parseAnalyzePlan(text: string, context: PlanContext = { estimate
   } catch {
     throw new Error("INVALID_PLAN: invalid_json");
   }
+  // priority 只影响展示/排序权重，模型给出 0、6 或数字字符串时归一化，
+  // 不因此丢弃整份排期与工时都已合法的计划。
+  if (Array.isArray(plan?.subtasks)) {
+    for (const task of plan.subtasks) {
+      if (!task || task.priority === undefined) continue;
+      const raw = typeof task.priority === "string" ? Number(task.priority) : task.priority;
+      if (typeof raw === "number" && Number.isFinite(raw)) {
+        task.priority = Math.min(5, Math.max(1, Math.round(raw)));
+      }
+    }
+  }
   const errors = validatePlanContract(plan, context);
   if (errors.length) throw new Error(`INVALID_PLAN: ${errors.join(",")}`);
   return plan;

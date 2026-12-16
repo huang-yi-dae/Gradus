@@ -13,6 +13,14 @@ test("接受结构完整的计划与围栏 JSON", () => {
   expect(parseAnalyzePlan("\x60\x60\x60json\n" + raw + "\n\x60\x60\x60", context).subtasks).toHaveLength(2);
 });
 
+test("优先级越界时归一化，不丢弃合法计划", () => {
+  const raw = JSON.stringify({ subtasks: [
+    { ...first, priority: 0 },
+    { ...second, priority: "9" },
+  ] });
+  expect(parseAnalyzePlan(raw, context).subtasks.map((task) => task.priority)).toEqual([1, 5]);
+});
+
 test("缺字段、越界、时间倒退或工时过于机械时返回稳定错误", () => {
   const cases = [
     [], [{ ...first, title: "" }], [{ ...first, duration_days: 6 }], [first, { ...second, start_day: 0 }],
