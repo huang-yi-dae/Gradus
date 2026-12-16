@@ -45,6 +45,7 @@ export function LaterScheduleRow({ row, selected, marked, onOpen, onToggle }: Pr
         "group grid cursor-pointer grid-cols-[8px_22px_minmax(0,1fr)_auto] items-center gap-3",
         "border-b border-bd-card py-3 transition-colors duration-[.16s]",
         "hover:bg-cream-light focus-visible:bg-cream-light focus-visible:outline-none",
+        "pl-4 pr-4",
         marked && "bg-cream-light",
       )}
     >

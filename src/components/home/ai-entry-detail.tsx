@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { Textarea } from "@/components/ui/input";
 import type { AnalysisEntry, Resource } from "./use-analysis-panel";
-import { parseSubtaskResources, summarizePlan } from "./ai-review-hints";
+import { parseSubtaskResources } from "./ai-review-hints";
 import { AiPlanSubtaskRow } from "./ai-plan-subtask-row";
 import { AiResourceRow } from "./ai-resource-row";
 
@@ -41,7 +41,6 @@ export function AiEntryDetail({
   const subs = task.subtasks;
   const completed = subs.filter((s) => s.completed).length;
   const pct = subs.length > 0 ? completed / subs.length : 0;
-  const sum = summarizePlan(entry);
 
   const allResources: Resource[] = [];
   for (const s of subs) {
@@ -151,9 +150,6 @@ export function AiEntryDetail({
         </div>
       )}
 
-      <p className="mt-1 border-t border-bd-card pt-2.5 font-mono text-2xs tracking-[.04em] text-text-3">
-        子任务 {sum.subtaskCount} · 资源 {sum.resourceCount}（已校验 {sum.verifiedCount}）· 排期 {sum.totalDays} 天 · 总工时 {sum.deepHours}H
-      </p>
     </div>
   );
 }

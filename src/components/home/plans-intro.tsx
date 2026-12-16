@@ -10,7 +10,6 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 import { PlanSpectrum } from "./plan-spectrum";
 import { getPlanViewModel } from "./plan-view-model";
-import { LibraryLauncher } from "./library-launcher";
 
 interface PlansIntroProps {
   tasks: TaskWithSubtasks[];
@@ -84,7 +83,6 @@ export function PlansIntro({ tasks, onNewPlan }: PlansIntroProps) {
         >
           <Crown size={14} />会员与容量
         </Button>
-        <LibraryLauncher />
       </div>
     </section>
   );

@@ -26,7 +26,6 @@ export function PlanPlanningSummary({ brief, subtasks }: Props) {
       <p>平均每周 {hours(total !== null && duration > 0 ? total * 7 / duration : null)}
         {brief.weeklyHours !== undefined && `（可用 ${brief.weeklyHours} 小时／周）`}
       </p>
-      {!!brief.assumptions?.length && <p>关键假设 {brief.assumptions.join("；")}</p>}
       {!!brief.milestones?.length && (
         <ul className="space-y-1">
           {brief.milestones.map((milestone) => (
