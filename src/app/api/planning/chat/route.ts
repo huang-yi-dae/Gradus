@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
       messages: planningChatCompletionMessages(history, { finalize }),
       stream: false,
       max_tokens: MAX_TOKENS,
+      reasoning_effort: "low",
       signal: deadline.signal,
     }));
     recordUsage({

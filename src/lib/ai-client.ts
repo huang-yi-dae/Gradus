@@ -249,20 +249,32 @@ async function callByokProvider(
     );
   }
   const { signal, ...payload } = params;
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      ...payload, model,
-      ...(params.stream === true && new URL(base).hostname === "api.deepseek.com"
-        ? { stream_options: { include_usage: true } } : {}),
-    }),
-    cache: "no-store",
-    signal,
-  });
+  const host = new URL(base).hostname;
+  let res: Response;
+  try {
+    res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        ...payload, model,
+        ...(params.stream === true && host === "api.deepseek.com"
+          ? { stream_options: { include_usage: true } } : {}),
+      }),
+      cache: "no-store",
+      signal,
+    });
+  } catch (error) {
+    const cause = error instanceof Error ? (error as Error & { cause?: unknown }).cause : undefined;
+    const causeCode = cause && typeof cause === "object" && "code" in cause
+      ? String((cause as { code?: unknown }).code) : undefined;
+    const causeMessage = cause instanceof Error ? cause.message : cause ? String(cause) : "";
+    throw Object.assign(new Error(
+      `AI provider fetch failed host=${host} model=${model}${causeCode ? ` code=${causeCode}` : ""}${causeMessage ? ` detail=${causeMessage.slice(0, 300)}` : ""}`,
+    ), { cause: error });
+  }
   if (!res.ok) {
     const retryAfter = res.headers.get("Retry-After");
     const seconds = retryAfter === null ? NaN : Number(retryAfter);
