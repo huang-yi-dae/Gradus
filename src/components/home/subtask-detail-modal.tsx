@@ -15,8 +15,6 @@ import { openExternalUrl } from "@/lib/safe-url";
 
 import { T } from "@/lib/design-tokens";
 import { Button } from "@/components/ui/button";
-import { Tag } from "@/components/ui/badge";
-import { ChromaticTag } from "@/components/ui/chromatic-tag";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { Modal } from "@/components/ui/modal";
 import { SubtaskResourceSection } from "./subtask-resource-section";
@@ -38,7 +36,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
   const { t } = useTranslation();
   const dateRange = getSubtaskDateRange(row);
   const { level, known } = bloomOf(row);
-  const bloomTag = known ? <ChromaticTag level={level} /> : <Tag>层级未标注</Tag>;
 
   let resources: ModalResource[] = [];
   if (row.resources) {
@@ -91,11 +88,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
       layer="detail"
       width={480}
       aria-label={row.title}
-      title={
-        <span className={row.completed ? "text-text-3 line-through" : undefined}>
-          {row.title}
-        </span>
-      }
+      title={row.title}
       eyebrow={
         <span className="flex items-center gap-1.5">
           <span
@@ -112,7 +105,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         <>
           <span className="flex items-center gap-2">
             <Mono className="text-text-3">{row.durationDays} 天</Mono>
-            {bloomTag}
           </span>
           <div className="flex gap-2.5">
             <Button variant="secondary" size="sm" onClick={onOpenTask}>
@@ -133,16 +125,14 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
       }
     >
 
-        {/* Attributes strip：状态→主题→工期→日期→紧急度→重要性；层级与关键词为次要信息，字号小一档 */}
+        {/* Attributes strip：仅保留状态与日期 */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <MetaTag label={t("subtaskDetail.statusLabel")} value={row.completed ? t("subtaskDetail.statusDone") : t("subtaskDetail.statusDoing")} color={row.completed ? T.success : T.error} />
-          {row.topic && <AttrPill icon="类" label={t("subtaskDetail.topic", { topic: row.topic })} color="var(--ink)" />}
-          <MetaTag label={t("subtaskDetail.durationLabel")} value={t("subtaskDetail.durationValue", { count: row.durationDays })} />
+          <MetaTag
+            label={t("subtaskDetail.statusLabel")}
+            value={row.completed ? t("subtaskDetail.statusDone") : t("subtaskDetail.statusDoing")}
+            color={row.completed ? T.success : T.error}
+          />
           {dateRange && <MetaTag label={t("subtaskDetail.dateLabel")} value={dateRange} />}
-          {row.urgency && <AttrPill icon="急" label={t("subtaskDetail.urgency", { value: row.urgency })} color="var(--warning)" />}
-          {row.importance && <AttrPill icon="要" label={t("subtaskDetail.importance", { value: row.importance })} color="var(--text-2)" />}
-          {known ? <ChromaticTag level={level} className="text-2xs" /> : <Tag className="text-2xs">层级未标注</Tag>}
-          {keywords.slice(0, 3).map((k, i) => <AttrPill key={i} icon="词" label={k} color="var(--text-3)" small />)}
         </div>
 
         {/* Description */}
@@ -153,6 +143,24 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
           }
         >
           {row.description || t("subtaskDetail.noDescription")}
+        </div>
+
+        {/* AI 学习 Prompt：搜索无验证资源时作为主要学习入口，有资源时作为补充 */}
+        <div
+          className={
+            "rounded-field border px-3 py-3 " +
+            (hasVerified
+              ? "border-bd-card bg-cream-light"
+              : "border-warning-soft bg-warning-soft")
+          }
+        >
+          <Button
+            variant={copied ? "default" : "app"}
+            size="full"
+            onClick={handleCopyPrompt}
+          >
+            {copied ? t("subtaskDetail.copied") : t("subtaskDetail.copyPrompt")}
+          </Button>
         </div>
 
         {/* 快捷操作：顺延 / 跳过 —— 与列表入口共用同一 mutation、确认弹窗和撤销 */}
@@ -173,33 +181,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
             </div>
           </div>
         )}
-
-        {/* AI 学习 Prompt：搜索无验证资源时作为主要学习入口，有资源时作为补充 */}
-        <div
-          className={
-            "rounded-field border px-3 py-3 " +
-            (hasVerified
-              ? "border-bd-card bg-cream-light"
-              : "border-warning-soft bg-warning-soft")
-          }
-        >
-          <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-chip-sm bg-error-soft px-1.5 py-0.5 font-mono text-micro font-bold tracking-[.06em] text-error">
-              {zh ? "智能" : "AI"}
-            </span>
-            <span className="text-body-sm font-bold text-ink">
-              {hasVerified ? t("subtaskDetail.aiTitleWithRes") : t("subtaskDetail.aiTitleNoRes")}
-            </span>
-          </div>
-          <Button
-            variant={copied ? "default" : "app"}
-            size="full"
-            className="mt-1"
-            onClick={handleCopyPrompt}
-          >
-            {copied ? t("subtaskDetail.copied") : t("subtaskDetail.copyPrompt")}
-          </Button>
-        </div>
 
       <SubtaskResourceSection
         resources={resources}
@@ -222,17 +203,6 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         );
       })()}
     </Modal>
-  );
-}
-
-// 属性小标签：组合 ui Tag（中性底）+ Bloom/语义色文字（签字点③ 2026-09-26，
-// 替代原 color-mix 手写内联标签；薄封装白名单见 rules.md R2）
-function AttrPill({ icon, label, color, small }: { icon: string; label: string; color: string; small?: boolean }) {
-  return (
-    <Tag className={small ? "gap-1 px-1.5 py-px text-2xs" : "gap-1 px-2 py-0.5"}>
-      <span style={{ color }} aria-hidden>{icon}</span>
-      <span>{label}</span>
-    </Tag>
   );
 }
 

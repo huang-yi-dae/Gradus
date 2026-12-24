@@ -22,9 +22,7 @@ interface Props {
   tint?: string;
 }
 
-const TYPE_MARKS = new Map([["course", "课"], ["search", "搜"], ["person", "人"]]);
-
-export function SubtaskResourceCard({ resource, accent, tint }: Props) {
+export function SubtaskResourceCard({ resource }: Props) {
   const { t } = useTranslation();
   const availability = resourceAvailability(resource);
   const url = availability.url;
@@ -38,11 +36,8 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
   const openable = verified || availability.searchOnly;
 
   return (
-    <article className="min-w-0 rounded-field border border-l-4 border-bd-card bg-cream-light p-3" style={{ borderInlineStartColor: accent }}>
+    <article className="min-w-0 rounded-field border border-bd-card bg-cream-light p-3">
       <div className="flex items-start gap-2">
-        <span className="grid size-6 shrink-0 place-items-center rounded-tag bg-card font-mono text-caption font-bold text-ink" style={{ backgroundColor: tint }} aria-hidden="true">
-          {TYPE_MARKS.get(resource.type) ?? "链"}
-        </span>
         <div className="min-w-0 flex-1">
           {openable ? (
             <Button
@@ -79,13 +74,6 @@ export function SubtaskResourceCard({ resource, accent, tint }: Props) {
               <Tag className="rounded-chip-sm px-1.5 py-0.5" style={{ color: freshness.color }}><ResourceIcon name={freshness.icon} /> {freshness.label}</Tag>
             )}
           </div>
-          {(resource.platform || resource.author) && (
-            <p className="mt-1 text-micro text-text-2">
-              {[resource.platform, resource.author && `作者 ${resource.author}`].filter(Boolean).join(" · ")}
-            </p>
-          )}
-          {resource.snippet && <p className="mt-1 line-clamp-2 text-body-sm text-text-2">{resource.snippet}</p>}
-          {!dead && url && <p className="mt-1 truncate font-mono text-micro text-text-2" title={url}>{url}</p>}
           {dead && <p className="mt-1 text-body-sm text-error">{t("subtaskDetail.deadLink")}</p>}
           {ended && <p className="mt-1 text-body-sm text-error">链接能打开，但课程已结课或内容已下架，建议换一个资源。</p>}
           {!resource.url && searchQuery && (

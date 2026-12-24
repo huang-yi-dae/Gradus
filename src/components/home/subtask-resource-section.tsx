@@ -2,7 +2,6 @@
 
 import { BookOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Tag } from "@/components/ui/badge";
 import { BLOOM_CHROMATIC_TINT, bloomChromatic } from "@/lib/design-tokens";
 import { SubtaskResourceCard, type ModalResource } from "./subtask-resource-card";
 
@@ -12,7 +11,7 @@ interface Props {
   level?: number;
 }
 
-export function SubtaskResourceSection({ resources, verifiedCount, level }: Props) {
+export function SubtaskResourceSection({ resources, level }: Props) {
   const { t } = useTranslation();
   if (!resources.length) return null;
 
@@ -28,11 +27,6 @@ export function SubtaskResourceSection({ resources, verifiedCount, level }: Prop
           </span>
           {t("subtaskDetail.recommendedRes")}
         </h3>
-        <Tag className="px-1.5 py-0.5">
-          {verifiedCount > 0
-            ? t("subtaskDetail.verifiedCount", { count: verifiedCount })
-            : t("subtaskDetail.clickToSearch")}
-        </Tag>
       </div>
       {resources.map((resource, index) => (
         <SubtaskResourceCard key={index} resource={resource} accent={accent} tint={tint} />
