@@ -16,85 +16,101 @@ interface Props {
 const formatDay = (value: Date | null) =>
   value ? value.toISOString().slice(0, 10).replace(/-/g, "/") : "未记录";
 
-/** 证书核验页：拿证书上的编号反查「谁、哪个任务、任务详情」。 */
+/** 公开结业证书详情页：展示完成的子阶段个数、深度专注时间、花费天数，以及各子阶段内容。 */
 export function CertificateRecordView({ code, year, record }: Props) {
   const completed = record?.subtasks.filter((line) => line.completed).length ?? 0;
   const total = record?.subtasks.length ?? 0;
+  const totalHours = record
+    ? record.subtasks.reduce(
+        (sum, line) => sum + (line.deepWorkHours ? line.deepWorkHours * Math.max(1, line.durationDays) : 0),
+        0,
+      )
+    : 0;
+  const totalDays = record
+    ? record.totalDays > 0
+      ? record.totalDays
+      : record.subtasks.reduce((sum, line) => sum + Math.max(0, line.durationDays), 0)
+    : 0;
 
-  const rows = record
+  const stats = record
     ? [
-        { label: "持证人", value: record.ownerName },
-        { label: "任务", value: record.taskTitle },
-        { label: "完成进度", value: `${completed} / ${total} 个子阶段` },
-        { label: "开始日期", value: formatDay(record.startDate ?? record.createdAt) },
-        { label: "任务编号", value: record.taskId },
-        { label: "联系方式", value: record.ownerEmailMasked ?? "未公开" },
+        { label: "完成子阶段", value: `${completed} / ${total}` },
+        { label: "深度专注", value: totalHours > 0 ? `${totalHours.toFixed(1)} 小时` : "待记录" },
+        { label: "花费天数", value: totalDays > 0 ? `${totalDays} 天` : "待记录" },
       ]
     : [];
 
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto bg-cream [scrollbar-width:thin]">
-      <header className="border-b border-bd-card bg-card">
-        <div className="mx-auto flex w-[calc(100%_-_44px)] items-center justify-between gap-4 py-3.5 min-[680px]:w-[min(880px,100%_-_80px)]">
-          <Link href="/" className="inline-flex min-w-0 items-center gap-[9px]">
-            <GradusLogo size={22} />
+      <header className="border-b border-bd-check bg-cream">
+        <div className="mx-auto flex w-[calc(100%_-_44px)] items-center justify-between gap-4 py-3 min-[680px]:w-[min(880px,100%_-_80px)]">
+          <Link href="/" className="inline-flex min-w-0 items-center gap-2">
+            <GradusLogo size={24} />
             <b className="truncate font-chromatic text-title-sm font-extrabold tracking-[-.01em] text-ink">拾级</b>
           </Link>
-          <Link href="/" className="shrink-0 text-body-sm text-text-3 transition-colors duration-[.16s] hover:text-ink">
+          <Link href="/" className="shrink-0 text-body-sm text-text-3 transition-colors duration-150 hover:text-ink">
             返回首页
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto w-[calc(100%_-_44px)] max-w-[760px] pt-14 pb-24 min-[680px]:w-[min(760px,100%_-_80px)] min-[680px]:pt-20">
+      <main className="mx-auto w-[calc(100%_-_44px)] max-w-[760px] pt-12 pb-24 min-[680px]:w-[min(760px,100%_-_80px)] min-[680px]:pt-16">
         <Mono className="text-text-3">{`证书编号 ${code.toUpperCase()}`}</Mono>
-        <Heading level={1} spec="page" className="mt-3">
-          {record ? "证书核验通过" : "没有找到这个证书"}
+        <Heading level={1} spec="page" className="mt-3 font-chromatic">
+          {record ? record.taskTitle : "没有找到这个证书"}
         </Heading>
 
         {record ? (
           <>
-            <p className="mt-4 text-body-lg leading-[27px] text-text-2">
-              {record.ownerName} 用「拾级」把「{record.taskTitle}」拆成 {total} 个认知台阶，已完成 {completed} 个。
-              {year ? `证书签发于 ${year} 年。` : ""}
+            <p className="mt-3 text-body text-text-2">
+              持证人：{record.ownerName}
+              {year ? ` · ${year} 年` : ""}
+              {` · 起始于 ${formatDay(record.startDate ?? record.createdAt)}`}
             </p>
 
-            <dl className="mt-8 grid gap-px overflow-hidden rounded-card border border-bd-card bg-bd-card min-[680px]:grid-cols-2">
-              {rows.map((row) => (
-                <div key={row.label} className="bg-card px-4 py-3">
-                  <dt className="text-2xs tracking-[.1em] text-text-3">{row.label}</dt>
-                  <dd className="mt-1 text-body-sm font-medium break-words text-ink">{row.value}</dd>
+            <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-card border border-bd-card bg-bd-card">
+              {stats.map((item) => (
+                <div key={item.label} className="bg-card px-4 py-4">
+                  <dt className="text-caption text-text-3">{item.label}</dt>
+                  <dd className="mt-1 font-chromatic text-title-lg font-extrabold text-ink">{item.value}</dd>
                 </div>
               ))}
             </dl>
 
-            <h2 className="mt-10 text-title-sm font-black text-ink">任务详情</h2>
-            <ol className="mt-4 flex flex-col gap-2">
+            <h2 className="mt-10 font-chromatic text-title-sm font-bold text-ink">
+              子阶段内容（共 {total} 个）
+            </h2>
+            <ol className="mt-4 flex flex-col gap-2.5">
               {record.subtasks.map((line, index) => (
-                <li key={`${line.title}-${index}`} className="flex items-center gap-3 rounded-tile border border-bd-card bg-card px-3.5 py-2.5">
+                <li
+                  key={`${line.title}-${index}`}
+                  className="flex items-start gap-3 rounded-field border border-bd-card bg-card px-4 py-3"
+                >
                   <span
-                    className="grid size-5 flex-none place-items-center rounded-full text-cream"
-                    style={{ background: line.completed ? BLOOM_CHROMATIC[1] : "transparent", border: line.completed ? "none" : "1px solid var(--bd-check)" }}
+                    className="mt-0.5 grid size-5 flex-none place-items-center rounded-full text-cream"
+                    style={{
+                      background: line.completed ? BLOOM_CHROMATIC[1] : "transparent",
+                      border: line.completed ? "none" : "1px solid var(--bd-check)",
+                    }}
                   >
-                    {line.completed ? <Check size={11} strokeWidth={2} /> : null}
+                    {line.completed ? <Check size={12} strokeWidth={2} /> : null}
                   </span>
-                  <span className="min-w-0 flex-1 text-body-sm text-ink">{line.title}</span>
-                  {line.bloomLevel ? (
-                    <span className="flex-none text-2xs text-text-3" style={{ color: BLOOM_CHROMATIC[line.bloomLevel as 1 | 2 | 3 | 4 | 5 | 6] }}>
-                      第 {line.bloomLevel} 阶
-                    </span>
-                  ) : null}
-                  <span className="w-12 flex-none text-right text-2xs text-text-3">{line.durationDays} 天</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-body font-bold text-ink">{line.title}</div>
+                    {line.description ? (
+                      <p className="mt-1 text-body-sm leading-relaxed text-text-2">{line.description}</p>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 font-mono text-caption text-text-3">{line.durationDays} 天</span>
                 </li>
               ))}
             </ol>
           </>
         ) : (
           <div className="mt-8 flex items-start gap-3 rounded-card border border-bd-card bg-card px-4 py-4">
-            <SearchX size={18} className="mt-0.5 flex-none text-text-3" aria-hidden="true" />
+            <SearchX size={18} strokeWidth={2} className="mt-0.5 flex-none text-text-3" aria-hidden="true" />
             <p className="text-body-sm leading-6 text-text-2">
-              这个编号在系统里查不到对应记录。请核对证书上的编号是否完整（形如 GRD-2026-XXXXXX-XXXX-XXXX），
-              或把编号连同截图发到 2014596548@qq.com。
+              这个编号在系统里查不到对应记录。请核对证书上的编号是否完整（形如 GRD-2026-XXXXXX-XXXX-XXXX）。
             </p>
           </div>
         )}

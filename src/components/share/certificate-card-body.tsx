@@ -9,32 +9,57 @@ interface Props {
   completedCount: number;
   totalSubtasks: number;
   deepWorkHours?: number;
-  bloomMax: number | null;
+  totalDays?: number;
   subtasks: Subtask[];
   todayStr: string;
 }
 
 const METRIC_LABEL_STYLE = {
   fontSize: 8.5,
-  letterSpacing: "0.1em",
+  letterSpacing: "0.08em",
   color: CARD.subtle,
 } as const;
 
-/** 结业证书卡片：导出成像的那一张，全部尺寸写死，随视口缩放只靠外层。 */
+function CardLogoMark() {
+  return (
+    <span
+      style={{
+        width: 30,
+        height: 30,
+        borderRadius: 9,
+        background: CARD.paper,
+        border: `1px solid ${CARD.line}`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flex: "none",
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="3" y="22.5" width="13" height="4.8" rx="1.2" fill={CARD.bloom[1]} />
+        <rect x="9.5" y="13.6" width="13" height="4.8" rx="1.2" fill={CARD.bloom[3]} />
+        <rect x="16" y="4.7" width="13" height="4.8" rx="1.2" fill={CARD.bloom[4]} />
+      </svg>
+    </span>
+  );
+}
+
+/** 结业证书卡片：只保留核心指标（完成子阶段 / 深度专注 / 花费天数）与全部子阶段内容，去除多余条文。 */
 export function CertificateCardBody({
   taskTitle,
   code,
   completedCount,
   totalSubtasks,
   deepWorkHours,
-  bloomMax,
+  totalDays,
   subtasks,
   todayStr,
 }: Props) {
-  const preview = subtasks.slice(0, 4);
-  const rest = subtasks.length - preview.length;
-  const levelCounts = [1, 2, 3, 4, 5, 6].map((lvl) => subtasks.filter((s) => s.bloomLevel === lvl).length);
-  const hasBands = levelCounts.some((count) => count > 0);
+  const days =
+    totalDays && totalDays > 0
+      ? totalDays
+      : subtasks.reduce((sum, s) => sum + Math.max(0, s.durationDays ?? 0), 0);
+
   const metrics = [
     {
       label: "完成子阶段",
@@ -47,9 +72,9 @@ export function CertificateCardBody({
       color: CARD.ochre,
     },
     {
-      label: "布鲁姆阶梯",
-      value: bloomMax ? `第 1 至 ${bloomMax} 阶` : "未标注",
-      color: bloomMax ? CARD.bloom[bloomMax as 1 | 2 | 3 | 4 | 5 | 6] : CARD.muted,
+      label: "花费天数",
+      value: days > 0 ? `${days} 天` : "待记录",
+      color: CARD.seal,
     },
   ];
 
@@ -58,7 +83,7 @@ export function CertificateCardBody({
       <header
         style={{
           display: "flex",
-          alignItems: "flex-start",
+          alignItems: "center",
           justifyContent: "space-between",
           gap: 10,
           padding: "18px 22px 0",
@@ -66,32 +91,14 @@ export function CertificateCardBody({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-          <span
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 9,
-              background: CARD.ink,
-              color: CARD.paper,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 14,
-              fontWeight: 800,
-            }}
-          >
-            级
-          </span>
-          <div>
-            <div style={{ fontSize: 11, letterSpacing: "0.16em", fontWeight: 700, color: CARD.muted }}>
-              GRADUS · 拾级
-            </div>
-            <div style={{ fontSize: 9, color: CARD.subtle, marginTop: 2 }}>布鲁姆认知阶梯自学规划</div>
+          <CardLogoMark />
+          <div style={{ fontSize: 12, letterSpacing: "0.14em", fontWeight: 800, color: CARD.ink }}>
+            拾级 · GRADUS
           </div>
         </div>
         {code ? (
           <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 8, letterSpacing: "0.1em", color: CARD.subtle }}>证书编号</div>
+            <div style={{ fontSize: 8, letterSpacing: "0.08em", color: CARD.subtle }}>证书编号</div>
             <div
               style={{
                 marginTop: 2,
@@ -107,36 +114,17 @@ export function CertificateCardBody({
         ) : null}
       </header>
 
-      <div style={{ flex: 1, padding: "18px 22px 0", position: "relative" }}>
-        <span
-          style={{
-            display: "inline-block",
-            padding: "4px 9px",
-            borderRadius: 999,
-            border: `1px solid ${CARD.accent}`,
-            background: CARD.accentSoft,
-            color: CARD.accentInk,
-            fontSize: 9.5,
-            fontWeight: 700,
-            letterSpacing: "0.04em",
-          }}
-        >
-          认知阶梯通关结业认证
-        </span>
-
+      <div style={{ flex: 1, padding: "16px 22px 0", position: "relative" }}>
         <div
           style={{
-            marginTop: 12,
             fontSize: 21,
             lineHeight: 1.35,
             fontWeight: 800,
             letterSpacing: "-0.01em",
+            color: CARD.ink,
           }}
         >
           「{taskTitle || "自主学习规划"}」
-        </div>
-        <div style={{ marginTop: 6, fontSize: 10.5, color: CARD.muted, lineHeight: 1.6 }}>
-          全部子阶段均已通关，按认知阶梯逐级攀登完成
         </div>
 
         <div
@@ -167,16 +155,19 @@ export function CertificateCardBody({
           ))}
         </div>
 
-        {preview.length ? (
+        {subtasks.length > 0 ? (
           <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 9, letterSpacing: "0.1em", color: CARD.subtle }}>攀登轨迹</div>
-            <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 5 }}>
-              {preview.map((task) => (
-                <div key={task.id} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ fontSize: 9, letterSpacing: "0.08em", color: CARD.subtle }}>
+              共 {subtasks.length} 个子阶段
+            </div>
+            <div style={{ marginTop: 7, display: "flex", flexDirection: "column", gap: 6 }}>
+              {subtasks.map((task) => (
+                <div key={task.id} style={{ display: "flex", alignItems: "flex-start", gap: 7 }}>
                   <span
                     style={{
                       width: 14,
                       height: 14,
+                      marginTop: 1,
                       borderRadius: 999,
                       flex: "none",
                       display: "flex",
@@ -189,54 +180,35 @@ export function CertificateCardBody({
                   >
                     {task.completed ? <Check size={9} strokeWidth={2} /> : null}
                   </span>
-                  <span
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      fontSize: 11,
-                      color: task.completed ? CARD.ink : CARD.muted,
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {task.title}
-                  </span>
-                  <span style={{ fontSize: 9.5, color: CARD.subtle, flex: "none" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: task.completed ? CARD.ink : CARD.muted,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {task.title}
+                    </div>
+                    {task.description ? (
+                      <div
+                        style={{
+                          marginTop: 2,
+                          fontSize: 9.5,
+                          color: CARD.subtle,
+                          lineHeight: 1.45,
+                        }}
+                      >
+                        {task.description}
+                      </div>
+                    ) : null}
+                  </div>
+                  <span style={{ fontSize: 9.5, color: CARD.subtle, flex: "none", marginTop: 1 }}>
                     {task.durationDays} 天
                   </span>
                 </div>
               ))}
-            </div>
-            {rest > 0 ? (
-              <div style={{ marginTop: 6, fontSize: 9.5, color: CARD.subtle }}>
-                及其他 {rest} 个渐进认知阶段全部通关
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {hasBands ? (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ fontSize: 9, letterSpacing: "0.1em", color: CARD.subtle }}>六阶时间色谱</div>
-            <div style={{ marginTop: 7, display: "flex", gap: 4 }}>
-              {levelCounts.map((count, index) => {
-                const level = (index + 1) as 1 | 2 | 3 | 4 | 5 | 6;
-                return (
-                  <div key={level} style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        height: 6,
-                        borderRadius: 999,
-                        background: count > 0 ? CARD.bloom[level] : CARD.line,
-                      }}
-                    />
-                    <div style={{ marginTop: 4, fontSize: 8, textAlign: "center", color: CARD.subtle }}>
-                      {count > 0 ? `第 ${level} 阶 · ${count}` : `第 ${level} 阶`}
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         ) : null}
@@ -244,27 +216,24 @@ export function CertificateCardBody({
 
       <footer
         style={{
-          marginTop: 14,
-          padding: "12px 22px 18px",
+          marginTop: 16,
+          padding: "12px 22px 16px",
           borderTop: `1px solid ${CARD.line}`,
           display: "flex",
-          alignItems: "flex-end",
+          alignItems: "center",
           justifyContent: "space-between",
           gap: 10,
           position: "relative",
         }}
       >
         <div>
-          <div style={{ fontSize: 9, letterSpacing: "0.08em", color: CARD.subtle }}>认证日期</div>
+          <div style={{ fontSize: 9, letterSpacing: "0.08em", color: CARD.subtle }}>结业日期</div>
           <div style={{ marginTop: 3, fontSize: 11, fontWeight: 700, color: CARD.ink }}>{todayStr}</div>
-          <div style={{ marginTop: 6, fontSize: 8.5, color: CARD.jade, lineHeight: 1.5 }}>
-            通过「拾级」布鲁姆认知阶梯抗编造核查
-          </div>
         </div>
         <div
           style={{
-            width: 64,
-            height: 64,
+            width: 56,
+            height: 56,
             borderRadius: 999,
             border: `2px solid ${CARD.seal}`,
             color: CARD.seal,
@@ -277,8 +246,8 @@ export function CertificateCardBody({
             flex: "none",
           }}
         >
-          <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.06em" }}>拾级认证</span>
-          <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: "0.16em" }}>MASTER</span>
+          <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.06em" }}>拾级结业</span>
+          <span style={{ fontSize: 7.5, fontWeight: 700, letterSpacing: "0.14em" }}>GRADUS</span>
         </div>
       </footer>
     </>

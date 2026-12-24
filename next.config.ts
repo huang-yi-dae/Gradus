@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
         destination: "/app?view=plans",
         permanent: true,
       },
+      // 结业证书短链：/c/GRD-... 直接跳转公开证书详情页
+      {
+        source: "/c/:code",
+        destination: "/certificate/:code",
+        permanent: false,
+      },
     ];
   },
   // RFC1918 LAN ranges + localhost for `next dev` HMR over Wi-Fi.

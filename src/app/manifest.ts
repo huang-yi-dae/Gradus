@@ -13,13 +13,13 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       {
         // ?v= 与 layout.tsx 的图标版本号保持一致：换标识时一起改，否则 PWA 图标仍是旧的
-        src: "/icon.svg?v=brand-v3",
+        src: "/icon.svg?v=brand-v4",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",
       },
       {
-        src: "/icon.svg?v=brand-v3",
+        src: "/icon.svg?v=brand-v4",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "maskable",

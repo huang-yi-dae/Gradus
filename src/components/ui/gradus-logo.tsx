@@ -2,7 +2,7 @@
 
 import { useChinese } from "@/components/i18n/use-chinese";
 
-import { T } from "@/lib/design-tokens";
+import { BLOOM_CHROMATIC } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 
 interface GradusLogoProps {
@@ -13,28 +13,23 @@ interface GradusLogoProps {
   showText?: boolean;
   /** 字标类名（字号/颜色由调用方给） */
   textClassName?: string;
-  /** 深色底反白：标识下两级改用反白，顶点仍是朱红 */
+  /** 保留接口兼容：三色时间色谱在浅色与深色背景均具备良好辨识度 */
   onDark?: boolean;
 }
 
 /**
  * 拾级 Gradus 品牌标识（浮阶登顶 · Floating Steps）。
  *
- * 三层水平错落攀升的踏步：下阶浅墨、中阶浓墨（深底反白）、顶阶朱红，
- * 呼应「拾级而上」的认知阶梯与甘特时间条语义。
- *
- * 全站只有这一个品牌定义：落地页 nav / 页脚、应用内顶栏、独立路由品牌栏、
- * 达成弹窗与流水线弹层都复用它。
+ * 三层水平错落攀升的踏步，直接取自六色时间色谱（L1 青苔绿 → L3 赭 → L4 朱砂），
+ * 在纯白、暖米白与墨黑暗面背景下均保持温润统一。
  */
 export function GradusLogo({
   size = 22,
   className,
   showText = false,
   textClassName,
-  onDark = false,
 }: GradusLogoProps) {
   const zh = useChinese();
-  const base = onDark ? T.onDark : T.ink;
 
   return (
     <span
@@ -51,9 +46,9 @@ export function GradusLogo({
         className="shrink-0"
         aria-hidden="true"
       >
-        <rect x="3" y="22.5" width="13" height="4.8" rx="1.2" fill={base} fillOpacity={0.35} />
-        <rect x="9.5" y="13.6" width="13" height="4.8" rx="1.2" fill={base} />
-        <rect x="16" y="4.7" width="13" height="4.8" rx="1.2" fill={T.error} />
+        <rect x="3" y="22.5" width="13" height="4.8" rx="1.2" fill={BLOOM_CHROMATIC[1]} />
+        <rect x="9.5" y="13.6" width="13" height="4.8" rx="1.2" fill={BLOOM_CHROMATIC[3]} />
+        <rect x="16" y="4.7" width="13" height="4.8" rx="1.2" fill={BLOOM_CHROMATIC[4]} />
       </svg>
       {showText ? (
         <span className={cn("flex items-baseline gap-2.5", textClassName)}>

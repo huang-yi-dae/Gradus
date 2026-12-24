@@ -1,10 +1,8 @@
 "use client";
 
-import { useChinese } from "@/components/i18n/use-chinese";
-
 import React, { useState, useRef, useCallback } from "react";
 import { toPng, toBlob } from "html-to-image";
-import { Download, Copy, Check, Share2, Award, BarChart3, X } from "lucide-react";
+import { Download, Copy, Check, Share2, CalendarDays, BarChart3, Link2, X } from "lucide-react";
 import type { Subtask } from "@/lib/db/schema";
 import type { Level } from "@/lib/growth";
 import { buildCertificateCode } from "@/lib/certificate/code";
@@ -51,29 +49,24 @@ interface ShareCardModalProps {
   data: ShareData;
 }
 
-const TABS = [
-  { key: "certificate", label: "结业证书", icon: Award },
+const REPORT_TABS = [
+  { key: "daily_report", label: "学习日报", icon: CalendarDays },
   { key: "weekly_report", label: "学习周报", icon: BarChart3 },
 ] as const;
 
 export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalProps) {
-  const zh = useChinese();
-  const [activeTab, setActiveTab] = useState<"certificate" | "weekly_report">(
-    data.type === "certificate" ? "certificate" : "weekly_report"
-  );
+  const isCertificate = data.type === "certificate";
+  const [reportPeriod, setReportPeriod] = useState<"daily_report" | "weekly_report">("weekly_report");
   const [copying, setCopying] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const subtasks = data.subtasks || [];
   const completedCount = data.completedSubtasksCount ?? subtasks.filter((s) => s.completed).length;
   const totalSubtasks = data.totalSubtasksCount ?? (subtasks.length || completedCount || 1);
-  const bloomLevels = subtasks
-    .map((s) => s.bloomLevel)
-    .filter((l): l is number => typeof l === "number" && l >= 1 && l <= 6);
-  const bloomMax = bloomLevels.length ? Math.max(...bloomLevels) : null;
   const bloomRows: BloomRow[] = [6, 5, 4, 3, 2, 1]
     .map((lvl) => {
       const at = subtasks.filter((s) => s.bloomLevel === lvl);
@@ -91,6 +84,18 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
     month: "2-digit",
     day: "2-digit",
   });
+
+  const handleCopyLink = useCallback(async () => {
+    if (!certCode || typeof window === "undefined") return;
+    const url = `${window.location.origin}/c/${encodeURIComponent(certCode)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setErrorMsg("复制链接失败，请手动复制地址");
+    }
+  }, [certCode]);
 
   const handleCopyImage = useCallback(async () => {
     if (!cardRef.current) return;
@@ -121,9 +126,10 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
     try {
       const dataUrl = await toPng(cardRef.current, { pixelRatio: 3, cacheBust: true });
       const link = document.createElement("a");
-      link.download =
-        activeTab === "certificate"
-          ? `拾级_结业证书_${data.taskTitle || "自主学习"}.png`
+      link.download = isCertificate
+        ? `拾级_结业证书_${data.taskTitle || "自主学习"}.png`
+        : reportPeriod === "daily_report"
+          ? `拾级_学习日报_${todayStr.replace(/\//g, "-")}.png`
           : `拾级_学习周报_${todayStr.replace(/\//g, "-")}.png`;
       link.href = dataUrl;
       link.click();
@@ -133,70 +139,73 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
     } finally {
       setDownloading(false);
     }
-  }, [activeTab, data.taskTitle, todayStr]);
+  }, [isCertificate, reportPeriod, data.taskTitle, todayStr]);
 
   return (
     <Modal
       open={isOpen}
       onClose={onClose}
       layer="milestone"
-      width="min(700px, 94vw)"
-      title="成就海报 & 结业证书生成器"
+      width="min(460px, 94vw)"
+      title={isCertificate ? "结业证书" : reportPeriod === "daily_report" ? "学习日报" : "学习周报"}
       icon={
         <span className="grid size-8 flex-none place-items-center rounded-icon bg-ink text-cream">
-          <Share2 size={15} aria-hidden="true" />
+          <Share2 size={15} strokeWidth={2} aria-hidden="true" />
         </span>
       }
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0"
       footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <span className="text-2xs text-text-3">
-            {copiedSuccess
-              ? "已复制到剪贴板，去粘贴发送吧"
-              : zh
-                ? "复制图片后，可以粘贴到小红书、微信等应用。"
-                : "复制后可直接粘贴到社交应用。"}
+            {copiedLink ? "已复制短链" : copiedSuccess ? "已复制到剪贴板" : ""}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isCertificate && certCode ? (
+              <Button variant="outline" size="sm" onClick={handleCopyLink}>
+                {copiedLink ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Link2 size={14} strokeWidth={2} aria-hidden="true" />}
+                {copiedLink ? "已复制短链" : "复制短链"}
+              </Button>
+            ) : null}
             <Button variant="outline" size="sm" onClick={handleCopyImage} disabled={copying}>
-              {copiedSuccess ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              {copying ? "生成中…" : "复制海报图片"}
+              {copiedSuccess ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Copy size={14} strokeWidth={2} aria-hidden="true" />}
+              {copying ? "生成中…" : "复制图片"}
             </Button>
             <Button variant="app" size="sm" onClick={handleDownloadImage} disabled={downloading}>
-              <Download size={14} aria-hidden="true" />
+              <Download size={14} strokeWidth={2} aria-hidden="true" />
               {downloading ? "正在导出…" : "下载高清图片"}
             </Button>
           </div>
         </div>
       }
     >
-      <div className="flex flex-none items-center justify-between gap-3 border-b border-bd-card bg-cream-light px-5 py-2.5">
-        <div className="inline-flex items-center gap-1 rounded-tag border border-bd-card bg-card p-0.5">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={
-                  active
-                    ? "inline-flex items-center gap-1 rounded-tile bg-ink px-2.5 py-1 text-2xs font-bold text-cream"
-                    : "inline-flex items-center gap-1 rounded-tile px-2.5 py-1 text-2xs font-bold text-text-2 transition-colors hover:text-ink"
-                }
-              >
-                <Icon size={12} aria-hidden="true" />
-                {tab.label}
-              </button>
-            );
-          })}
+      {!isCertificate && (
+        <div className="flex flex-none items-center justify-center border-b border-bd-card bg-cream-light px-4 py-2">
+          <div className="inline-flex items-center gap-1 rounded-tag border border-bd-card bg-card p-0.5">
+            {REPORT_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = reportPeriod === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setReportPeriod(tab.key)}
+                  className={
+                    active
+                      ? "inline-flex items-center gap-1 rounded-tile bg-ink px-3 py-1 text-2xs font-bold text-cream"
+                      : "inline-flex items-center gap-1 rounded-tile px-3 py-1 text-2xs font-bold text-text-2 transition-colors hover:text-ink"
+                  }
+                >
+                  <Icon size={12} strokeWidth={2} aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <span className="text-2xs text-text-3">一键生成长图 · 适配小红书 / 朋友圈</span>
-      </div>
+      )}
 
-      <div className="flex min-h-0 flex-1 justify-center overflow-y-auto bg-cream px-5 py-6 [scrollbar-width:thin]">
-        <div ref={cardRef} style={CARD_SURFACE_STYLE}>
+      <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto bg-cream px-3 py-4 [scrollbar-width:thin]">
+        <div ref={cardRef} style={{ ...CARD_SURFACE_STYLE, width: "100%", maxWidth: 400, minHeight: "auto" }}>
           <div
             aria-hidden="true"
             style={{
@@ -207,25 +216,28 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
               pointerEvents: "none",
             }}
           />
-          {activeTab === "certificate" ? (
+          {isCertificate ? (
             <CertificateCardBody
               taskTitle={data.taskTitle || ""}
               code={certCode}
               completedCount={completedCount}
               totalSubtasks={totalSubtasks}
               deepWorkHours={data.deepWorkHours}
-              bloomMax={bloomMax}
+              totalDays={data.totalDays}
               subtasks={subtasks}
               todayStr={todayStr}
             />
           ) : (
             <WeeklyReportCardBody
-              streakDays={data.stats?.streak ?? data.streakDays ?? 0}
+              period={reportPeriod === "daily_report" ? "daily" : "weekly"}
+              todayCount={data.stats?.todayCount ?? 0}
               weekCount={data.stats?.weekCount ?? 0}
+              streakDays={data.stats?.streak ?? data.streakDays ?? 0}
               totalCompleted={data.stats?.totalCompleted ?? completedCount}
               level={data.level}
               bloomRows={bloomRows}
-              quote={data.quote}
+              recentTasks={data.recentTasks}
+              todayStr={todayStr}
             />
           )}
         </div>

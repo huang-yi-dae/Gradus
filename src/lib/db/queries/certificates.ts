@@ -10,8 +10,10 @@ import type { CertificateCodeParts } from "@/lib/certificate/code";
 
 export interface CertificateSubtaskLine {
   title: string;
+  description: string | null;
   completed: boolean;
   durationDays: number;
+  deepWorkHours: number | null;
   bloomLevel: number | null;
 }
 
@@ -65,8 +67,10 @@ export async function findCertificateByCode(parts: CertificateCodeParts): Promis
   const lines = await db
     .select({
       title: subtasks.title,
+      description: subtasks.description,
       completed: subtasks.completed,
       durationDays: subtasks.durationDays,
+      deepWorkHours: subtasks.deepWorkHours,
       bloomLevel: subtasks.bloomLevel,
     })
     .from(subtasks)

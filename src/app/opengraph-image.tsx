@@ -23,22 +23,23 @@ const LEVELS = [
 /** 语义 Token（与落地页同一套：cream / ink / text-3 / bd-card / error） */
 const TOKEN = {
   cream: '#F5F2EA',
+  soft: '#FAF8F3',
   card: '#FFFFFF',
   line: '#E6E1D3',
   ink: '#111111',
   subtle: '#6E6B62',
-  error: '#A8331B',
+  error: '#D84C32',
 };
 
 /**
- * 品牌标识：浮阶登顶（Floating Steps）——三层水平错落攀升踏步（浅墨 → 浓墨 → 朱红），
+ * 品牌标识：浮阶登顶（Floating Steps）——取自时间色谱（青苔绿 → 赭 → 朱砂），
  * 与应用内顶栏、落地页、浏览器标签页图标同一套。
  */
 const brandMark = (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 112 }}>
-    <div style={{ width: 64, height: 22, borderRadius: 6, background: TOKEN.error, marginLeft: 48 }} />
-    <div style={{ width: 64, height: 22, borderRadius: 6, background: TOKEN.ink, marginLeft: 24 }} />
-    <div style={{ width: 64, height: 22, borderRadius: 6, background: 'rgba(17,17,17,0.35)', marginLeft: 0 }} />
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: '#D84C32', marginLeft: 48 }} />
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: '#CC8438', marginLeft: 24 }} />
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: '#789888', marginLeft: 0 }} />
   </div>
 );
 
@@ -63,7 +64,7 @@ export default function Image() {
               width: 168,
               height: 168,
               borderRadius: 40,
-              background: TOKEN.card,
+              background: TOKEN.soft,
               border: `1px solid ${TOKEN.line}`,
               display: 'flex',
               alignItems: 'center',
