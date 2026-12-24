@@ -2,8 +2,11 @@
 
 import { useChinese } from "@/components/i18n/use-chinese";
 
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { AiPill } from "@/components/ui/ai-pill";
+import { getNotesSnapshot, hydrateNotesStore } from "@/features/notes/store";
+import { formatPlanAsMarkdown } from "@/lib/export/plan-markdown";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { parseTaskTags } from "@/lib/task-tags";
 import { BrandBackLink } from "./brand-back-link";
@@ -85,6 +88,29 @@ export function TaskDetailScreen({
     .filter(Boolean)
     .join(" · ");
 
+  const handleExportMarkdown = async () => {
+    hydrateNotesStore();
+    const notesMap = getNotesSnapshot();
+    const notesBySubtaskId: Record<string, string> = {};
+    for (const [id, entry] of Object.entries(notesMap)) {
+      if (entry?.text) notesBySubtaskId[id] = entry.text;
+    }
+    const md = formatPlanAsMarkdown(task, views, notesBySubtaskId);
+    try {
+      await navigator.clipboard.writeText(md);
+      toast.success("已复制 Markdown 计划（含学习笔记），可直接粘贴到 Obsidian / Notion");
+    } catch {
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${task.title.replace(/[\\/:*?"<>|]/g, "_")}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("已下载 Markdown 计划文件");
+    }
+  };
+
   return (
     <BrandPageShell railLabel="学习计划库" railHref="/app?view=plans">
       <BrandBackLink href="/app?view=plans">返回我的任务</BrandBackLink>
@@ -107,6 +133,7 @@ export function TaskDetailScreen({
             title={task.title}
             meta={meta}
             levels={levels}
+            onExportMarkdown={handleExportMarkdown}
             onMarkDone={onMarkDone}
             onReopen={onReopen}
             readOnly={readOnly}

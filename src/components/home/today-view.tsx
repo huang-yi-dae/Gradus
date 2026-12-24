@@ -75,6 +75,7 @@ export function TodayView(props: Props) {
           <TodayIntro
             stats={stats}
             metrics={metrics}
+            rows={allRows}
             narrow={narrow}
           />
 

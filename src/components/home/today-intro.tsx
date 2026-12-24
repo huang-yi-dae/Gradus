@@ -13,16 +13,19 @@ import { T } from "@/lib/design-tokens";
 import { cn } from "@/utils/utils";
 import { AchievementPanel } from "./achievement-panel";
 import { PlanSpectrum } from "./plan-spectrum";
+import { StudyHeatmap } from "./study-heatmap";
+import type { SubtaskWithTask } from "@/lib/api/tasks";
 import type { TodayMetrics } from "./today-metrics";
 import type { UserStats } from "./use-user-stats";
 
 interface Props {
   stats: UserStats | null;
   metrics: TodayMetrics;
+  rows?: SubtaskWithTask[];
   narrow: boolean;
 }
 
-export function TodayIntro({ stats, metrics, narrow }: Props) {
+export function TodayIntro({ stats, metrics, rows = [], narrow }: Props) {
   const zh = useChinese();
   return (
     <section
@@ -55,6 +58,7 @@ export function TodayIntro({ stats, metrics, narrow }: Props) {
         </div>
       </div>
 
+      <StudyHeatmap rows={rows} />
     </section>
   );
 }

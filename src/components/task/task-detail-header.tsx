@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, RotateCcw, Sparkles } from "lucide-react";
+import { Check, FileDown, RotateCcw, Sparkles } from "lucide-react";
 import { useChinese } from "@/components/i18n/use-chinese";
 import { Badge, Tag } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,6 +17,7 @@ interface TaskDetailHeaderProps {
   meta: string;
   /** 任务涵盖的认知层级（1–6），用于展示时间色谱色轨 */
   levels?: number[];
+  onExportMarkdown?: () => void;
   onMarkDone: () => void;
   onReopen: () => void;
   readOnly?: boolean;
@@ -38,6 +39,7 @@ export function TaskDetailHeader({
   title,
   meta,
   levels,
+  onExportMarkdown,
   onMarkDone,
   onReopen,
   readOnly = false,
@@ -66,7 +68,19 @@ export function TaskDetailHeader({
         <Mono className="mt-2 block break-words text-caption text-text-2">{meta}</Mono>
       </div>
 
-      <div className="flex flex-none items-center gap-2.5 max-lg:w-full max-lg:justify-stretch">
+      <div className="flex flex-none flex-wrap items-center gap-2.5 max-lg:w-full max-lg:justify-stretch">
+        {onExportMarkdown && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onExportMarkdown}
+            title="复制计划与学习笔记为 Markdown（适配 Obsidian / Notion）"
+            className="rounded-field max-lg:flex-1"
+          >
+            <FileDown size={14} strokeWidth={2} aria-hidden="true" />
+            导出 MD
+          </Button>
+        )}
         {readOnly ? (
           <Tag className="px-3 py-1.5 text-body-sm">
             {zh ? "已归档 · 只读" : "Archived · Read only"}
