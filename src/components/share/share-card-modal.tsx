@@ -87,13 +87,13 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
 
   const handleCopyLink = useCallback(async () => {
     if (!certCode || typeof window === "undefined") return;
-    const url = `${window.location.origin}/c/${encodeURIComponent(certCode)}`;
+    const url = `${window.location.origin}/certificate/${encodeURIComponent(certCode)}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
     } catch {
-      setErrorMsg("复制链接失败，请手动复制地址");
+      setErrorMsg("复制分享链接失败，请手动复制地址");
     }
   }, [certCode]);
 
@@ -157,13 +157,13 @@ export function ShareCardModal({ isOpen = true, onClose, data }: ShareCardModalP
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <span className="text-2xs text-text-3">
-            {copiedLink ? "已复制短链" : copiedSuccess ? "已复制到剪贴板" : ""}
+            {copiedLink ? "已复制分享链接" : copiedSuccess ? "已复制到剪贴板" : ""}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {isCertificate && certCode ? (
               <Button variant="outline" size="sm" onClick={handleCopyLink}>
                 {copiedLink ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Link2 size={14} strokeWidth={2} aria-hidden="true" />}
-                {copiedLink ? "已复制短链" : "复制短链"}
+                {copiedLink ? "已复制分享链接" : "复制分享链接"}
               </Button>
             ) : null}
             <Button variant="outline" size="sm" onClick={handleCopyImage} disabled={copying}>

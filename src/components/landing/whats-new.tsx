@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 
 import { Band, bandHeadingClass } from "./band";
@@ -124,11 +126,18 @@ const FEED = [
   },
 ] as const;
 
+const INITIAL_VISIBLE = 10;
+const LOAD_MORE_STEP = 10;
+
 /**
  * 3 · What's New —— 《品牌与产品设计说明》§2.3
- * 左侧更新列表（版心 1fr 列，顶边一条细描边分隔行）+ 右侧 400px 深色开源卡。
+ * 默认最多展示最近 10 条更新，点击「加载更多」按需展开其余历史记录。
  */
 export function LandingWhatsNew() {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const visibleFeed = FEED.slice(0, visibleCount);
+  const remaining = Math.max(0, FEED.length - visibleCount);
+
   return (
     <Band id="sec-whatsnew">
       <BandWrap layout="split">
@@ -137,10 +146,22 @@ export function LandingWhatsNew() {
             最近更新了什么
           </Heading>
           <ul className="border-t border-bd-card">
-            {FEED.map((item) => (
+            {visibleFeed.map((item) => (
               <FeedItem key={item.title} {...item} />
             ))}
           </ul>
+          {remaining > 0 && (
+            <div className="mt-5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-field"
+                onClick={() => setVisibleCount((c) => c + LOAD_MORE_STEP)}
+              >
+                加载更多（还有 {remaining} 条）
+              </Button>
+            </div>
+          )}
         </div>
 
         <GithubCard />
