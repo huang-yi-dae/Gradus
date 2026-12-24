@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Check, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Mono } from "@/components/ui/eyebrow";
 import { bloomChromatic } from "@/lib/design-tokens";
+import { isDemoTaskId } from "@/features/demo/demo-task";
 import { toggleSubtaskMutation } from "@/features/tasks/mutations";
 import {
+  extendFocus,
   getFocusSnapshot,
   getServerFocusSnapshot,
   hydrateFocusStore,
@@ -54,6 +58,8 @@ function playGentleBell(): void {
  * 支持展开态（完整控制 + 15/25/45m 预设）与迷你胶囊态（避免遮挡底部色带或移动端悬浮入口）。
  */
 export function FocusTimerBar() {
+  const pathname = usePathname();
+  const inWorkspace = Boolean(pathname && (pathname.startsWith("/app") || pathname.startsWith("/task/")));
   const snap = useSyncExternalStore(subscribeFocus, getFocusSnapshot, getServerFocusSnapshot);
   const [minimized, setMinimized] = useState(false);
 
@@ -74,15 +80,15 @@ export function FocusTimerBar() {
   }, [snap.running]);
 
   useEffect(() => {
-    if (!snap.target || !snap.running) return;
+    if (!inWorkspace || !snap.target || !snap.running) return;
     const prev = document.title;
     document.title = `${formatClock(snap.remainingSec)} · ${snap.target.title} | Gradus`;
     return () => {
       document.title = prev;
     };
-  }, [snap.target, snap.running, snap.remainingSec]);
+  }, [inWorkspace, snap.target, snap.running, snap.remainingSec]);
 
-  if (!snap.target) return null;
+  if (!inWorkspace || !snap.target) return null;
 
   const target = snap.target;
   const activeMinutes = Math.round(snap.durationSec / 60);
@@ -159,7 +165,17 @@ export function FocusTimerBar() {
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-bold text-on-dark">{target.title}</p>
+              {isDemoTaskId(target.taskId) ? (
+                <p className="truncate text-body font-bold text-on-dark">{target.title}</p>
+              ) : (
+                <Link
+                  href={`/task/${target.taskId}`}
+                  title="查看该任务完整详情"
+                  className="block truncate text-body font-bold text-on-dark transition-colors hover:text-accent"
+                >
+                  {target.title}
+                </Link>
+              )}
               <div className="mt-0.5 hidden items-center gap-1.5 sm:flex">
                 {PRESETS.map((m) => (
                   <button
@@ -175,6 +191,14 @@ export function FocusTimerBar() {
                     {m}m
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => extendFocus(5)}
+                  title="延长 5 分钟专注"
+                  className="rounded-chip-sm border border-bd-dark px-1.5 py-0.5 font-mono text-2xs text-on-dark-2 transition-colors hover:border-accent hover:text-accent"
+                >
+                  +5m
+                </button>
               </div>
             </div>
           </div>

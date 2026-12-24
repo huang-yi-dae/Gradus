@@ -170,6 +170,21 @@ export function resetFocus(now = Date.now()): void {
   emit();
 }
 
+/** 处于心流状态或倒计时结束时，快速延长指定分钟数并保持/恢复计时 */
+export function extendFocus(minutes = 5, now = Date.now()): void {
+  const cur = commitElapsed(normalizeDay(snapshot, now), now);
+  if (!cur.target) return;
+  const deltaSec = Math.max(1, Math.round(minutes)) * 60;
+  snapshot = {
+    ...cur,
+    durationSec: cur.durationSec + deltaSec,
+    remainingSec: cur.remainingSec + deltaSec,
+    running: true,
+    startedAt: now,
+  };
+  emit();
+}
+
 export function tickFocus(now = Date.now()): { finished: boolean } {
   const cur = normalizeDay(snapshot, now);
   if (!cur.running || cur.startedAt === null) return { finished: false };

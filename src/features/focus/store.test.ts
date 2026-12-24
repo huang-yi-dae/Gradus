@@ -1,6 +1,7 @@
 import { describe, expect, test, beforeEach } from "bun:test";
 import {
   __resetFocusStoreForTests,
+  extendFocus,
   getFocusSnapshot,
   resetFocus,
   setFocusPreset,
@@ -63,5 +64,17 @@ describe("focus timer store", () => {
     stopFocus(t0 + 35_000);
     expect(getFocusSnapshot().target).toBeNull();
     expect(getFocusSnapshot().completedTodaySec).toBe(30);
+  });
+
+  test("心流延长 +5m 会累加剩余与总时长并自动恢复计时", () => {
+    startFocus(TARGET, 1, t0);
+    tickFocus(t0 + 60_000);
+    expect(getFocusSnapshot().remainingSec).toBe(0);
+    expect(getFocusSnapshot().running).toBe(false);
+
+    extendFocus(5, t0 + 65_000);
+    expect(getFocusSnapshot().running).toBe(true);
+    expect(getFocusSnapshot().remainingSec).toBe(300);
+    expect(getFocusSnapshot().durationSec).toBe(360);
   });
 });
