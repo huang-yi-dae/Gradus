@@ -31,14 +31,14 @@ const TOKEN = {
 };
 
 /**
- * 品牌标识：三级台阶（顶点朱红）——与应用内顶栏、落地页同一套。
- * 用 div 直接画，不嵌 base64 位图：换标识不用重新生成 PNG。
+ * 品牌标识：浮阶登顶（Floating Steps）——三层水平错落攀升踏步（浅墨 → 浓墨 → 朱红），
+ * 与应用内顶栏、落地页、浏览器标签页图标同一套。
  */
 const brandMark = (
-  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-    <div style={{ width: 28, height: 38, background: TOKEN.ink }} />
-    <div style={{ width: 28, height: 79, background: TOKEN.ink }} />
-    <div style={{ width: 28, height: 120, background: TOKEN.error }} />
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 112 }}>
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: TOKEN.error, marginLeft: 48 }} />
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: TOKEN.ink, marginLeft: 24 }} />
+    <div style={{ width: 64, height: 22, borderRadius: 6, background: 'rgba(17,17,17,0.35)', marginLeft: 0 }} />
   </div>
 );
 
