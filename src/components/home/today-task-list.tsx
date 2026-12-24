@@ -15,6 +15,7 @@ import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { TodayListEmpty } from "./today-list-empty";
 import { TodayFocusBanner } from "./today-focus-banner";
+import { TodayReviewCard } from "./today-review-card";
 import { TodayRouteList } from "./today-route-list";
 import type { TimelineSection } from "./timeline-sections";
 import type { TodayMetrics } from "./today-metrics";
@@ -23,6 +24,7 @@ import type { SubtaskScrollRequest } from "./use-home-overlays";
 interface Props {
   section: TimelineSection;
   laterSections: TimelineSection[];
+  allRows?: SubtaskWithTask[];
   scrollRequest: SubtaskScrollRequest | null;
   metrics: TodayMetrics;
   showOnlyPending: boolean;
@@ -48,12 +50,13 @@ const tabClass = (active: boolean) =>
   );
 
 export function TodayTaskList({
-  section, laterSections, scrollRequest, metrics, showOnlyPending, selectedTag, totalRowCount,
+  section, laterSections, allRows, scrollRequest, metrics, showOnlyPending, selectedTag, totalRowCount,
   onToggleFilterPending, onClearTag, onOpen, onSelect, onToggle, onSkip, onPostpone,
   activeSubtaskId, focusedTaskId, highlightedSubtaskId, onOpenReport,
 }: Props) {
   const { t } = useTranslation();
   const rows = section.rows;
+  const reviewPool = allRows ?? rows;
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col lg:flex-1" aria-labelledby="today-route-title">
@@ -114,6 +117,7 @@ export function TodayTaskList({
       </div>
 
       <TodayFocusBanner rows={rows} todayHours={metrics.todayHours} />
+      <TodayReviewCard allRows={reviewPool} onOpen={onOpen} />
 
       <TodayRouteList
         key={JSON.stringify([selectedTag, showOnlyPending])}

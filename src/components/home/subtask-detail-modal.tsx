@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow, Mono } from "@/components/ui/eyebrow";
 import { Modal } from "@/components/ui/modal";
 import { SubtaskResourceSection } from "./subtask-resource-section";
+import { SubtaskNotesBox } from "@/components/notes/subtask-notes-box";
 import type { ModalResource } from "./subtask-resource-card";
 
 interface Props {
@@ -145,6 +146,9 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         >
           {row.description || t("subtaskDetail.noDescription")}
         </div>
+
+        {/* 学习笔记 */}
+        <SubtaskNotesBox subtaskId={row.id} subtaskTitle={row.title} />
 
         {/* AI 学习 Prompt：搜索无验证资源时作为主要学习入口，有资源时作为补充 */}
         <div

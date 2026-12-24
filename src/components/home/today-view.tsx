@@ -92,6 +92,7 @@ export function TodayView(props: Props) {
               <TodayTaskList
                 section={todaySection}
                 laterSections={laterSections}
+                allRows={allRows}
                 scrollRequest={scrollRequest}
                 metrics={metrics}
                 showOnlyPending={showOnlyPending}

@@ -12,6 +12,7 @@ import { bloomChromatic } from "@/lib/design-tokens";
 import { SubtaskActionList } from "./subtask-action-list";
 import { SubtaskMetaGrid } from "./subtask-meta-grid";
 import { SubtaskResourceRow } from "./subtask-resource-row";
+import { SubtaskNotesBox } from "@/components/notes/subtask-notes-box";
 import type { SubtaskState, SubtaskView } from "./subtask-view-model";
 
 interface SubtaskInspectorProps {
@@ -100,6 +101,10 @@ export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: 
               <SubtaskActionList items={view.actions} />
             </div>
           )}
+
+          <div className="mt-5">
+            <SubtaskNotesBox subtaskId={subtask.id} subtaskTitle={subtask.title} readOnly={readOnly} />
+          </div>
 
           {readOnly ? (
             <p className="mt-5 border-t border-bd-card pt-4 text-body-sm text-text-2">
