@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { SubtaskWithTask, TaskWithSubtasks } from "@/lib/api/tasks";
 import { isDemoTaskId } from "@/features/demo/demo-task";
@@ -7,18 +9,19 @@ import type { NavView } from "@/components/layout/nav-items";
 import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
 import { isRunningPhase, type AnalysisPanel } from "./use-analysis-panel";
-import { CommandPalette } from "./command-palette";
 import { NewTaskInput } from "./new-task-input";
-import { SubtaskDetailModal } from "./subtask-detail-modal";
-import { CongratulationsModal } from "./congrats-modal";
-import { ShareCardModal } from "@/components/share/share-card-modal";
 import { AiGenerationRitualModal } from "@/components/task/ai-generation-ritual-modal";
-import { MilestoneUnlockModal } from "./milestone-unlock-modal";
-import { PostponeDialog } from "./postpone-dialog";
-import { DeletePlanModal } from "./delete-plan-modal";
-import { OnboardingTour } from "./onboarding-tour";
-import { DemoTour } from "./demo-tour";
-import { PlanDetailModal } from "./plan-detail-modal";
+
+const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette), { ssr: false });
+const SubtaskDetailModal = dynamic(() => import("./subtask-detail-modal").then((m) => m.SubtaskDetailModal), { ssr: false });
+const CongratulationsModal = dynamic(() => import("./congrats-modal").then((m) => m.CongratulationsModal), { ssr: false });
+const ShareCardModal = dynamic(() => import("@/components/share/share-card-modal").then((m) => m.ShareCardModal), { ssr: false });
+const MilestoneUnlockModal = dynamic(() => import("./milestone-unlock-modal").then((m) => m.MilestoneUnlockModal), { ssr: false });
+const PostponeDialog = dynamic(() => import("./postpone-dialog").then((m) => m.PostponeDialog), { ssr: false });
+const DeletePlanModal = dynamic(() => import("./delete-plan-modal").then((m) => m.DeletePlanModal), { ssr: false });
+const OnboardingTour = dynamic(() => import("./onboarding-tour").then((m) => m.OnboardingTour), { ssr: false });
+const DemoTour = dynamic(() => import("./demo-tour").then((m) => m.DemoTour), { ssr: false });
+const PlanDetailModal = dynamic(() => import("./plan-detail-modal").then((m) => m.PlanDetailModal), { ssr: false });
 
 export interface HomeOverlaysProps {
   overlays: HomeOverlays;
@@ -36,7 +39,15 @@ export interface HomeOverlaysProps {
 /** 首页弹窗与控制台模块栈（全部走 ui/modal 阶梯，见各弹层组件）。 */
 export function HomeOverlaysStack(props: HomeOverlaysProps) {
   const router = useRouter();
-  const { overlays, subtaskActions, panel, detailSubtask } = props;  const {
+  const { overlays, subtaskActions, panel, detailSubtask } = props;
+
+  // 打开任务/子任务弹层时提前预取 /task/[id] 路由，点击「进入完整详情」时零延迟切换
+  const prefetchTaskId = detailSubtask?.taskId ?? props.detailTask?.id ?? null;
+  useEffect(() => {
+    if (prefetchTaskId) {
+      router.prefetch(`/task/${prefetchTaskId}`);
+    }
+  }, [prefetchTaskId, router]);  const {
     commandPaletteOpen,
     setCommandPaletteOpen,
     showInput,
@@ -79,14 +90,16 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
 
   return (
     <>
-      <CommandPalette
-        open={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-        subtasks={props.subtaskRows}
-        onSelectSubtask={(s) => setDetailSubtaskId(s.id)}
-        onNewPlan={() => setShowInput(true)}
-        onSwitchView={props.onSwitchView}
-      />
+      {commandPaletteOpen && (
+        <CommandPalette
+          open={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+          subtasks={props.subtaskRows}
+          onSelectSubtask={(s) => setDetailSubtaskId(s.id)}
+          onNewPlan={() => setShowInput(true)}
+          onSwitchView={props.onSwitchView}
+        />
+      )}
 
       {showInput && (
         <NewTaskInput
@@ -200,14 +213,16 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
       )}
 
       {/* 🗑 统一删除计划安全二次确认弹窗 (Delete Plan Confirmation Modal) */}
-      <DeletePlanModal
-        isOpen={Boolean(deleteTarget)}
-        taskTitle={deleteTarget?.title ?? ""}
-        subtaskCount={deleteTarget?.subtaskCount}
-        isDeleting={isDeletingTask}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
+      {deleteTarget && (
+        <DeletePlanModal
+          isOpen
+          taskTitle={deleteTarget.title}
+          subtaskCount={deleteTarget.subtaskCount}
+          isDeleting={isDeletingTask}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
 
       {/* 🧭 新用户 1-2-3 步气泡高亮引导 (Step-by-step Onboarding Tour) */}
       <OnboardingTour
@@ -218,12 +233,14 @@ export function HomeOverlaysStack(props: HomeOverlaysProps) {
       />
 
       {/* 🎬 演示收尾引导：按意见重排 → 看任务详情 → 结束演示 */}
-      <DemoTour
-        active={Boolean(demoEntry)}
-        phase={demoEntry?.stream.phase}
-        detailOpen={Boolean(detailSubtask)}
-        onFinish={panel.stopDemo}
-      />
+      {demoEntry && (
+        <DemoTour
+          active
+          phase={demoEntry.stream.phase}
+          detailOpen={Boolean(detailSubtask)}
+          onFinish={panel.stopDemo}
+        />
+      )}
     </>
   );
 }

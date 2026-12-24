@@ -1,24 +1,40 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { getTasksWithSubtasks } from "@/lib/api/tasks";
+import { getTasksWithSubtasks, type TaskWithSubtasks } from "@/lib/api/tasks";
 import { DEMO_TASK_ID, isDemoTaskId } from "@/features/demo/demo-task";
 import { getTaskWithSubtasks, loadTasks, resetTasks, upsertTaskWithSubtasks } from "@/features/tasks/store";
 import type { AnalysisEntry } from "./analysis-types";
 
 interface HomeDataOpts {
   userId: string | null;
+  initialTasks?: TaskWithSubtasks[];
+  initialTasksUserId?: string | null;
   entries: AnalysisEntry[];
   hydrateFromDB: (tasks: Awaited<ReturnType<typeof getTasksWithSubtasks>>) => void;
   onLoggedOut: () => void;
 }
 
-export function useHomeData({ userId, entries, hydrateFromDB, onLoggedOut }: HomeDataOpts) {
-  const [status, setStatus] = useState<{ userId: string; state: "loading" | "ready" | "error" } | null>(null);
+export function useHomeData({
+  userId,
+  initialTasks,
+  initialTasksUserId = null,
+  entries,
+  hydrateFromDB,
+  onLoggedOut,
+}: HomeDataOpts) {
+  const canHydrateInitial = Boolean(
+    userId && initialTasks && initialTasksUserId === userId,
+  );
+  const [status, setStatus] = useState<{ userId: string; state: "loading" | "ready" | "error" } | null>(
+    () => (canHydrateInitial && userId ? { userId, state: "ready" } : null),
+  );
   const account = useRef<string | null | undefined>(undefined);
+  const hydratedInitialFor = useRef<string | null>(null);
   const request = useRef<{ sequence: number; controller?: AbortController }>({ sequence: 0 });
   const prevPhases = useRef(new Map<string, string>());
   const resetUi = useEffectEvent(onLoggedOut);
+  const hydratePanel = useEffectEvent(hydrateFromDB);
 
   const loadSubtasks = useCallback(async () => {
     if (!userId || account.current !== userId) return;
@@ -47,17 +63,28 @@ export function useHomeData({ userId, entries, hydrateFromDB, onLoggedOut }: Hom
     if (account.current !== userId) {
       const changed = account.current !== undefined;
       account.current = userId;
-      resetTasks();
+      if (canHydrateInitial && initialTasks && userId && hydratedInitialFor.current !== userId) {
+        hydratedInitialFor.current = userId;
+        const demoTask = getTaskWithSubtasks(DEMO_TASK_ID);
+        loadTasks(initialTasks);
+        if (demoTask) upsertTaskWithSubtasks(demoTask);
+      } else {
+        resetTasks();
+      }
       prevPhases.current.clear();
       if (changed) resetUi();
     }
     return () => request.current.controller?.abort();
-  }, [userId]);
+  }, [userId, canHydrateInitial, initialTasks]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { void loadSubtasks(); }, 0);
-    return () => clearTimeout(timer);
-  }, [loadSubtasks]);
+    if (!userId) return;
+    if (canHydrateInitial && initialTasks && hydratedInitialFor.current === userId) {
+      hydratePanel(initialTasks);
+      return;
+    }
+    void loadSubtasks();
+  }, [loadSubtasks, userId, canHydrateInitial, initialTasks]);
 
   const fetching = !!userId && (status?.userId !== userId || status.state === "loading");
   const loadError = status?.userId === userId && status.state === "error";
@@ -72,8 +99,7 @@ export function useHomeData({ userId, entries, hydrateFromDB, onLoggedOut }: Hom
       return entry.stream.phase === "done" && before !== undefined && before !== "done";
     });
     if (!completed || !userId || fetching) return;
-    const timer = setTimeout(() => { void loadSubtasks(); }, 0);
-    return () => clearTimeout(timer);
+    void loadSubtasks();
   }, [entries, fetching, loadSubtasks, userId]);
 
   return { fetching, loadError, loadSubtasks };

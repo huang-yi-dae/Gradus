@@ -30,6 +30,12 @@ export function subscribeStats(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** 服务端预取统计直接注入单例快照，避免首屏再发一次 /api/user/stats。 */
+export function hydrateStats(userId: string, stats: UserStats): void {
+  if (snapshot.userId === userId && snapshot.stats) return;
+  commit({ userId, stats });
+}
+
 /** 幂等加载：同账号已有数据或在途请求时直接复用，多消费者只发一次。 */
 export function syncStats(userId: string | null): Promise<void> {
   if (!userId) {

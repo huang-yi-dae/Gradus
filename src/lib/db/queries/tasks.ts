@@ -525,26 +525,31 @@ export type TaskWithSubtasksFull = Task & { subtasks: Subtask[] };
 
 export async function getTasksWithSubtasksByUser(userId: string): Promise<TaskWithSubtasksFull[]> {
   try {
-    const taskRows = await db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.userId, userId))
-      .orderBy(desc(tasks.createdAt));
+    // 并行拉取当前用户的任务与子任务，消除原先两步串行查询 + 动态 import 的延迟
+    const [taskRows, subtaskRows] = await Promise.all([
+      db
+        .select()
+        .from(tasks)
+        .where(eq(tasks.userId, userId))
+        .orderBy(desc(tasks.createdAt)),
+      db
+        .select({ subtask: subtasks })
+        .from(subtasks)
+        .innerJoin(tasks, eq(subtasks.taskId, tasks.id))
+        .where(eq(tasks.userId, userId))
+        .orderBy(subtasks.sortOrder),
+    ]);
 
     if (taskRows.length === 0) return [];
 
-    const { inArray } = await import("drizzle-orm");
-    const taskIds = taskRows.map((t) => t.id);
-    const subtaskRows = await db
-      .select()
-      .from(subtasks)
-      .where(inArray(subtasks.taskId, taskIds))
-      .orderBy(subtasks.sortOrder);
-
     const byTask = new Map<string, Subtask[]>();
-    for (const s of subtaskRows) {
-      if (!byTask.has(s.taskId)) byTask.set(s.taskId, []);
-      byTask.get(s.taskId)!.push(s);
+    for (const { subtask: s } of subtaskRows) {
+      let list = byTask.get(s.taskId);
+      if (!list) {
+        list = [];
+        byTask.set(s.taskId, list);
+      }
+      list.push(s);
     }
 
     return taskRows.map((t) => ({ ...t, subtasks: byTask.get(t.id) ?? [] }));

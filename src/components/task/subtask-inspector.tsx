@@ -5,8 +5,9 @@ import { useChinese } from "@/components/i18n/use-chinese";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ChromaticTag } from "@/components/ui/chromatic-tag";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { BLOOM_CONFIG, bloomChromaticText } from "@/lib/design-tokens";
+import { bloomChromatic } from "@/lib/design-tokens";
 import { SubtaskActionList } from "./subtask-action-list";
 import { SubtaskMetaGrid } from "./subtask-meta-grid";
 import { SubtaskResourceRow } from "./subtask-resource-row";
@@ -28,17 +29,17 @@ const STATE_LABEL: Record<SubtaskState, string> = {
 
 /**
  * 屏二右侧 380px 子任务详情面板（吸顶）。
- * 徽章 → 标题 → 2×2 元信息 → 描述 → 学习资源 → 行动项 → 底部「完成此项 / 稍后」，
- * 顺序与设计稿一致，内容全部来自选中子任务。
+ * 顶部以当前子任务的认知层级色条锚定主题，内容依次为状态与层级 → 衬线标题 →
+ * 2×2 元信息 → 说明 → 学习资源 → 行动项 → 操作栏。
  */
 export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: SubtaskInspectorProps) {
   const zh = useChinese();
   if (!view) {
     return (
-      <aside className="lg:sticky lg:top-0">
-        <Card className="gap-0 p-4 sm:p-[22px]" aria-label="子任务详情">
-          <Eyebrow kind="label">子任务详情</Eyebrow>
-          <p className="text-body leading-[23px] text-text-2">
+      <aside className="lg:sticky lg:top-24">
+        <Card size="sm" className="gap-2 p-5" aria-label="子任务详情">
+          <h3 className="font-chromatic text-title-sm font-bold text-ink">子任务详情</h3>
+          <p className="text-body leading-relaxed text-text-2">
             从左侧清单点击任意一行，这里会显示它的排期、认知层级、学习资源与行动项。
           </p>
         </Card>
@@ -48,79 +49,84 @@ export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: 
 
   const { subtask } = view;
   const level = Math.min(6, Math.max(1, view.bloomLevel ?? 1));
-  const config = BLOOM_CONFIG[level as keyof typeof BLOOM_CONFIG];
-  const levelColor = bloomChromaticText(level);
 
   return (
-    <aside className="sticky top-0">
-      <Card className="gap-0 p-[22px]" aria-label="子任务详情">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge state={view.state}>{STATE_LABEL[view.state]}</Badge>
-          <span
-            className="font-mono text-micro font-bold tracking-[.06em] whitespace-nowrap"
-            style={{ color: levelColor }}
-          >
-            L{level} {config.name}
-          </span>
-        </div>
-        <h3 className="mt-3 mb-4 font-chromatic text-title leading-[28px] font-black">{subtask.title}</h3>
+    <aside className="lg:sticky lg:top-24">
+      <Card size="sm" className="gap-0 overflow-hidden p-0" aria-label="子任务详情">
+        <div
+          className="h-1.5 w-full"
+          style={{ background: bloomChromatic(level) }}
+          aria-hidden="true"
+        />
 
-        <SubtaskMetaGrid view={view} />
-
-        {subtask.description && (
-          <p className="mt-4 mb-[18px] text-body leading-[23px] text-text-2">
-            {subtask.description}
-          </p>
-        )}
-
-        {view.resources.length > 0 && (
-          <>
-            <Eyebrow kind="label" className="mt-[18px]">
-              学习资源 · {view.resources.length}
-              {view.verifiedCount > 0
-                ? `（已校验 ${view.verifiedCount}）`
-                : "（未配检索密钥，点击跳转搜索）"}
-            </Eyebrow>
-            {view.resources.map((r, i) => (
-              <SubtaskResourceRow key={`${subtask.id}-res-${i}`} res={r} />
-            ))}
-          </>
-        )}
-
-        {view.actions.length > 0 && (
-          <>
-            <Eyebrow kind="label" className="mt-[18px]">
-              行动项 · {view.actions.length}
-            </Eyebrow>
-            <SubtaskActionList items={view.actions} />
-          </>
-        )}
-
-        {readOnly ? (
-          <p className="mt-[18px] border-t border-bd-card pt-4 text-body-sm text-text-2">
-            {zh ? "归档计划仅供查看，恢复后可编辑。" : "Archived plans are read-only. Restore this plan to edit it."}
-          </p>
-        ) : (
-          <div className="mt-[18px] flex gap-2 border-t border-bd-card pt-4">
-            <Button
-              variant="app"
-              className="h-[42px] flex-1 px-4 text-sm"
-              onClick={() => onToggle(subtask.id, subtask.completed)}
-            >
-              {subtask.completed ? (
-                <>
-                  <Check size={15} />
-                  撤销完成
-                </>
-              ) : (
-                "完成此项"
-              )}
-            </Button>
-            <Button variant="outline" className="h-[42px] px-5 text-sm" onClick={onClear}>
-              稍后
-            </Button>
+        <div className="p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge state={view.state}>{STATE_LABEL[view.state]}</Badge>
+            <ChromaticTag level={level} />
           </div>
-        )}
+
+          <h3 className="mt-3 mb-4 font-chromatic text-title leading-snug font-black text-ink">
+            {subtask.title}
+          </h3>
+
+          <SubtaskMetaGrid view={view} />
+
+          {subtask.description && (
+            <p className="mt-4 rounded-field border border-bd-card bg-cream-light p-3 text-body leading-relaxed text-text-2">
+              {subtask.description}
+            </p>
+          )}
+
+          {view.resources.length > 0 && (
+            <div className="mt-5">
+              <Eyebrow kind="label" className="mb-2">
+                学习资源 · {view.resources.length}
+                {view.verifiedCount > 0
+                  ? `（已校验 ${view.verifiedCount}）`
+                  : "（未配检索密钥，点击跳转搜索）"}
+              </Eyebrow>
+              {view.resources.map((r, i) => (
+                <SubtaskResourceRow key={`${subtask.id}-res-${i}`} res={r} />
+              ))}
+            </div>
+          )}
+
+          {view.actions.length > 0 && (
+            <div className="mt-5">
+              <Eyebrow kind="label" className="mb-2">
+                行动项 · {view.actions.length}
+              </Eyebrow>
+              <SubtaskActionList items={view.actions} />
+            </div>
+          )}
+
+          {readOnly ? (
+            <p className="mt-5 border-t border-bd-card pt-4 text-body-sm text-text-2">
+              {zh ? "归档计划仅供查看，恢复后可编辑。" : "Archived plans are read-only. Restore this plan to edit it."}
+            </p>
+          ) : (
+            <div className="mt-5 flex gap-2 border-t border-bd-card pt-4">
+              <Button
+                variant="app"
+                size="sm"
+                className="flex-1"
+                onClick={() => onToggle(subtask.id, subtask.completed)}
+              >
+                {subtask.completed ? (
+                  <>
+                    <Check size={14} strokeWidth={2} aria-hidden="true" />
+                    撤销完成
+                  </>
+                ) : (
+                  "完成此项"
+                )}
+              </Button>
+              <Button variant="outline" size="sm" className="rounded-field px-4" onClick={onClear}>
+                稍后
+              </Button>
+            </div>
+          )}
+        </div>
       </Card>
     </aside>
   );

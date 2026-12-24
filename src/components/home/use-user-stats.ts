@@ -5,23 +5,35 @@
 // 快照，多组件同时挂载只发一次请求；打卡走 store.applyStatsDelta 本地增量。
 // 类型与 fetch 仍在 @/lib/api/user-stats（typed client，审计 §4.4）。
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { useSessionUser } from "@/lib/auth-shim";
-import { getStatsSnapshot, subscribeStats, syncStats } from "@/features/stats/store";
+import { getStatsSnapshot, hydrateStats, subscribeStats, syncStats } from "@/features/stats/store";
 import type { UserStats } from "@/lib/api/user-stats";
 
 export type { UserStats };
 export { weekGoalOf } from "@/lib/api/user-stats";
 
-export function useUserStats(): UserStats | null {
+export function useUserStats(
+  initialStats?: UserStats | null,
+  initialStatsUserId?: string | null,
+): UserStats | null {
   const user = useSessionUser((s) => s.auth.user);
   const userId = user?.id ?? null;
+  const hasInitial = Boolean(userId && initialStats && initialStatsUserId === userId);
+
+  useLayoutEffect(() => {
+    if (hasInitial && userId && initialStats) {
+      hydrateStats(userId, initialStats);
+    }
+  }, [hasInitial, userId, initialStats]);
 
   useEffect(() => {
+    if (hasInitial) return;
     void syncStats(userId);
-  }, [userId]);
+  }, [hasInitial, userId]);
 
   const snapshot = useSyncExternalStore(subscribeStats, getStatsSnapshot, getStatsSnapshot);
   // 快照属于他人（账号刚切换）视为未加载，避免旧账号数据闪现
-  return snapshot.userId === userId ? snapshot.stats : null;
+  if (snapshot.userId === userId && snapshot.stats) return snapshot.stats;
+  return hasInitial ? (initialStats ?? null) : null;
 }

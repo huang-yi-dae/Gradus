@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { NavView } from "@/components/layout/nav-items";
 import type { UserStats } from "@/lib/api/user-stats";
 import type { HomeFilters } from "./use-home-filters";
@@ -7,14 +8,30 @@ import type { HomeOverlays } from "./use-home-overlays";
 import type { SubtaskActions } from "./use-subtask-actions";
 import type { AnalysisPanel } from "./use-analysis-panel";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
-import { CalendarView } from "./calendar-view";
-import { CalendarDayRoute } from "./calendar-day-route";
 import { TodayView } from "./today-view";
-import { AllPlansView } from "./all-plans-view";
-import { AscendingStepsView } from "./ascending-steps-view";
-import { TimelineView } from "./timeline-view";
 import { ViewLoadingState } from "./view-loading-state";
 import { ViewStateCard } from "./view-state-card";
+
+const CalendarView = dynamic(
+  () => import("./calendar-view").then((m) => m.CalendarView),
+  { loading: () => <ViewLoadingState /> },
+);
+const CalendarDayRoute = dynamic(
+  () => import("./calendar-day-route").then((m) => m.CalendarDayRoute),
+  { loading: () => <ViewLoadingState /> },
+);
+const AllPlansView = dynamic(
+  () => import("./all-plans-view").then((m) => m.AllPlansView),
+  { loading: () => <ViewLoadingState /> },
+);
+const AscendingStepsView = dynamic(
+  () => import("./ascending-steps-view").then((m) => m.AscendingStepsView),
+  { loading: () => <ViewLoadingState /> },
+);
+const TimelineView = dynamic(
+  () => import("./timeline-view").then((m) => m.TimelineView),
+  { loading: () => <ViewLoadingState /> },
+);
 
 export interface HomeMainAreaProps {
   currentView: NavView;

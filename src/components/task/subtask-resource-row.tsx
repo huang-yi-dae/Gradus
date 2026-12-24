@@ -13,10 +13,10 @@ interface SubtaskResourceRowProps {
 export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
   const showAlternative = !!res.url && !res.verified;
   return (
-    <div className="mb-2 rounded-field border border-bd-card bg-cream-light px-[14px] py-3">
+    <div className="mb-2 rounded-field border border-bd-card bg-cream-light px-3 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-body leading-[20px] font-bold">{res.title}</span>
+          <span className="text-body leading-snug font-bold text-ink">{res.title}</span>
           <span className="mt-1 flex flex-wrap items-center gap-2 font-mono text-2xs font-medium tracking-[.05em] text-text-3">
             <span className={res.verified
               ? "rounded-chip-sm bg-accent-soft px-1.5 py-0.5 font-bold text-accent-ink"
@@ -25,7 +25,6 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
             </span>
             {res.source}
             {res.authority !== null ? ` · 权威 ${(res.authority / 10).toFixed(1)}` : ""}
-
           </span>
           {(res.lastCheckedAt || res.statusEvidence || showAlternative) && (
             <div className="mt-1 space-y-1 text-body-sm text-text-2">
@@ -40,14 +39,15 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
           )}
         </div>
         {res.clickable && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => openResource(res)}
             title={res.url ? "在新标签页打开原链接" : "在新标签页搜索"}
-            className="inline-flex flex-none items-center gap-1 text-body-sm font-bold text-ink underline decoration-bd-check underline-offset-4 transition-colors hover:decoration-ink"
+            className="flex-none rounded-icon px-2 text-body-sm font-bold text-ink"
           >
-            {res.url ? "打开" : "搜索"} <ExternalLink size={11} strokeWidth={2} />
-          </button>
+            {res.url ? "打开" : "搜索"} <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+          </Button>
         )}
       </div>
 

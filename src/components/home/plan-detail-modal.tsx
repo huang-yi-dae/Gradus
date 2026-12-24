@@ -40,15 +40,18 @@ export function PlanDetailModal({
       title={<span className="font-chromatic">{task.title}</span>}
       eyebrow="PLAN DETAIL / 目标详情"
       width={560}
-      className="rounded-none border border-ink"
-      footerClassName="bg-cream"
+      footerClassName="bg-cream-light"
       footer={
         <div className="flex w-full flex-wrap justify-end gap-2">
-          {!task.archivedAt && <Button size="sm" variant="outline" className="rounded-none" onClick={onFocusAI}>
-            <Sparkles size={14} />{zh ? "查看规划" : "聚焦 AI"}
-          </Button>}
-          <Button size="sm" variant="app" className="rounded-none" onClick={onOpenDetail}>
-            进入完整详情<ExternalLink size={14} />
+          {!task.archivedAt && (
+            <Button size="sm" variant="outline" className="rounded-field" onClick={onFocusAI}>
+              <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
+              {zh ? "查看规划" : "聚焦 AI"}
+            </Button>
+          )}
+          <Button size="sm" variant="app" onClick={onOpenDetail}>
+            进入完整详情
+            <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
           </Button>
         </div>
       }
@@ -61,7 +64,7 @@ export function PlanDetailModal({
           </div>
           <Badge
             state={model.state}
-            className="shrink-0 rounded-none border px-2 py-1 font-mono text-body-sm tracking-normal"
+            className="shrink-0 px-2.5 py-1 font-mono text-caption tracking-normal"
             style={
               model.state === "done"
                 ? { borderColor: T.ink, background: T.ink, color: T.bg }
@@ -78,7 +81,7 @@ export function PlanDetailModal({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3 border-y border-bd-card py-4">
+        <div className="grid grid-cols-3 gap-3 rounded-field border border-bd-card bg-cream-light p-4">
           <div><strong className="font-chromatic text-title-lg text-ink">{model.pct}%</strong><span className="mt-1 block text-caption text-text-2">完成进度</span></div>
           <div><strong className="font-chromatic text-title-lg text-ink">{model.completed}/{model.total}</strong><span className="mt-1 block text-caption text-text-2">子任务</span></div>
           <div><strong className="font-chromatic text-title-lg text-ink">{model.totalHours.toFixed(1)}{zh ? " 小时" : "h"}</strong><span className="mt-1 block text-caption text-text-2">预计投入</span></div>
@@ -97,11 +100,11 @@ export function PlanDetailModal({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => onViewPlan("steps")}>
-            <BarChart3 size={14} />查看认知阶梯
+          <Button size="sm" variant="secondary" className="rounded-field" onClick={() => onViewPlan("steps")}>
+            <BarChart3 size={14} strokeWidth={2} aria-hidden="true" />查看认知阶梯
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => onViewPlan("timeline")}>
-            <CalendarDays size={14} />查看完整排期
+          <Button size="sm" variant="secondary" className="rounded-field" onClick={() => onViewPlan("timeline")}>
+            <CalendarDays size={14} strokeWidth={2} aria-hidden="true" />查看完整排期
           </Button>
         </div>
       </div>

@@ -9,17 +9,16 @@ interface BrandBackLinkProps {
 }
 
 /**
- * 设计稿返回行（`.back`）：11px 等宽小字 + text-3，
- * 悬停转墨并左移 3px，作为屏二 / 历史页的统一返回语言。
+ * 独立详情页返回行：与暖纸书卷语言一致，悬停转墨并微左移。
  */
 export function BrandBackLink({ href, children }: BrandBackLinkProps) {
   return (
     <Link
       href={href}
-      className="mb-3.5 inline-block font-mono text-caption font-medium tracking-[.05em] text-text-3 transition-[color,transform] duration-[.16s] ease-out hover:translate-x-[-3px] hover:text-ink"
+      className="mb-4 inline-flex items-center gap-1.5 text-body-sm font-medium text-text-2 transition-[color,transform] duration-150 ease-out hover:-translate-x-0.5 hover:text-ink"
     >
-      <ArrowLeft size={12} aria-hidden className="mr-[5px] inline align-[-2px]" />
-      {children}
+      <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
+      <span>{children}</span>
     </Link>
   );
 }

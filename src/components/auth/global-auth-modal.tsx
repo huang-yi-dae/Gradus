@@ -1,8 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { AuthModal } from "./auth-modal";
+import dynamic from "next/dynamic";
 import { registerOpenAuth } from "@/lib/auth-shim";
+
+const AuthModal = dynamic(
+  () => import("./auth-modal").then((m) => m.AuthModal),
+  { ssr: false },
+);
 
 /**
  * 全局唯一登录/注册弹窗。

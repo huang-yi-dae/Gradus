@@ -1,9 +1,8 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { readSessionCookieFromRequest } from "./cookie";
 import { verifySession } from "./jwt";
-import {
-  getUserByIdFromDatabase,
-} from "@/lib/db/queries";
+import { getUserByIdFromDatabase } from "@/lib/db/queries";
 import type { User } from "@/lib/db/schema";
 import { userView } from "./user-view";
 import { sessionMatchesUser } from "./session-version";
@@ -33,7 +32,11 @@ export interface CurrentUserView {
   membershipExpiresAt?: string | null;
 }
 
-async function resolveUserFromDecoded(decoded: { sub: string; version?: number; adminConfig?: string }): Promise<User | null> {
+async function resolveUserFromDecoded(decoded: {
+  sub: string;
+  version?: number;
+  adminConfig?: string;
+}): Promise<User | null> {
   try {
     const user = await getUserByIdFromDatabase(decoded.sub);
     return user && sessionMatchesUser(user, decoded) ? user : null;
@@ -63,11 +66,9 @@ export async function getCurrentUserFromRequest(
 
 /**
  * RSC / 根布局入口：直接读 next/headers 的 cookie store。
- *
- * 不再需要构造一个假 Request —— Next.js 已经把 cookie 通过
- * `cookies()` 暴露给服务端组件。
+ * 用 React.cache() 按请求去重：RootLayout 与子页面同时调用只查一次库。
  */
-export async function getCurrentUser(): Promise<CurrentUserView | null> {
+export const getCurrentUser = cache(async (): Promise<CurrentUserView | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get("__Host-session")?.value;
   if (!token) return null;
@@ -79,4 +80,4 @@ export async function getCurrentUser(): Promise<CurrentUserView | null> {
   if (!user) return null;
 
   return userView(user);
-}
+});

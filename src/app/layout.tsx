@@ -85,10 +85,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getServerLocale();
-  // RSC 阶段直接读 cookie 解出 user —— 首屏零闪烁
-  // （详见 docs/plans/2026-08-14-multi-user-isolation.md §Phase 5）
-  const user = await getCurrentUser();
+  // 并行读取语言偏好与当前用户，减少服务端首屏串行等待
+  const [locale, user] = await Promise.all([getServerLocale(), getCurrentUser()]);
 
   return (
     <html

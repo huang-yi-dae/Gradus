@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
-import { UpdateModal } from "./update-modal";
 import type { UpdateResponseData } from "@/app/api/app/check-update/route";
+
+const UpdateModal = dynamic(
+  () => import("./update-modal").then((m) => m.UpdateModal),
+  { ssr: false },
+);
 
 type OpenUpdateHandler = (options?: { manual?: boolean }) => void;
 let openUpdateHandler: OpenUpdateHandler | null = null;

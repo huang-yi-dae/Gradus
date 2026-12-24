@@ -36,11 +36,11 @@ export function SubtaskMetaGrid({ view }: SubtaskMetaGridProps) {
   return (
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-field border border-bd-card bg-bd-card">
       {cells.map((c) => (
-        <div key={c.label} className="bg-cream-light px-[14px] py-3">
-          <Eyebrow kind="label" className="mb-1.5">
+        <div key={c.label} className="bg-cream-light px-3 py-3">
+          <Eyebrow kind="label" className="mb-1">
             {c.label}
           </Eyebrow>
-          <b className="text-body font-bold">{c.value}</b>
+          <b className="text-body font-bold text-ink">{c.value}</b>
         </div>
       ))}
     </div>

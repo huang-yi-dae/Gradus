@@ -27,6 +27,9 @@ interface GanttChartProps {
   defaultOpen?: boolean;
   /** 任务起始日，决定表头星期与日期；缺失时退化为 D1/D2 相对天数 */
   startDate?: string | Date | null;
+  /** 可选：当前选中的子任务 ID 与选中回调（点击甘特行同步右侧详情） */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
 }
 
 const TRACK = "grid grid-cols-[repeat(8,minmax(0,1fr))] gap-1.5";
@@ -35,10 +38,6 @@ const BLOOM_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 /**
  * 屏二甘特图（时间色谱）：8 列网格，条形以 `--s`（起始列）/ `--c`（跨列数）落位。
  * **色条颜色 = 认知层级**，与接续排期视图同一套语义；完成与否靠条内的 ✓ 区分。
- * 表头与行共用同一条标签列（--g-lab），行高 30、条高 21；
- * 竖网格覆盖层用 left:calc(--g-lab+6px) 与行的第二列对齐，故三处必须共用该变量。
- * 窄屏（<640）标签换到轨道上方、轨道通栏，覆盖层随之隐藏——
- * 198px 标签列在这个宽度下必然截断标题，今天这一列改由表头朱砂底标示。
  */
 export function GanttChart({
   subtasks,
@@ -47,6 +46,8 @@ export function GanttChart({
   collapsible = false,
   defaultOpen = true,
   startDate,
+  selectedId,
+  onSelect,
 }: GanttChartProps) {
   const zh = useChinese();
   const [open, setOpen] = useState(defaultOpen);
@@ -66,9 +67,9 @@ export function GanttChart({
   if (hidden > 0) footParts.push(`另有 ${hidden} 个子任务在本窗口之外`);
 
   return (
-    <Card className="gap-0">
-      <CardHeader className="max-sm:flex-col max-sm:items-start max-sm:gap-2">
-        <CardTitle>甘特图</CardTitle>
+    <Card size="sm" className="gap-0 p-5">
+      <CardHeader className="mb-3 max-sm:flex-col max-sm:items-start max-sm:gap-2">
+        <CardTitle className="font-chromatic">时间排期甘特图</CardTitle>
         <CardAction className="min-w-0 max-sm:w-full">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {BLOOM_LEVELS.map((level) => (
@@ -88,7 +89,7 @@ export function GanttChart({
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
               >
-                {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                {open ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
                 {open ? "收起" : "展开"}
               </Button>
             )}
@@ -106,9 +107,8 @@ export function GanttChart({
                   key={c.key}
                   title={c.date}
                   className={cn(
-                    // px-1.5 text-center：朱砂底今日 pill 的文字不贴左缘（体检报告 2026-09-26 疑似#2）
-                    "rounded-tag px-1.5 py-[5px] text-center font-mono text-micro font-medium tracking-[.05em] text-text-3",
-                    c.isToday && "bg-error-soft font-bold text-error"
+                    "rounded-tag px-1.5 py-1 text-center font-mono text-micro font-medium tracking-[.05em] text-text-3",
+                    c.isToday && "bg-error-soft font-bold text-error",
                   )}
                 >
                   {zh ? c.label.replace(/^D(\d+)$/, "第 $1 天") : c.label}
@@ -131,19 +131,29 @@ export function GanttChart({
               const place = barPlacement(v, win);
               const { level, known, config } = bloomOf(v);
               const title = `${v.subtask.title} · ${v.schedule} · ${v.durationDays} 天${known ? "" : " · 层级未标注"}`;
+              const selected = selectedId === v.subtask.id;
               return (
                 <div
                   key={v.subtask.id}
-                  className="grid h-[30px] grid-cols-[var(--g-lab)_minmax(0,1fr)] items-center gap-1.5 max-sm:h-auto max-sm:grid-cols-1 max-sm:gap-1 max-sm:pb-3"
+                  onClick={onSelect ? () => onSelect(v.subtask.id) : undefined}
+                  className={cn(
+                    "grid h-8 grid-cols-[var(--g-lab)_minmax(0,1fr)] items-center gap-1.5 rounded-tag px-1 -mx-1 transition-colors max-sm:h-auto max-sm:grid-cols-1 max-sm:gap-1 max-sm:pb-3",
+                    onSelect && "cursor-pointer hover:bg-cream-light/80",
+                    selected && "bg-cream-light",
+                  )}
                 >
                   <span className="flex min-w-0 items-center gap-2" title={title}>
-                    <b className="truncate text-body-sm font-medium">{v.subtask.title}</b>
-                    {known ? <em
-                      className="shrink-0 font-mono text-[9px] font-bold not-italic"
-                      style={{ color: bloomChromaticText(level) }}
-                    >
-                      L{level} {config.name}
-                    </em> : <Tag>层级未标注</Tag>}
+                    <b className="truncate text-body-sm font-medium text-ink">{v.subtask.title}</b>
+                    {known ? (
+                      <em
+                        className="shrink-0 font-mono text-2xs font-bold not-italic"
+                        style={{ color: bloomChromaticText(level) }}
+                      >
+                        L{level} {config.name}
+                      </em>
+                    ) : (
+                      <Tag>层级未标注</Tag>
+                    )}
                   </span>
                   <div className={TRACK}>
                     {place && (
@@ -163,7 +173,7 @@ export function GanttChart({
             })}
           </div>
 
-          <Mono className="mt-3.5 block text-2xs text-text-3">{footParts.join(" · ")}</Mono>
+          <Mono className="mt-4 block text-caption text-text-3">{footParts.join(" · ")}</Mono>
         </div>
       )}
     </Card>

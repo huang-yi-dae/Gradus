@@ -8,6 +8,8 @@ import {
   useTaskList,
   useArchivedTaskList,
 } from "@/features/tasks/use-tasks";
+import type { TaskWithSubtasks } from "@/lib/api/tasks";
+import type { UserStats } from "@/lib/api/user-stats";
 import type { NavView } from "@/components/layout/nav-items";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { TopNav } from "@/components/layout/top-nav";
@@ -33,7 +35,19 @@ import { usePlanArchive } from "./use-plan-archive";
  * 布局 = TopNav（顶部横向导航，时间色谱共用外壳）+ HomeWorkspace（中央列 + 右栏）
  * + MobileTabBar（移动端底部 Tab）。
  */
-export function HomePage({ initialView = "today", commerceEnabled = false }: { initialView?: NavView; commerceEnabled?: boolean }) {
+export function HomePage({
+  initialView = "today",
+  commerceEnabled = false,
+  initialTasks,
+  initialTasksUserId = null,
+  initialStats = null,
+}: {
+  initialView?: NavView;
+  commerceEnabled?: boolean;
+  initialTasks?: TaskWithSubtasks[];
+  initialTasksUserId?: string | null;
+  initialStats?: UserStats | null;
+}) {
   const user = useSessionUser((s) => s.auth.user);
   const [calendar, setCalendar] = useState<{ date: string | null; showingDay: boolean }>({ date: null, showingDay: false });
   const [panelRevealRequest, setPanelRevealRequest] = useState(0);
@@ -56,6 +70,8 @@ export function HomePage({ initialView = "today", commerceEnabled = false }: { i
 
   const data = useHomeData({
     userId: user?.id ?? null,
+    initialTasks,
+    initialTasksUserId,
     entries: panel.entries,
     hydrateFromDB: panel.hydrateFromDB,
     onLoggedOut: () => {
@@ -96,7 +112,7 @@ export function HomePage({ initialView = "today", commerceEnabled = false }: { i
   });
 
   const { isTablet } = useResponsive();
-  const stats = useUserStats();
+  const stats = useUserStats(initialStats, initialTasksUserId);
 
   useHomeHotkeys({
     overlays,

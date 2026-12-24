@@ -64,8 +64,15 @@ export function TaskDetailScreen({
   const topic = dominantTopic(views);
   const selectedView = views.find((v) => v.subtask.id === selectedId) ?? null;
 
-  // §4.5 悬浮 AI pill（屏二右下 26/22，与 .detail-split 的 58px 净空配套）：
-  // 报真实的资源核查账，而不是把「阶段 3/4」写死当装饰。
+  const levels = Array.from(
+    new Set(
+      views
+        .map((v) => v.bloomLevel)
+        .filter((l): l is number => typeof l === "number" && l >= 1 && l <= 6),
+    ),
+  );
+
+  // §4.5 悬浮 AI pill（报真实的资源核查账）
   const resTotals = views.reduce(
     (a, v) => ({ total: a.total + v.resources.length, ok: a.ok + v.verifiedCount }),
     { total: 0, ok: 0 }
@@ -83,7 +90,7 @@ export function TaskDetailScreen({
       <BrandBackLink href="/app?view=plans">返回我的任务</BrandBackLink>
 
       {readOnly && (
-        <Card tone="soft" className="mb-3.5 gap-1 rounded-none border-dashed px-4 py-3">
+        <Card tone="soft" size="sm" className="mb-4 gap-1 border-dashed px-4 py-3">
           <p className="text-body font-bold text-ink">
             {zh ? "归档计划 · 只读" : "Archived plan · Read only"}
           </p>
@@ -93,12 +100,13 @@ export function TaskDetailScreen({
         </Card>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-3.5 pb-[58px] max-lg:grid-cols-1 max-lg:pb-0">
-        <div className="flex min-w-0 flex-col gap-3.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 pb-16 max-lg:grid-cols-1 max-lg:pb-0">
+        <div className="flex min-w-0 flex-col gap-5">
           <TaskDetailHeader
             status={task.status}
             title={task.title}
             meta={meta}
+            levels={levels}
             onMarkDone={onMarkDone}
             onReopen={onReopen}
             readOnly={readOnly}
@@ -119,6 +127,8 @@ export function TaskDetailScreen({
             animated={false}
             collapsible={false}
             defaultOpen
+            selectedId={selectedId}
+            onSelect={onSelect}
           />
 
           {totalCount === 0 ? (
@@ -136,7 +146,7 @@ export function TaskDetailScreen({
             />
           )}
 
-          <Card>
+          <Card size="sm" className="p-5">
             <TagEditor
               tags={parseTaskTags(task.tags)}
               onChange={onUpdateTags}
@@ -151,9 +161,7 @@ export function TaskDetailScreen({
 
       {resTotals.total > 0 && (
         <AiPill
-          // bottom-20（80px）：给吸顶详情面板的按钮行（42px + 内距）留净空，避免遮挡可点击区
-          //（体检报告 2026-09-26 阻断#7；移动端顺带抬到 TabBar 之上）
-          className="static z-40 mt-4 w-full justify-center sm:fixed sm:right-[26px] sm:bottom-20 sm:mt-0 sm:w-auto"
+          className="static z-40 mt-4 w-full justify-center sm:fixed sm:right-6 sm:bottom-20 sm:mt-0 sm:w-auto"
           spinning={false}
           live={resTotals.ok < resTotals.total}
           label={

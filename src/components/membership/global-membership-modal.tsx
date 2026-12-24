@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { MembershipModal } from "./membership-modal";
 import { hydrateMembershipSnapshot, refreshMembership } from "@/lib/api/membership-store";
 import { useSessionUser } from "@/lib/auth-shim";
 import {
@@ -11,24 +11,32 @@ import {
   type MembershipModalTab,
 } from "./membership-modal-registry";
 
+const MembershipModal = dynamic(
+  () => import("./membership-modal").then((m) => m.MembershipModal),
+  { ssr: false },
+);
+
 export { openMembershipModal, type MembershipModalTab };
 
 /**
- * 全局会员中心弹层。
- *
- * FB-10：入口未就绪时不再静默失败 —— 记下意图并在注册后自动打开，
- * 同时给用户一句可见提示（原来只有 console.warn，第一次点击像坏了）。
+ * 全局会员中心弹层：仅在打开时按需加载弹层主体，后台权益刷新延后到浏览器空闲时段，
+ * 避免抢占首屏渲染与核心任务接口带宽。
  */
 export function GlobalMembershipModal() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<MembershipModalTab>("overview");
   const userId = useSessionUser((s) => s.auth.user?.id ?? null);
 
-  // 登录后先悄悄取一次权益：等用户点开会员中心，数据已经在手里，不用再等接口
   useEffect(() => {
     if (!userId) return;
     hydrateMembershipSnapshot(userId);
-    void refreshMembership(userId);
+    const run = () => { void refreshMembership(userId); };
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(run, 800);
+    return () => clearTimeout(timer);
   }, [userId]);
 
   useEffect(() => {
@@ -38,6 +46,8 @@ export function GlobalMembershipModal() {
     });
     return () => registerOpenMembership(null);
   }, []);
+
+  if (!open) return null;
 
   return (
     <MembershipModal

@@ -10,13 +10,13 @@ interface SubtaskActionListProps {
  */
 export function SubtaskActionList({ items }: SubtaskActionListProps) {
   return (
-    <ol className="flex flex-col gap-[9px]">
+    <ol className="flex flex-col gap-2">
       {items.map((a, i) => (
-        <li key={`${a}-${i}`} className="flex gap-2.5 text-body leading-[21px] text-text-2">
-          <span className="shrink-0 pt-[3px] font-mono text-micro font-bold tracking-[.05em] text-text-3">
+        <li key={`${a}-${i}`} className="flex gap-2.5 text-body leading-relaxed text-text-2">
+          <span className="shrink-0 pt-0.5 font-mono text-micro font-bold tracking-[.05em] text-text-3">
             {String(i + 1).padStart(2, "0")}
           </span>
-          {a}
+          <span>{a}</span>
         </li>
       ))}
     </ol>

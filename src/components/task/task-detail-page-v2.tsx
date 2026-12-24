@@ -10,6 +10,7 @@ import {
   getTask,
   updateTaskTagsApi,
   updateTaskStatusApi,
+  type TaskWithSubtasks,
 } from "@/lib/api/tasks";
 import { toggleSubtaskMutation } from "@/features/tasks/mutations";
 import {
@@ -21,6 +22,7 @@ import { useTaskById } from "@/features/tasks/use-tasks";
 import { BrandPageShell } from "./brand-page-shell";
 import { DetailNotice } from "./detail-notice";
 import { TaskDetailScreen } from "./task-detail-screen";
+import { TaskDetailSkeleton } from "./task-detail-skeleton";
 import { todayOffsetOf } from "./task-dates";
 import { buildSubtaskViews, type SubtaskView } from "./subtask-view-model";
 import { useToast } from "@/components/home/use-toast";
@@ -28,23 +30,23 @@ import { offerTimeFeedback } from "@/components/home/time-feedback-toast";
 
 interface TaskDetailPageProps {
   taskId: string;
+  /** 服务端首屏预取的任务数据，消除直达详情页的客户端请求瀑布 */
+  initialTask?: TaskWithSubtasks | null;
 }
 
 /**
  * 屏二的数据容器：读取任务、乐观更新勾选与标签、鉴权与空态兜底。
- * 版面（§3 屏幕二的栅格、甘特、清单、详情面板）全部在 <TaskDetailScreen>，
- * 这里不出现任何视觉决策——所以同一块版面可以被固定样例直接实测。
+ * 优先复用服务端预取数据或客户端 store 缓存，实现零白屏切换并在后台静默同步。
  */
-export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
+export function TaskDetailPage({ taskId, initialTask = null }: TaskDetailPageProps) {
   const zh = useChinese();
   const { t } = useTranslation();
   const user = useSessionUser((s) => s.auth.user);
-  const task = useTaskById(taskId);
-  const [fetching, setFetching] = useState(true);
+  const storeTask = useTaskById(taskId);
+  const task = storeTask ?? (initialTask?.id === taskId ? initialTask : undefined);
+  const [fetching, setFetching] = useState(!task);
   const [error, setError] = useState<string | null>(null);
   const { showToast } = useToast();
-  // 选中项：id 为 null 且未关闭时自动跟随「今天在进行中」的子任务；
-  // 记 taskId 以便换任务时自然回落默认值，无需在 effect 里重置。
   const [sel, setSel] = useState<{ taskId: string; id: string | null; dismissed: boolean }>({
     taskId,
     id: null,
@@ -53,17 +55,35 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
   const pinnedId = sel.taskId === taskId ? sel.id : null;
   const dismissed = sel.taskId === taskId ? sel.dismissed : false;
 
-  // 依赖 user?.id（稳定字符串）而非 user 对象：useSessionUser 每次渲染重建 user 引用，
-  // 直接依赖 user 会让 effect 在每次渲染后重跑，形成无限拉取循环（频闪 + 误报网络异常）。
-  const userId = user?.id;
+  // 将服务端预取数据写入客户端 store，保证后续乐观更新与状态级联生效
   useEffect(() => {
-    if (!userId) return;
+    if (initialTask && initialTask.id === taskId) {
+      upsertTaskWithSubtasks(initialTask);
+    }
+  }, [initialTask, taskId]);
+
+  // 依赖 user?.id（稳定字符串）而非 user 对象：避免每次渲染重建 user 引用导致死循环。
+  const userId = user?.id;
+  const hasInitialForTask = initialTask?.id === taskId;
+  useEffect(() => {
+    if (!userId || hasInitialForTask) return;
     let cancelled = false;
     getTask(taskId)
-      .then((data) => { if (!cancelled) { setFetching(false); upsertTaskWithSubtasks(data); } })
-      .catch((e) => { if (!cancelled) { setFetching(false); setError(e.message); } });
+      .then((data) => {
+        if (!cancelled) {
+          setFetching(false);
+          setError(null);
+          upsertTaskWithSubtasks(data);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setFetching(false);
+          setError(e.message);
+        }
+      });
     return () => { cancelled = true; };
-  }, [taskId, userId]);
+  }, [taskId, userId, hasInitialForTask]);
 
   const todayOffset = useMemo(() => todayOffsetOf(task?.startDate), [task?.startDate]);
   const views = useMemo(
@@ -131,10 +151,10 @@ export function TaskDetailPage({ taskId }: TaskDetailPageProps) {
     [taskId, showToast]
   );
 
-  if (fetching) {
+  if (fetching && !task) {
     return (
-      <BrandPageShell>
-        <DetailNotice title={t("taskDetail.loading", "加载中…")} text={zh ? undefined : "正在读取任务与排期"} />
+      <BrandPageShell railLabel="学习计划库" railHref="/app?view=plans">
+        <TaskDetailSkeleton />
       </BrandPageShell>
     );
   }

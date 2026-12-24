@@ -4,6 +4,9 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   // Use standalone mode only when explicitly requested in Docker/Container environments, not on Vercel
   ...(process.env.BUILD_STANDALONE === "true" && !process.env.VERCEL ? { output: "standalone" } : {}),
+  experimental: {
+    optimizePackageImports: ["lucide-react", "framer-motion", "@base-ui/react"],
+  },
   images: {
     unoptimized: true,
   },

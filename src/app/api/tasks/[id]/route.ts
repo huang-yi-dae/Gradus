@@ -18,12 +18,11 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await params;
-  const task = await getTaskById(id);
+  const [task, subtasks] = await Promise.all([getTaskById(id), getSubtasksByTask(id)]);
   if (!task || task.userId !== auth.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const subtasks = await getSubtasksByTask(id);
   return NextResponse.json({ ...task, subtasks });
 }
 

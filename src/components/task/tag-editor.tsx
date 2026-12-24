@@ -49,7 +49,7 @@ export function TagEditor({
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5">
-          <TagIcon size={12} aria-hidden className="text-accent-ink" />
+          <TagIcon size={12} strokeWidth={2} aria-hidden className="text-accent-ink" />
           <Eyebrow kind="label" className="mb-0">
             {label}
           </Eyebrow>
@@ -69,7 +69,7 @@ export function TagEditor({
         ))}
 
         {!readOnly && isAdding && (
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-ink bg-card px-[9px] py-[3px]">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-ink bg-card px-2.5 py-1">
             <input
               type="text"
               autoFocus
@@ -86,10 +86,10 @@ export function TagEditor({
               }}
               placeholder="标签名"
               maxLength={20}
-              className="w-[90px] border-0 bg-transparent text-body-sm text-ink outline-none"
+              className="w-24 border-0 bg-transparent text-body-sm text-ink outline-none"
             />
             <button type="button" onClick={() => handleAddCustom(inputVal)} aria-label="添加标签">
-              <Plus size={12} />
+              <Plus size={12} strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -99,17 +99,17 @@ export function TagEditor({
                 setInputVal("");
               }}
             >
-              <X size={12} />
+              <X size={12} strokeWidth={2} />
             </button>
           </span>
         )}
 
         {!readOnly && !isAdding && (
           <Chip
-            className="inline-flex items-center gap-1 border-dashed px-[11px] py-[3px] text-xs"
+            className="inline-flex items-center gap-1 border-dashed px-3 py-1 text-body-sm"
             onClick={() => setIsAdding(true)}
           >
-            <Plus size={11} />
+            <Plus size={12} strokeWidth={2} />
             添加
           </Chip>
         )}
@@ -124,10 +124,10 @@ export function TagEditor({
               <Chip
                 key={preset}
                 selected={isSelected}
-                className="inline-flex items-center gap-[5px] px-[11px] py-[4px] text-xs"
+                className="inline-flex items-center gap-1 px-3 py-1 text-body-sm"
                 onClick={() => handleTogglePreset(preset)}
               >
-                {isSelected ? <X size={10} /> : <Plus size={10} />}
+                {isSelected ? <X size={12} strokeWidth={2} /> : <Plus size={12} strokeWidth={2} />}
                 {preset}
               </Chip>
             );

@@ -134,7 +134,7 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
     >
 
         {/* Attributes strip：状态→主题→工期→日期→紧急度→重要性；层级与关键词为次要信息，字号小一档 */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <div className="flex flex-wrap items-center gap-1.5">
           <MetaTag label={t("subtaskDetail.statusLabel")} value={row.completed ? t("subtaskDetail.statusDone") : t("subtaskDetail.statusDoing")} color={row.completed ? T.success : T.error} />
           {row.topic && <AttrPill icon="类" label={t("subtaskDetail.topic", { topic: row.topic })} color="var(--ink)" />}
           <MetaTag label={t("subtaskDetail.durationLabel")} value={t("subtaskDetail.durationValue", { count: row.durationDays })} />
@@ -146,7 +146,12 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
         </div>
 
         {/* Description */}
-        <div style={{ background: T.soft, borderRadius: 10, padding: "12px 14px", color: row.description ? T.ink : T.muted, fontSize: 13, lineHeight: 1.65 }}>
+        <div
+          className={
+            "rounded-field border border-bd-card bg-cream-light px-3 py-3 text-body leading-relaxed " +
+            (row.description ? "text-ink" : "text-text-3")
+          }
+        >
           {row.description || t("subtaskDetail.noDescription")}
         </div>
 
@@ -156,36 +161,33 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
             <Eyebrow kind="label" className="mb-0">{zh ? "快捷操作" : "QUICK ACTIONS / 快捷操作"}</Eyebrow>
             <div className="flex flex-wrap gap-2">
               {onPostpone && (
-                <button
-                  type="button"
-                  onClick={onPostpone}
-                  className="flex cursor-pointer items-center gap-1.5 border border-ink px-3 py-2 text-body-sm font-bold text-ink transition-colors duration-[.16s] hover:bg-ink hover:text-cream"
-                >
-                  <CalendarClock size={13} /> 顺延 1 天
-                </button>
+                <Button variant="outline" size="sm" className="rounded-field" onClick={onPostpone}>
+                  <CalendarClock size={14} strokeWidth={2} aria-hidden="true" /> 顺延 1 天
+                </Button>
               )}
               {onSkip && (
-                <button
-                  type="button"
-                  onClick={onSkip}
-                  className="flex cursor-pointer items-center gap-1.5 border border-bd-check px-3 py-2 text-body-sm font-bold text-text-2 transition-colors duration-[.16s] hover:border-ink hover:text-ink"
-                >
-                  <SkipForward size={13} /> 跳过此任务
-                </button>
+                <Button variant="ghost" size="sm" className="rounded-field border border-bd-check text-text-2 hover:border-ink hover:text-ink" onClick={onSkip}>
+                  <SkipForward size={14} strokeWidth={2} aria-hidden="true" /> 跳过此任务
+                </Button>
               )}
             </div>
           </div>
         )}
 
         {/* AI 学习 Prompt：搜索无验证资源时作为主要学习入口，有资源时作为补充 */}
-        <div style={{
-          borderRadius: 10, padding: "12px 14px",
-          background: hasVerified ? T.soft : "var(--warning-soft)",
-          border: hasVerified ? `1px solid ${T.line}` : "1px solid var(--warning-soft)",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <span style={{ fontFamily: "var(--mono)", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "var(--error)", background: "var(--error-soft)", borderRadius: 5, padding: "2px 5px" }}>{zh ? "智能" : "AI"}</span>
-            <span style={{ color: T.ink, fontSize: 12, fontWeight: 700, letterSpacing: "-0.01em" }}>
+        <div
+          className={
+            "rounded-field border px-3 py-3 " +
+            (hasVerified
+              ? "border-bd-card bg-cream-light"
+              : "border-warning-soft bg-warning-soft")
+          }
+        >
+          <div className="mb-2 flex items-center gap-2">
+            <span className="rounded-chip-sm bg-error-soft px-1.5 py-0.5 font-mono text-micro font-bold tracking-[.06em] text-error">
+              {zh ? "智能" : "AI"}
+            </span>
+            <span className="text-body-sm font-bold text-ink">
               {hasVerified ? t("subtaskDetail.aiTitleWithRes") : t("subtaskDetail.aiTitleNoRes")}
             </span>
           </div>
