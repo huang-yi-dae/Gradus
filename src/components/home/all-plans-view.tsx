@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import { Plus } from "lucide-react";
@@ -7,12 +8,14 @@ import { T } from "@/lib/design-tokens";
 import type { NavView } from "@/components/layout/nav-items";
 import type { TaskWithSubtasks } from "@/lib/api/tasks";
 import { parseTaskTags } from "@/lib/task-tags";
+import { filterPlans, isPlanCompleted, type PlanStatusFilter } from "@/features/tasks/filter-plans";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Heading } from "@/components/ui/heading";
 import { PlanGridSkeleton } from "./plan-grid-skeleton";
 import { PlanHistory } from "./plan-history";
+import { PlanSearchBar } from "./plan-search-bar";
 import { PlansIntro } from "./plans-intro";
 import { ArchivedPlansSection } from "./archived-plans-section";
 
@@ -48,6 +51,20 @@ export function AllPlansView({
   archiveBusyIds = new Set(),
 }: AllPlansViewProps) {
   const zh = useChinese();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<PlanStatusFilter>("all");
+
+  const statusCounts = useMemo(() => {
+    const done = tasks.filter(isPlanCompleted).length;
+    return { all: tasks.length, active: tasks.length - done, done };
+  }, [tasks]);
+
+  const filteredTasks = useMemo(
+    () => filterPlans(tasks, { query: searchQuery, status: statusFilter }),
+    [tasks, searchQuery, statusFilter],
+  );
+  const hasLocalFilter = Boolean(searchQuery.trim() || statusFilter !== "all");
+
   const visibleArchivedTasks = selectedTag
     ? archivedTasks.filter((task) => parseTaskTags(task.tags).includes(selectedTag))
     : archivedTasks;
@@ -68,6 +85,16 @@ export function AllPlansView({
           </div>
           <span className="text-body-sm text-text-2">点击卡片查看目标详情</span>
         </div>
+
+        {tasks.length > 0 && (
+          <PlanSearchBar
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            status={statusFilter}
+            onStatusChange={setStatusFilter}
+            counts={statusCounts}
+          />
+        )}
 
         {fetching && tasks.length === 0 ? (
           <PlanGridSkeleton />
@@ -102,10 +129,29 @@ export function AllPlansView({
               >立即创建第一个计划</Button>
             )}
           </Card>
+        ) : filteredTasks.length === 0 && hasLocalFilter ? (
+          <Card
+            tone="soft"
+            className="items-center gap-3 border-dashed px-5 py-10 text-center"
+          >
+            <div className="font-chromatic text-title-sm text-ink">没有符合筛选条件的学习计划</div>
+            <p className="text-body-sm text-text-2">试试换个关键词，或重置状态筛选。</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-field"
+              onClick={() => {
+                setSearchQuery("");
+                setStatusFilter("all");
+              }}
+            >
+              清空筛选
+            </Button>
+          </Card>
         ) : (
           <PlanHistory
-            key={selectedTag ?? undefined}
-            tasks={tasks}
+            key={`${selectedTag ?? ""}-${statusFilter}-${searchQuery}`}
+            tasks={filteredTasks}
             onOpen={onSelectTask}
             onViewPlan={onViewPlan}
             onDelete={onDeleteTask}

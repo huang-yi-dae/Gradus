@@ -3,10 +3,11 @@
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Check, Circle, Compass, Crown, Moon, Search, Sparkles, Sun, Ticket, Zap } from "lucide-react";
-import { navItemForView } from "@/components/layout/nav-items";
+import { Check, Circle, Compass, Crown, Moon, Pause, Play, Search, Sparkles, Square, Sun, Ticket, Zap } from "lucide-react";
+import { navItemForView, type NavView } from "@/components/layout/nav-items";
 import { motion, AnimatePresence } from "framer-motion";
 import { T } from "@/lib/design-tokens";
+import { getFocusSnapshot, startFocus, stopFocus, toggleFocusRunning } from "@/features/focus/store";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { useAppTheme } from "@/components/theme/theme-provider";
 import type { ThemeId } from "@/lib/theme-config";
@@ -21,7 +22,7 @@ interface CommandPaletteProps {
   subtasks: SubtaskWithTask[];
   onSelectSubtask: (subtask: SubtaskWithTask) => void;
   onNewPlan: () => void;
-  onSwitchView: (view: "today" | "plans" | "steps" | "timeline") => void;
+  onSwitchView: (view: NavView) => void;
 }
 
 export function CommandPalette({
@@ -69,8 +70,57 @@ export function CommandPalette({
 
   // Build command and search results
   const q = query.trim().toLowerCase();
+  const focusSnap = getFocusSnapshot();
+  const nextPendingSubtask = subtasks.find((s) => !s.completed) ?? null;
 
   const standardCommands = [
+    ...(focusSnap.target
+      ? [
+          {
+            id: "action-focus-toggle",
+            title: focusSnap.running
+              ? `暂停专注：${focusSnap.target.title}`
+              : `继续专注：${focusSnap.target.title}`,
+            searchAlias: "Focus Pause Resume Pomodoro",
+            category: "专注计时",
+            icon: focusSnap.running ? Pause : Play,
+            action: () => {
+              toggleFocusRunning();
+              onClose();
+            },
+          },
+          {
+            id: "action-focus-stop",
+            title: "结束当前专注计时",
+            searchAlias: "Focus Stop",
+            category: "专注计时",
+            icon: Square,
+            action: () => {
+              stopFocus();
+              onClose();
+            },
+          },
+        ]
+      : nextPendingSubtask
+        ? [
+            {
+              id: "action-focus-next",
+              title: `开始专注下一项：${nextPendingSubtask.title}`,
+              searchAlias: "Start Focus Pomodoro",
+              category: "专注计时",
+              icon: Play,
+              action: () => {
+                startFocus({
+                  taskId: nextPendingSubtask.taskId,
+                  subtaskId: nextPendingSubtask.id,
+                  title: nextPendingSubtask.title,
+                  bloomLevel: nextPendingSubtask.bloomLevel,
+                });
+                onClose();
+              },
+            },
+          ]
+        : []),
     {
       id: "action-new-plan",
       title: "创建新学习目标与计划",
@@ -167,6 +217,17 @@ export function CommandPalette({
       action: () => {
         onClose();
         onSwitchView("timeline");
+      },
+    },
+    {
+      id: "view-calendar",
+      title: "切换至：日历",
+      searchAlias: "Calendar",
+      category: "视图导航",
+      icon: navItemForView("calendar").icon,
+      action: () => {
+        onClose();
+        onSwitchView("calendar");
       },
     },
     {
