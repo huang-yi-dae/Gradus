@@ -5,8 +5,9 @@ import { resourceAvailability } from "@/lib/resources/resource-availability";
 import { useChinese } from "@/components/i18n/use-chinese";
 
 import { useState } from "react";
-import { CalendarClock, SkipForward } from "lucide-react";
+import { CalendarClock, Play, SkipForward } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { startFocus } from "@/features/focus/store";
 import { parseKeywords } from "@/components/task/subtask-resource-view";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { bloomOf } from "./subtask-line-model";
@@ -163,11 +164,26 @@ export function SubtaskDetailModal({ row, onClose, onToggle, onOpenTask, onPostp
           </Button>
         </div>
 
-        {/* 快捷操作：顺延 / 跳过 —— 与列表入口共用同一 mutation、确认弹窗和撤销 */}
-        {!row.completed && (onPostpone || onSkip) && (
+        {/* 快捷操作：开始专注 / 顺延 / 跳过 */}
+        {!row.completed && (
           <div className="flex flex-col gap-2 border-t border-bd-card pt-3">
             <Eyebrow kind="label" className="mb-0">{zh ? "快捷操作" : "QUICK ACTIONS / 快捷操作"}</Eyebrow>
             <div className="flex flex-wrap gap-2">
+              <Button
+                variant="app"
+                size="sm"
+                onClick={() => {
+                  startFocus({
+                    taskId: row.taskId,
+                    subtaskId: row.id,
+                    title: row.title,
+                    bloomLevel: row.bloomLevel,
+                  });
+                  onClose();
+                }}
+              >
+                <Play size={14} strokeWidth={2} aria-hidden="true" /> 开始专注
+              </Button>
               {onPostpone && (
                 <Button variant="outline" size="sm" className="rounded-field" onClick={onPostpone}>
                   <CalendarClock size={14} strokeWidth={2} aria-hidden="true" /> 顺延 1 天

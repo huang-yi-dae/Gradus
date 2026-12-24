@@ -14,6 +14,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/utils/utils";
 import type { SubtaskWithTask } from "@/lib/api/tasks";
 import { TodayListEmpty } from "./today-list-empty";
+import { TodayFocusBanner } from "./today-focus-banner";
 import { TodayRouteList } from "./today-route-list";
 import type { TimelineSection } from "./timeline-sections";
 import type { TodayMetrics } from "./today-metrics";
@@ -111,6 +112,8 @@ export function TodayTaskList({
           )}
         </div>
       </div>
+
+      <TodayFocusBanner rows={rows} todayHours={metrics.todayHours} />
 
       <TodayRouteList
         key={JSON.stringify([selectedTag, showOnlyPending])}

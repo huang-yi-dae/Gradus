@@ -81,7 +81,7 @@ export function SubtaskResourceCard({ resource }: Props) {
           )}
         </div>
       </div>
-      {resource.url && !verified && <Button variant="link" size="xs" render={<a
+      {resource.url && !verified && <Button variant="link" size="xs" nativeButton={false} render={<a
         href={`https://www.google.com/search?q=${encodeURIComponent(resource.title)}`}
         target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>}
     </article>

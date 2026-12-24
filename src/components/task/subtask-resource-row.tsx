@@ -31,7 +31,7 @@ export function SubtaskResourceRow({ res }: SubtaskResourceRowProps) {
               {res.lastCheckedAt && <p>复检于 {new Date(res.lastCheckedAt).toLocaleString("zh-CN")}</p>}
               {res.statusEvidence && <p>{res.statusEvidence}</p>}
               {showAlternative && (
-                <Button variant="link" size="xs" render={<a
+                <Button variant="link" size="xs" nativeButton={false} render={<a
                   href={`https://www.google.com/search?q=${encodeURIComponent(res.title)}`}
                   target="_blank" rel="noopener noreferrer" />}>查找替代资源</Button>
               )}

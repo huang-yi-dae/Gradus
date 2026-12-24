@@ -6,6 +6,7 @@ import { GuestMigrationHost } from "@/components/auth/guest-migration-host";
 import { GlobalMembershipModal } from "@/components/membership/global-membership-modal";
 import { PendingWatchaPurchaseWatcher } from "@/components/membership/pending-watcha-purchase-watcher";
 import { GlobalUpdateModal } from "@/components/update/global-update-modal";
+import { FocusTimerBar } from "@/components/focus/focus-timer-bar";
 import { cn } from "@/utils/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/components/i18n/i18n-provider";
@@ -106,6 +107,7 @@ export default async function RootLayout({
               <GlobalMembershipModal />
               <PendingWatchaPurchaseWatcher />
               <GlobalUpdateModal />
+              <FocusTimerBar />
               <Toaster />
               <Analytics />
             </UserProvider>

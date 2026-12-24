@@ -1,7 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { useChinese } from "@/components/i18n/use-chinese";
+import { startFocus } from "@/features/focus/store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -105,7 +106,25 @@ export function SubtaskInspector({ view, onToggle, onClear, readOnly = false }: 
               {zh ? "归档计划仅供查看，恢复后可编辑。" : "Archived plans are read-only. Restore this plan to edit it."}
             </p>
           ) : (
-            <div className="mt-5 flex gap-2 border-t border-bd-card pt-4">
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-bd-card pt-4">
+              {!subtask.completed && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-field"
+                  onClick={() =>
+                    startFocus({
+                      taskId: subtask.taskId,
+                      subtaskId: subtask.id,
+                      title: subtask.title,
+                      bloomLevel: view.bloomLevel,
+                    })
+                  }
+                >
+                  <Play size={14} strokeWidth={2} aria-hidden="true" />
+                  专注
+                </Button>
+              )}
               <Button
                 variant="app"
                 size="sm"
